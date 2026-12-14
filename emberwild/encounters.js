@@ -178,6 +178,7 @@ const encounters=(()=>{
     hail:158,frost:170,winter:175,rush:190,fire:163,sunrise:191};
   const pauses={hop:1.12,pounce:1.21,bolt:1.42,grove:1.25,stomp:.93,roots:1.23,
     hail:1.3,frost:1.21,winter:1.33,rush:.87,fire:1.19,sunrise:1.32};
+  const raiding=g=>!!g.drop?.raid?.town;
   function prepare(g,e,type,lo,hi){
     const angry=e.boss&&e.hp<=e.max/2;
     const spell=spells[type];
@@ -186,6 +187,10 @@ const encounters=(()=>{
     const dir=e.facing,from=e.x,goal=g.x;
     const cast={time,left:time,type,dir,from,marks:[]};
     e.cast=cast;e.step++;g.tellGap=level<=5?.56:.42;
+    if(raiding(g)){
+      cast.time=cast.left=Math.max(.54,time-(e.boss?.09:.07));
+      if(e.retort){cast.braced=true;e.retort=false}
+    }
     // The yellow sweep stops at the final contact position, including
     // the radius of the dashing sprite. Columns include the player's feet.
     function mark(x,r,style,lag=0,v=0){
@@ -214,6 +219,9 @@ const encounters=(()=>{
       mark((cast.to+from)/2,abs(cast.to-from)/2+cast.radius,'dash')
     }else if(spell){
       const [, , ,style,v]=spell;
+      if(raiding(g)&&abs(g.v)>42&&(type==='windfall'||type==='toll'||type==='refraction')){
+        mark(goal+clamp(round(g.v*(cast.time+.23)),-118,118),16,style,.15)
+      }
       if(type==='undertow'){
         // At low health the water wheel sheds a second wave. Both are low
         // enough for a jump and the gap allows the keeper to land between.
@@ -309,6 +317,10 @@ const encounters=(()=>{
     e.attack=1;e.cast=null;
     e.cd=(spells[c.type]?.[2]??pauses[c.type])*(e.boss&&e.hp<=e.max/2?.88:1);
     e.rest=c.to!==undefined?c.duration+.31:.43;
+    if(raiding(g)){
+      e.cd*=e.boss?.62:.72;
+      for(const m of c.marks)e.cd=Math.max(e.cd,m.lag+.2)
+    }
     if(c.to!==undefined){
       e.dash={...c,age:0,spent:false};return
     }
@@ -321,6 +333,10 @@ const encounters=(()=>{
   function advanceFoe(g,e,dt,hit,emit,lo,hi){
     e.flash=Math.max(0,e.flash-dt);e.attack=Math.max(0,e.attack-dt*3.7);
     e.stagger=Math.max(0,e.stagger-dt);e.moving=false;
+    const raid=raiding(g);
+    if(raid&&!e.boss&&e.stagger>0&&!e.cast&&!e.dash&&!e.retort){
+      e.retort=true;e.rest=Math.max(e.rest,.14)
+    }
     e.rest=Math.max(0,e.rest-dt);e.cd-=dt;e.wake-=dt;
     if(e.dash){
       const d=e.dash;
@@ -344,7 +360,8 @@ const encounters=(()=>{
       // An interrupted enemy cannot drag the hitbox behind a warning.
       // Minor hits don't lock a boss out of its entire move set.
       if(!e.boss&&!c.braced&&e.stagger>0){
-        e.cast=null;e.cd=.33;e.rest=.14;return
+        if(raid)e.retort=true;
+        e.cast=null;e.cd=raid?.18:.33;e.rest=.14;return
       }
       if((e.boss||c.braced)&&c.to!==undefined){e.x=c.from;e.push=0}
       c.left-=dt;
@@ -355,16 +372,20 @@ const encounters=(()=>{
       if(c.type==='millrace'&&u>=.22)c.braced=true;
       if((c.type==='flood'||c.type==='refraction')&&u>=.36)c.braced=true;
       e.attack=.21+.5*u*u;
+      if(raid&&!e.boss&&u>=(e.captain?.17:.32))c.braced=true;
       if(c.left<=0)release(g,e,emit);
       return
     }
-    if(e.stagger>0||e.rest>0||e.wake>0)return;
+    if(e.stagger>0&&!e.retort||e.rest>0||e.wake>0)return;
     const dx=g.x-e.x,d=abs(dx);
     if(d>1)e.facing=Math.sign(dx);
     if(e.route&&tend(e,dt,d,g.drop?.node&&!g.drop.raid?.town&&abs(g.x)>hi-110)){
       e.x=clamp(e.x,lo,hi);return
     }
-    const type=attackFor(e),reachLength=type==='pounce'&&e.tier>1?139:(spells[type]?.[1]??reach[type]);
+    let type=attackFor(e),reachLength=type==='pounce'&&e.tier>1?139:(spells[type]?.[1]??reach[type]);
+    if(raid&&!e.boss&&(g.x<lo||g.x>hi||g.lift>28||d>reachLength&&(e.retort||g.v*e.facing>35))){
+      type=['windfall','toll','refraction'][e.raidIndex];reachLength=174
+    }
     const range=e.raidIndex!=null&&typeof W==='number'?Math.min(reachLength,Math.max(60,W*.5-18)):reachLength;
     if(d<=range&&e.cd<=0&&g.tellGap<=0){
       prepare(g,e,type,lo,hi);return
@@ -375,7 +396,7 @@ const encounters=(()=>{
     let move=d>range*.68?e.facing:ranged&&d<76?-e.facing:0;
     if(d<35&&!ranged)move=0;
     if(e.root>0)move=0;
-    const target=e.x+move*e.speed*dt;
+    const target=e.x+move*e.speed*dt*(raid?(d>range?1.65:1.2):1);
     for(const other of g.enemies){
       if(other.gone||other===e||other.dash||ranged||other.kind==='wisp')continue;
       if(abs(target-other.x)<30&&abs(target-other.x)<abs(e.x-other.x)){move=0;break}

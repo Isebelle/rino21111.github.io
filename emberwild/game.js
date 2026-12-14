@@ -380,6 +380,7 @@
       }
       return
     }
+    if(g.mode==='carpentry'&&cabinMenu.key?.(ev)){ev.preventDefault();return}
     if(g.mode==='pack'||g.mode==='extract'){
       if(code==='KeyE'){ev.preventDefault();if(!ev.repeat)run.close();return}
       if(packView.key?.(ev)){ev.preventDefault();return}
@@ -570,7 +571,7 @@
         }
         text('floorTitle',a.defense?g.drop.node.name:districts.zone(city,g.x));
         text('foes',a.alarm?'Raid at home  ·  M  ·  '+Math.ceil(a.alarm)+'s':
-          a.defense?(a.defeated?'The gate holds':'Defend the gate'):boss?city.royal?.title||e.name:
+          a.defense?run.claims.world.defenseText():boss?city.royal?.title||e.name:
           a.drained?'Blimp at the castle':a.defeated?'Take the fire to the east':districts.objective(city,g.x));
         const width=round(a.alarm?100*a.alarm/a.warning:100*at)+'%';
         if(bar.style.width!==width)bar.style.width=width;

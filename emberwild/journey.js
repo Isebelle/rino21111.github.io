@@ -94,7 +94,7 @@ function createJourney(reduced,save,touch){
       if(a.defense)return null;
       if(a.drained&&near?.kind==='exit')return ['blimp','E','Bring the hold and your pack home.','Use'];
       if(a.defeated&&!a.drained)return ['hearth','E','Take the fire at the castle hearth.','Use'];
-      if(a.town&&abs(g.x-a.town.landing)<115&&!seen.has('raid'))return ['raid','V','Pick a route to the keep on the raid map.','Raid map','Choose a route and track its next turn.']
+      if(a.town&&abs(g.x-a.town.landing)<115&&!seen.has('raid'))return ['raid','V','Defeat gold-marked patrols for watch seals.','Raid map','Gold marks show which patrols hold seals.']
     }
     if(near?.kind==='loot'){
       if(d&&near.items.some(a=>a.key===islands[d.island].key))return ['key','Z','Pack the relic and extract to restore the shop.','Use'];
@@ -159,7 +159,7 @@ function journeyBook(run,{page,touch,enabled,change,close,toggle,replay},{open,e
       ['Click / J','Aim with the mouse. Hold to chain attacks, even while backing away.','Attack','Hold to chain attacks, or tap an enemy within reach.'],
       ['W / S','Jump with W. Attack in the air, or press S to drop through a platform.','Jump','Jump to reach ledges. Attack in midair for a different strike.'],
       ['Space','Dash through glowing attacks. A close dodge sets up a counter. You can dash once in the air.','Dodge'],
-      ['V','Track a raid route. Use E at ladders and drains. Storm the gate, work the winch or slip through the sluice.','Raid map','Track a route. Use ladders and drains to reach the winch or the sluice.'],
+      ['V','Get seals from gold-marked patrols on any route. Use E at ladders and drains, then breach the keep.','Raid map','Defeat gold-marked patrols for seals. Use ladders and drains to change routes.'],
       ['C / X','Drink a draught with C. At full focus, X casts your chosen field art.','Draught','Use the bottle to heal. At full focus, tap your field art.']
     ],[
       ['Z','Hold to gather dropped gear, materials and gold in your pack.','Use'],

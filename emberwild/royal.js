@@ -1,5 +1,5 @@
 'use strict';
-// The keep joins the fight at half health. One clock controls both the
+// The keep joins the fight at two-thirds health. One clock controls both the
 // painting and the collisions. Amber marks a jump, red a full-height strike.
 const royal=(()=>{
   const ground=218,shadow='#1a0e23',ivory='#fffad9',ruby='#ff4f59',amber='#ffba38',aqua='#7effee';
@@ -11,7 +11,7 @@ const royal=(()=>{
     const x=round(g.x),left=town.gate,right=2360,sign=x<(left+right)/2?1:-1;
     const time=1.05+.11*aid-.05*size;
     const s={id,title:titles[a.site>3?id+3:id],age:0,time,hot:.15,marks:[],left,right,spent:false,
-      recovery:.45+.19*aid,interval:6.1-.7*size+.92*aid};
+      recovery:.45+.19*aid,interval:4.4-.5*size+.77*aid};
     function column(u,r,delay=0){
       if(u+r>left&&u-r<right)s.marks.push({x:u,r,delay})
     }
@@ -51,7 +51,7 @@ const royal=(()=>{
   function arena(g){
     const a=g.drop?.raid,town=a?.town;
     if(!town||a.defense||a.defeated||town.lane!=='street'||!town.breach||g.x<=town.gate)return null;
-    return g.enemies.find(e=>e.boss&&!e.gone&&e.hp>0&&e.hp<=e.max/2)
+    return g.enemies.find(e=>e.boss&&!e.gone&&e.hp>0&&e.hp<=e.max*2/3)
   }
   function tick(g,dt,hit,emit=()=>{}){
     const a=g.drop?.raid,town=a?.town;

@@ -15,9 +15,9 @@ const districts=(()=>{
     ['scarab','jackal','glasswright','serpent','prismqueen']
   ];
   function plan(index,size,seed=1){
-    const west=[0,-1920,-3840][size],gate=[1640,1500,1350][size];
+    const west=[-2160,-5280,-8400][size],gate=[1640,1500,1350][size];
     const map=f=>west+round(f*(gate-west)),landing=west+85;
-    const t={index,size,west,gate,landing,boss:2030,heart:2240,limit:2360,
+    const t={index,size,west,gate,landing,boss:2030,heart:2240,limit:2360,seals:0,required:1+size,
       lane:'street',from:west,to:2360,roads:{},posts:[],named:Object.create(null),sites:[],taken:{},zones:districtsByLand[index],
       alert:0,silenced:false,rang:false,captured:0,standards:size===2?2:1,breach:null,opened:0,
       duel:false,inner:false,threshold:map(.665),cut:0,treasure:0,prisoner:false,track:null};
@@ -39,6 +39,14 @@ const districts=(()=>{
       if(key)t.named[key]=p;
       posts.push(p);return p
     };
+    // Watch seals travel with the squad even when its patrol position varies.
+    t.outposts=[];
+    function watch(p,reserve){
+      if(!reserve)return;
+      p.seal=true;p.reserve=formation(reserve);
+      p.min=Math.max(p.min,p.x-210);p.max=Math.min(p.max,p.x+210);
+      t.outposts.push(p)
+    }
     function site(lane,kind,x,y=0,extra={}){
       const node={lane,kind,x,y,id:kind+t.sites.length,radius:23,...extra};
       t.sites.push(node);t.roads[lane].sites.push(node);return node
@@ -62,7 +70,7 @@ const districts=(()=>{
     const standards=size===2?[.425,.765]:[.542];
     standards.forEach((fraction,i)=>{
       const x=map(fraction),key='ward'+i;
-      site('street','seal',x,0,{key});
+      post('street',x,size===0?'01':size===1?'02':i?'3v':'12',key)
       post('street',x,size===0?'1':size===1?'02':i?'3v':'12',key)
     });
     const stores=[.137,.263,.383,.48,.642,.727,.855].map(map);
@@ -76,13 +84,13 @@ const districts=(()=>{
     // A different local muster on every visit. Use a separate stream from
     // combat and treasure, so changing screen size never changes a garrison.
     const bands=[
-      [[.295,'0'],[.713,'1']],
-      [[.164,'0'],[.295,'v1'],[.421,'3'],[.685,'1v'],[.79,'02']],
-      [[.126,'01'],[.214,'v1'],[.307,'03'],[.506,'12'],[.59,'v3'],[.665,'v02'],[.858,'32']]
+      [[.165,'0'],[.297,'01','3'],[.426,'1'],[.67,'01','2'],[.795,'2']],
+      [[.115,'0'],[.195,'1v'],[.287,'02','21'],[.369,'01'],[.46,'3','30'],[.619,'1v'],[.708,'02','30'],[.797,'3'],[.873,'1v']],
+      [[.083,'01'],[.15,'v1'],[.222,'03'],[.29,'12','21'],[.357,'v3','21'],[.502,'12'],[.564,'v0'],[.63,'v02','3v'],[.695,'3'],[.833,'32','3v'],[.905,'12']]
     ][size];
-    for(const [fraction,code] of bands){
+    for(const [fraction,code,reserve] of bands){
       const lead=code.includes('1')&&r()<.45?code.replace('1','v'):code;
-      post('street',map(fraction)+round(r(-22,22)),lead)
+      watch(post('street',map(fraction)+round(r(-22,22)),lead),reserve)
     }
     // The bell can be silenced before a fight at the gate. The high winch
     // needs three jumps, but never a purchased traversal ability.
@@ -90,24 +98,31 @@ const districts=(()=>{
     site('roof','alarm',bell,62);high('roof',bell,62);
     site('roof','winch',gate-52,93,{key:'winch'});
     high('roof',gate-52,93);
-    if(size>0)post('roof',map(.29),'v');
-    if(size===2)post('roof',map(.477),'12');
-    post('roof',map(.635),size===2?'v0':size?'2':'0');
-    if(size===2)post('roof',map(.80),'3');
-    post('roof',gate-165,size===2?'12':size?'1':'0','winch');
+    watch(post('roof',map(.29),size?'v0':'1'),size?'21':'3');
+    if(size>0)post('roof',map(.377),'v');
+    watch(post('roof',map(.492),size===2?'12':'0v'),size===2?'21':size?'30':'');
+    if(size===2)post('roof',map(.56),'3');
+    watch(post('roof',map(.644),size===2?'v0':size?'12':'1'),size===2?'3v':size?'30':'2');
+    if(size)post('roof',map(.73),size===2?'3v':'3');
+    watch(post('roof',map(.822),size?'02':'01'),size===2?'3v':'');
+    if(size===2)post('roof',map(.905),'v');
+    post('roof',gate-165,size===2?'132':size?'13':'01','winch');
     // The lower route loses the alarm entirely, at the cost of a defended
     // canal and a longer detour if you want both the captive and the hoard.
     const refuge=map(.466),vault=map(.746);
     site('below','refuge',refuge,0,{key:'cage'});
-    post('below',refuge+32,size===2?'10':size?'1':'0','cage');
+    if(size)post('below',map(.383),'v0');
+    watch(post('below',refuge+32,size===2?'10':size?'1v':'01','cage'),size?'21':'3');
     site('below','vault',vault,62,{key:'vault'});high('below',vault,62);
-    post('below',vault,size===2?'23':size?'v1':'1','vault');
-    if(size)post('below',map(.59),size===2?'v1':'0');
-    if(size===2)post('below',map(.85),'03');
+    watch(post('below',vault,size===2?'23':size?'v1':'01','vault'),size===2?'3v':size?'30':'2');
+    watch(post('below',map(.562),size===2?'v1':size?'02':'1'),size===2?'21':size?'30':'');
+    if(size)post('below',map(.654),size===2?'3v':'1');
+    watch(post('below',map(.852),size?'03':'2'),size===2?'3v':'');
+    if(size===2)post('below',map(.918),'1v');
     site('below','sluice',gate-25,0,{key:'drain'});
-    post('below',gate-72,size===2?'3v':size?'3':'1','drain');
+    post('below',gate-99,size===2?'3v1':size?'3v':'10','drain');
     const gatePost=gate-(size?137:114);
-    post('street',gatePost,['1','13','132'][size],'guard');
+    post('street',gatePost,['12','132','132'][size],'guard');
     site('street','gate',gate-36,0,{key:'guard',radius:35});
     post('street',gate-246,['0','v1','1v2'][size],'reinforcements','alarm');
     post('street',gate+145,['0','1v','13v'][size],'court','court');
@@ -137,6 +152,7 @@ const districts=(()=>{
     roof:'Climb to the rooftops',below:'Enter the undercroft',backstreet:'Return to the street'
   };
   function locked(t,s){
+    if(needsSeal(t,s))return true;
     if(s.kind==='gate'&&t.rang&&!clear(t,'reinforcements'))return true;
     return !clear(t,s.key)
   }
@@ -156,7 +172,7 @@ const districts=(()=>{
     for(const s of nodes){
       s.done=!!t.taken[s.id]||!!t.breach&&(s.kind==='winch'||s.kind==='gate'||s.kind==='sluice');
       s.locked=locked(t,s);
-      s.text=s.locked?(guardHint(t,s.key,x??s.x)||'Defeat the guards'):objectiveNames[s.kind]
+      s.text=needsSeal(t,s)?sealHint(t,x??s.x):s.locked?(guardHint(t,s.key,x??s.x)||'Defeat the guards'):objectiveNames[s.kind]
     }
     return nodes
   }
@@ -252,11 +268,25 @@ const districts=(()=>{
     const max=closed?t.gate-23:t.inner&&!court.done&&!court.skipped?t.courtEnd:t.limit;
     return [min,max]
   }
+  function needsSeal(t,s){
+    return !t.breach&&t.seals<t.required&&(s.kind==='gate'||s.kind==='winch'||s.kind==='sluice')
+  }
+  function sealHint(t,x){
+    let dx=Infinity;
+    for(const p of t.outposts){
+      if(p.done||t.lane!==p.lane)continue;
+      if(!p.actors){if(abs(p.x-x)<abs(dx))dx=p.x-x;continue}
+      for(const e of p.actors)if(!e.gone&&abs(e.x-x)<abs(dx))dx=e.x-x
+    }
+    const tag='Watch seals  '+t.seals+'/'+t.required;
+    return !Number.isFinite(dx)?tag+'  ·  V':abs(dx)<48?tag+'  ·  Fight':tag+'  '+(dx<0?'← ':'')+Math.ceil(abs(dx)/10)+' m'+(dx>0?' →':'')
+  }
   function objective(t,x){
     if(t.royal?.title)return t.royal.title;
     if(t.alert>0)return 'Watch bell  ·  '+Math.ceil(t.alert)+'s';
     if(t.duel)return 'Face the lord';
     if(t.inner)return post(t,'court').done||post(t,'court').skipped?'Enter the great hall':guardHint(t,'court',x)||'Break the inner guard';
+    if(t.seals<t.required)return sealHint(t,x);
     if(t.lane==='below')return 'Sluice  ·  East';
     if(t.lane==='roof')return t.silenced?'Gate winch  ·  East':'Watch bell  ·  Gate winch';
     if(t.breach)return 'Into the keep';

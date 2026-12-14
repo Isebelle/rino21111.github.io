@@ -10,7 +10,7 @@ const cabinPlans=[
   ['Tea table',3,'Two cups, in case someone comes aboard.'],
   ['Birdcage',3,'A songbird who knows the way home.'],
   ['Pendulum clock',5,'It keeps time even when the sky stands still.']
-];
+].map((plan,i)=>[...plan,[36,28,28,24,28,24,20,20][i]]);
 const roomNames=['Blacksmith','Armory','General Store','Cinder furnace','Sky dock'];
 const roomDetails=[
   ['Inspect the anvil','The iron still glows where the smith struck it.'],
@@ -19,10 +19,10 @@ const roomDetails=[
   ['Listen to the flame','A whole town breathing, just beneath the crackle.'],
   ['Look through the glass','Beyond the clouds, islands flicker like candles.']
 ];
-const cabinSlots=[-20,20,60,100,140];
+const cabinBounds={left:-44,right:164,step:2};
 function createPassage(g,{emit,msg,progress,mode,modal,chart}){
   const r=g.realm;
-  r.furniture=[0,0,0,0,0];r.made=0;r.offcuts=2;
+  r.furniture=[];r.made=0;r.offcuts=2;
   g.passage=null;
   let arrive=null;
   function restore(old){
@@ -30,18 +30,20 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart}){
     if(Number.isInteger(old.offcuts))r.offcuts=clamp(old.offcuts,0,2);
     if(Number.isInteger(old.made))r.made=old.made&510;
     if(Array.isArray(old.furniture)){
-      const seen=new Set();
-      r.furniture=r.furniture.map((_,i)=>{
-        const id=old.furniture[i];
-        if(!Number.isInteger(id)||id<1||id>8||!(r.made&(1<<id))||seen.has(id))return 0;
-        seen.add(id);return id
+      // Translate older slot-based saves to floor coordinates without charging again.
+      const items=old.furniture.slice(0,8);
+      r.furniture.length=0;
+      items.forEach((p,i)=>{
+        const id=typeof p==='number'?p:p?.id,x=typeof p==='number'&&i<5?40*i-20:p?.x;
+        if(valid(id)&&Number.isInteger(x)&&snap(id,x)===x&&(r.made&1<<id)&&
+          !r.furniture.some(o=>o.id===id)&&!block(id,x))r.furniture.push({id,x})
       })
     }
   }
   function open(kind,x,details){
     if(g.mounted){g.mounted=false;g.horseX=g.x-36}
     g.passage={kind,x,t:0,k:0,cam:0,v:0,phase:0,lift:0,vy:0,step:0,facing:1,sitting:false,
-      furniture:r.furniture,slot:0,design:1,...details};
+      furniture:r.furniture,placeX:0,design:1,...details};
     mode('passage');emit('sound',kind==='room'?'door':'takeoff');return true
   }
   function room(id){
@@ -77,14 +79,16 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart}){
     }else{
       if(by(-122))return hit(-122,'Return to deck','deck');
       if(by(-72))return hit(-72,'Furnish the cabin','bench');
-      const i=cabinSlots.findIndex(x=>by(x,18));
-      if(i>=0){
-        const id=r.furniture[i];
-        if(id===1)return hit(cabinSlots[i],'Sit by the window','sit');
-        if(id===4)return hit(cabinSlots[i],'Play a record','music');
-        if(id===7)return hit(cabinSlots[i],'Greet the songbird','bird');
-        return hit(cabinSlots[i],id?'Rearrange':'Place furniture','slot',i)
+      let nearest;
+      for(const o of r.furniture)if(by(o.x,half(o.id)+2)&&(!nearest||abs(o.x-s.x)<abs(nearest.x-s.x)))nearest=o;
+      if(nearest){
+        const {id,x}=nearest;
+        if(id===1)return hit(x,'Sit by the window','sit');
+        if(id===4)return hit(x,'Play a record','music');
+        if(id===7)return hit(x,'Greet the songbird','bird');
+        return hit(x,'Rearrange','slot',id)
       }
+      if(s.x>=cabinBounds.left)return hit(round(s.x),'Place furniture','slot')
     }
     return null
   }
@@ -106,30 +110,52 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart}){
       case 'music':emit('sound','record');return true;
       case 'bird':emit('sound','songbird');return true;
       case 'bench':case 'slot':{
-        const vacant=r.furniture.indexOf(0);
-        s.slot=p.n??(vacant<0?0:vacant);
-        const unmade=cabinPlans.findIndex((_,i)=>!(r.made&2<<i));
-        s.design=r.furniture[s.slot]||(unmade<0?1:unmade+1);
+        const unmade=cabinPlans.findIndex((_,i)=>!(r.made&2<<i))+1;
+        const stored=cabinPlans.findIndex((_,i)=>!r.furniture.some(o=>o.id===i+1))+1;
+        s.design=p.n||unmade||stored||1;
+        s.placeX=r.furniture.find(o=>o.id===s.design)?.x??fit(s.design,p.x)??snap(s.design,p.x);
         return modal('carpentry')
       }
     }
     return false
   }
   function timber(){return r.wood+r.offcuts}
-  function arrange(slot,id){
-    if(g.mode!=='carpentry'||g.passage?.kind!=='cabin'||!Number.isInteger(slot)||slot<0||slot>=5||
-      !Number.isInteger(id)||id<0||id>cabinPlans.length||r.furniture[slot]===id)return false;
-    if(id&&!(r.made&1<<id)){
-      const cost=cabinPlans[id-1][1];
-      if(timber()<cost)return false;
-      const reclaimed=Math.min(cost,r.offcuts);
-      r.offcuts-=reclaimed;r.wood-=cost-reclaimed;r.made|=1<<id
-    }
-    // A moved item swaps places with the target. Replaced pieces keep
-    // their blueprint flag and can be placed again without spending wood.
-    const last=id?r.furniture.indexOf(id):-1;
-    if(last>=0)r.furniture[last]=r.furniture[slot];
-    r.furniture[slot]=id;emit('sound',id?'build':'click');progress();return true
+  const valid=id=>Number.isInteger(id)&&id>0&&id<=cabinPlans.length;
+  const half=id=>cabinPlans[id-1][3]/2;
+  const {left,right,step}=cabinBounds;
+  const snap=(id,x)=>clamp(round(x/step)*step,left+half(id),right-half(id));
+  const block=(id,x)=>r.furniture.find(o=>o.id!==id&&abs(o.x-x)<half(o.id)+half(id));
+  const editing=()=>g.mode==='carpentry'&&g.passage?.kind==='cabin';
+  function fit(id,near=60){
+    if(!valid(id)||!Number.isFinite(near))return null;
+    let best=null;
+    for(let x=left+half(id);x<=right-half(id);x+=step)
+      if(!block(id,x)&&(best===null||abs(x-near)<abs(best-near)))best=x;
+    return best
+  }
+  function preview(id,x){
+    if(!valid(id)||!Number.isFinite(x))return {ok:false,reason:'Choose a spot'};
+    x=snap(id,x);
+    const blocked=block(id,x)?.id||0,owned=!!(r.made&1<<id),cost=owned?0:cabinPlans[id-1][1];
+    const same=r.furniture.some(o=>o.id===id&&o.x===x);
+    const reason=blocked?'Blocked by '+cabinPlans[blocked-1][0]:same?'Already placed':
+      cost>timber()?'Need '+(cost-timber())+' wood':'';
+    return {id,x,ok:!reason,reason,blocked,owned,cost,furniture:[...r.furniture.filter(o=>o.id!==id),{id,x}]}
+  }
+  function place(id,x){
+    if(!editing())return false;
+    const p=preview(id,x);
+    if(!p.ok)return false;
+    const use=Math.min(p.cost,r.offcuts);
+    r.offcuts-=use;r.wood-=p.cost-use;r.made|=1<<id;
+    r.furniture.splice(0,r.furniture.length,...p.furniture);
+    emit('sound','build');progress();return true
+  }
+  function store(id){
+    if(!editing())return false;
+    const i=r.furniture.findIndex(o=>o.id===id);
+    if(i<0)return false;
+    r.furniture.splice(i,1);emit('sound','click');progress();return true
   }
   function jump(){
     const s=g.passage;
@@ -161,5 +187,5 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart}){
     s.cam=lerp(s.cam,clamp(s.x,-limit,limit),1-Math.exp(-dt*12));
     if(abs(s.x-s.cam)>width/2-16)s.cam=s.x
   }
-  return {restore,room,board,land,leave,near,use,jump,tick,timber,arrange}
+  return {restore,room,board,land,leave,near,use,jump,tick,timber,fit,preview,place,store}
 }

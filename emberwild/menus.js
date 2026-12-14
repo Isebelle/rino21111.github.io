@@ -229,7 +229,7 @@ const panels=(()=>{
   // An invisible overlay can otherwise retain the previous island through
   // a map or backpack closure, including its actors, art and event targets.
   function dismiss(){
-    art=null;sky.releaseChart();packView.key=null;
+    art=null;sky.releaseChart();packView.key=null;cabinMenu.key=null;
     stage.hidden=true;
     if(stage.firstElementChild)stage.replaceChildren()
   }

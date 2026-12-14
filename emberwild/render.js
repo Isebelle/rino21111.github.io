@@ -195,6 +195,12 @@ function render(g,t,fx,flash,hidden,sites=[]){
       if(!hidden)raidAtlas.beacon(c,g,cam,t);
       royal.draw(c,g,cam,W,t,hidden);
       for(const e of g.enemies){
+        if(e.sealWatch&&!hidden&&g.drop.raid.town.seals<g.drop.raid.town.required){
+          const x=round(e.x-cam),y=round(158+2*sin(t*3));
+          glow(c,x,y,11,'#ffb74f',.72);oval(c,'#321531',x,y,5,5);
+          for(let j=-4;j<=4;j++)rect(c,'#ffca63',x-4+abs(j),y+j,9-abs(j)*2);
+          rect(c,'#873d2e',x-1,y-2,3,5);rect(c,'#fff5bb',x,y-2,1,3)
+        }
         if(!e.bond)continue;
         const leader=g.enemies.find(a=>a.id===e.bond);
         if(!leader)continue;

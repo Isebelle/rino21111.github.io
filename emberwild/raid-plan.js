@@ -172,13 +172,18 @@ const raidAtlas=(()=>{
       if(p.done||p.skipped||a.defeated||p.stage==='alarm'&&(!t.rang||t.breach)||
         t.inner&&(p.stage==='road'||p.stage==='alarm')||p.stage==='court'&&!t.breach)continue;
       const count=p.actors?p.actors.filter(e=>!e.gone).length:p.foes.length;
-      guards.push({x:px(p.x),y:Y[p.lane]+10,count})
+      guards.push({x:px(p.x),y:Y[p.lane]+10,count,seal:p.seal&&t.seals<t.required})
     }
     const dark=matchMedia('(prefers-reduced-motion: reduce)').matches;
     illustrate(chart,w,h,(z,clock)=>{
       const time=dark?0:clock;
       z.drawImage(bg.canvas,0,0);
-      for(const {x,y,count} of guards){
+      for(const {x,y,count,seal} of guards){
+        if(seal){
+          glow(z,x,y+10,11,'#ffa340',.8);
+          for(let k=-4;k<=4;k++)rect(z,'#ffce65',x-4+abs(k),y+10+k,9-abs(k)*2);
+          rect(z,'#762340',x-1,y+8,3,5);rect(z,'#fffbc6',x,y+8,1,3)
+        }
         for(let j=0;j<count;j++)rect(z,'#ff8677',x-2*(count-1)+4*j,y,2,3)
       }
       for(const s of spots){
@@ -211,10 +216,12 @@ const raidAtlas=(()=>{
       right.style.setProperty('--tint',hues[order.indexOf(s.lane)]);
       const done=completed(t,s);
       const home=s.kind==='dock'&&a.drained;
-      const notes=home?'Board beside the castle hearth to bring your haul home.':
+      const sealed=t.seals<t.required&&['gate','winch','sluice'].includes(s.kind);
+      const notes=sealed?'Defeat a gold-marked patrol and its captain to earn a seal. Seals count across all three routes.':
+        home?'Board beside the castle hearth to bring your haul home.':
         s.kind==='boss'&&a.defeated?'The ruler has fallen. Take the fire at the eastern hearth to call the blimp.':
         s.kind==='vault'?'Clear the treasury guard, then climb to the chest. Its '+(2+2*t.size)+' embers travel in the hold, even on an early return.':info[s.kind];
-      const status=home?'Castle landing':done?'Completed':s.kind==='boss'?a.defeated?'Defeated':a.lord:t.inner?'Behind the gate':districts.locked(t,s)?'Guarded':caption(t,s.lane);
+      const status=sealed?'Watch seals  ·  '+t.seals+'/'+t.required:home?'Castle landing':done?'Completed':s.kind==='boss'?a.defeated?'Defeated':a.lord:t.inner?'Behind the gate':districts.locked(t,s)?'Guarded':caption(t,s.lane);
       right.append(el('p','seaEyebrow',status),el('p','seaTitle',names[s.kind]),el('p','seaNote',notes));
       const trackable=!t.inner&&!done&&s.kind!=='boss';
       if(trackable){
@@ -245,7 +252,7 @@ const raidAtlas=(()=>{
       const b=btn(names[kind],()=>pick(spots.find(s=>s.kind===kind)),'routeTab');
       b.style.setProperty('--route',hues[i]);legend.append(b);tabs.push(b)
     }
-    left.append(el('p','seaFine','Diamond  ·  You      /      Red marks  ·  Guards      /      Ladders  ·  Crossings'));
+    left.append(el('p','seaFine',t.seals<t.required?'Gold  ·  Defeat any marked watch for a seal   /   '+t.seals+' of '+t.required:'Diamond  ·  You      /      Red marks  ·  Guards      /      Ladders  ·  Crossings'));
     pick(selected)
   }
   return {openChart,bearing,beacon}

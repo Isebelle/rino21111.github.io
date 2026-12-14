@@ -5,7 +5,8 @@ const cabinArt=(()=>{
   const I='#140f20',D='#25152a',M='#492231',W='#77343a',O='#9f5038',C='#c77544',
     B='#ec964d',G='#ffc470',L='#fff2b9',R='#ae3241',V='#631e39',T='#256265',A='#76c9a1';
   const sides=[-1,1],ports=[-10,60,130], lamps=[[-96,-73],[25,-66],[95,-65],[166,-74]];
-  let hull,weather;
+  let hull,weather,stamp;
+  const widths=[40,28,28,26,28,26,30,30];
   const sprites=[];
   const reduce=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   function nail(c,x,y,col=G){
@@ -465,11 +466,26 @@ const cabinArt=(()=>{
     glow(c,-168,-22,31,'#ff8628',.57+.1*sin(t*7));
     oval(c,G,-89,-37,1,3);rect(c,L,-89+sin(t*8),-40,1,4);
     glow(c,-89,-36,18,'#ff8a33',.71+sin(t*6)*.13);
-    for(let j=0;j<5;j++){
-      const id=s.furniture?.[j];if(!id)continue;
-      const u=-20+j*40;
-      oval(c,'#190e23bb',u,0,16,2);piece(c,id,u,0,t);
-      if(id===3)glow(c,u,-16,26,'#21ddd5',.26+sin(t*2)*.05)
+    for(const o of s.furniture||[]){
+      if(!o)continue;
+      const {id,x:u}=o;
+      if(!widths[id-1])continue;
+      const w=widths[id-1],h=round(w*46/40),ghost=s.ghost===id;
+      if(ghost){
+        const tint=s.blocked?'#ff6155':'#7cf7ce',span=cabinPlans[id-1][3];
+        glow(c,u,-12,26,tint,.45);
+        rect(c,tint,u-span/2,3,span,2);
+        c.globalAlpha=s.blocked?.52:.84
+      }
+      oval(c,'#190e23bb',u,0,round(.39*w),2);
+      if(w===40)piece(c,id,u,0,t);
+      else{
+        stamp??=sheet(40,46);stamp.clearRect(0,0,40,46);
+        piece(stamp,id,20,46,t);
+        c.drawImage(stamp.canvas,u-w/2,-h,w,h)
+      }
+      if(id===3)glow(c,u,-16,26,'#21ddd5',.26+sin(t*2)*.05);
+      if(ghost)c.globalAlpha=1
     }
     for(let i=0;i<42;i++){
       const u=-170+i*53%343+3*sin(t*.5+i),v=-(t*(1.8+i%3)+i*39)%99;

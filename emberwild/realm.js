@@ -31,7 +31,7 @@ const highStores=[{2:'seed',5:'bell'},{2:'gear'},{2:'relic',5:'heart'}];
 function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,finish,space,free,need}){
   const h=g.haven,r=g.realm=h.realm={
     seen:3,scouted:1,spent:0,wall:0,wood:0,food:6,journeys:0,cycle:1,
-    quiet:0,watch:false,hunger:0,burn:0,falls:0,plundered:0,
+    watch:false,hunger:0,burn:0,falls:0,plundered:0,
     links:0,starved:0,returnFare:0,homebound:false
   };
   // Use the existing furnace balance. Imported keepers get the same starting reserve.
@@ -42,6 +42,15 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   const routes=shores.map((_,i)=>i+1),allSites=(2<<shores.length)-2;
   const count=mask=>routes.filter(i=>mask&1<<i).length;
   const active=()=>count(r.links&~r.starved);
+  const grace=20,waiting=65;
+  const exposure=(q,hungry)=>clamp(.58+.10*q.size+.03*Math.min(4,r.cycle-1)+.025*count(r.links)+.04*Number(hungry)-.06*r.wall,.30,.92);
+  const raidChance=site=>shores[site-1]?Math.round(100*exposure(shores[site-1],!r.food)*(1-Math.exp((grace-90)/waiting))):0;
+  function defenseText(){
+    const a=g.drop?.raid;
+    if(!a?.defense)return '';
+    if(a.defeated&&a.wave===a.waves)return 'The gate holds';
+    return (a.waveSide>0?'East':'West')+'  ·  Wave '+a.wave+'/'+a.waves+(a.waveBreak?' in '+Math.ceil(a.waveBreak)+'s':'')
+  }
   const distance=site=>[0,30,60,100][shores[site-1]?.fare];
   const complete=()=>r.spent===allSites;
   function tend(){
@@ -77,7 +86,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
       return
     }
     passage.restore(old);
-    for(const k of ['wood','food','journeys','cycle','falls','plundered','quiet','wall','scouted','spent','seen','links','starved']){
+    for(const k of ['wood','food','journeys','cycle','falls','plundered','wall','scouted','spent','seen','links','starved']){
       if(Number.isSafeInteger(old[k])&&old[k]>=0&&old[k]<1e9)r[k]=old[k]
     }
     r.cycle=Math.max(1,r.cycle);r.wall=Math.min(3,r.wall);
@@ -142,7 +151,9 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
       visited:1,clear:0,ward:!!h.lantern,taken:{},goods:[],cinders:0,coins:0,earned:0,
       original:{weapon:g.equipped,armor:g.armor},reserve:g.potions-extra,stage:0,foeId:0};
     r.scouted|=1<<site;if(site<3)r.seen|=1<<(site+1);
-    raid.alarmAt=31+roll()*21;
+    // A safe opening, then a randomized raid time. Some crossings stay quiet.
+    const danger=roll()/exposure(q,hungry);
+    raid.alarmAt=danger<1?grace-waiting*Math.log1p(-danger):Infinity;
     g.draft=null;g.potions=extra+(raid.hungry?0:free());
     pack.start(d,space(kit)/6);growth?.prepare(d);
     city=districts.attach(g,{msg,emit,mode,progress});
@@ -227,6 +238,8 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     const d=g.drop,a=d.raid;
     if(!a.alarm)return finish('safe');
     a.defense=true;a.defeated=false;a.alarm=0;a.hungry=r.food===0;
+    a.defenseTier=r.cycle>1||count(r.links)>=3?2:a.town.size;
+    a.wave=1;a.waves=a.defenseTier===2?3:2;a.waveBreak=0;a.waveSide=1;
     d.node={name:'Sanctuary gates',half:470,platforms:[],region:0};
     d.arrival=.8;d.loose=[];d.room=0;g.packFocus=0;d.ward=r.wall>0;
     enter(-180);emit('sound','bell');progress();return true
@@ -234,14 +247,25 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   function plunder(){
     const lost={embers:Math.min(r.embers,6-r.wall),wood:Math.min(r.wood,4-r.wall),food:Math.min(r.food,5-r.wall)};
     r.embers-=lost.embers;r.wood-=lost.wood;r.food-=lost.food;
-    r.watch=false;r.plundered++;r.quiet=0;return lost
+    r.watch=false;r.plundered++;return lost
   }
   function advance(dt){
     const d=g.drop,a=d.raid;
     d.age+=dt;
     if(a.defense){
+      if(a.waveBreak){
+        a.waveBreak=Math.max(0,a.waveBreak-dt);
+        if(a.waveBreak)return true;
+        g.cleared=false;g.guard=Math.max(g.guard,.95);
+        if(r.wall===3)d.ward=true;
+        patrols=createPatrols(g,roll,growth,emit);emit('sound','bell')
+      }
       patrols.update();
-      if(a.defeated){
+      if(a.defeated&&a.wave<a.waves){
+        a.wave++;a.waveSide*=-1;a.waveBreak=3+.5*r.wall;
+        a.defeated=false;patrols=null;
+        emit('sound','bell');msg(a.waveSide>0?'Raiders approaching from the east':'Raiders approaching from the west',1.4)
+      }else if(a.defeated){
         a.victory=(a.victory||0)+dt;
         if(a.victory>=.9){finish('safe');return false}
       }
@@ -261,9 +285,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     }
     if(!a.alarmChecked&&d.age>=a.alarmAt){
       a.alarmChecked=true;
-      if(r.quiet>=2||roll()<.38+.08*a.index+.08*Number(!r.food)){
-        a.alarm=a.warning;r.watch=true;r.quiet=0;emit('sound','bell');msg('Raiders at home  ·  M to return',4)
-      }else r.quiet++;
+      a.alarm=a.warning;r.watch=true;emit('sound','bell');msg('Raiders at home  ·  M to return',4);
       progress()
     }
     if(a.alarm>0){
@@ -294,7 +316,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
         if(a.extinguished){r.spent|=bit;r.links&=~bit;r.starved&=~bit}
         else r.links|=bit
       }
-      if(a.defense){r.food+=2;r.quiet=0}
+      if(a.defense)r.food+=2
     }else if(!a.raided)r.embers-=2;
     patrols=null;city=null;
     const {breach,silenced,rang,captured,standards,treasure,prisoner}=a.town;
@@ -311,6 +333,6 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   }
   function archives(){return g.mode==='sea'&&!g.drop&&g.equipped>=0&&modal('dock')}
   return {restore,map,back,cost,fortify,sail,points,interact,take,yieldFor,canReturn,home,advance,settle,fall,drift,archives,
-    passage,distance,count,active,tend,supply,oldFare,oldQuote,complete,atlas,restart:()=>g.mode==='ashes'&&emit('newKeeper'),
+    passage,distance,count,active,tend,supply,oldFare,oldQuote,complete,atlas,defenseText,raidChance,restart:()=>g.mode==='ashes'&&emit('newKeeper'),
     clear:()=>patrols?.clear(),remaining:()=>patrols?.remaining()||0}
 }

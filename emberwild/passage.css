@@ -14,10 +14,29 @@ main:has(#crossing:not([hidden])) :is(#hud,#rewards,#mountTouch,#attackTouch){di
 .carpentry .purse{color:var(--gold);font:var(--fine)}
 .cabinSample{width:100%;box-shadow:0 0 24px #0f0717}
 .cabinSample canvas{width:100%;height:auto}
-.cabinPlaces{display:flex;justify-content:space-between;padding:0 2%;margin:.35em 0}
-.placeMark{width:20%;min-height:36px;color:var(--soft);font:var(--copy)}
-.placeMark[aria-pressed=true]{color:var(--gold);background:radial-gradient(ellipse,#f5945538,transparent 70%)}
-.placeMark[aria-pressed=true]:before,.placeMark[aria-pressed=true]:after{content:'';width:5px;height:5px;margin:0 .4em;background:var(--gold);transform:rotate(45deg)}
+#overlay .cabinFloor{touch-action:none;cursor:grab;position:relative;aspect-ratio:268/145}
+#overlay .cabinFloor:active{cursor:grabbing}
+.cabinFloor:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+#overlay .cabinFloor canvas.illustration{width:100%;max-width:none;height:auto;display:block}
+.cabinActions,.cabinArrows{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+.cabinArrows{justify-content:center;margin-top:.3em;gap:1.5em}
+.cabinArrows button{min-width:40px;min-height:40px}
+.cabinArrows button:first-child,.cabinArrows button:last-child{font:var(--copy);color:var(--gold)}
+.carpentry .craftStatus{min-height:2.5em;text-wrap:balance}
+.carpentry .craftStatus.bad{color:#ff9b8f}
+.carpentry .plan{min-width:0;min-height:42px}
+.carpentry .plan canvas{flex:none}
+.carpentry .cabinItem{min-height:0;margin:.7em 0}
+.carpentry .purse{white-space:normal;text-align:right}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ #panel.carpentry .spread{gap:.45em}
+ .carpentry .panelTop{flex-wrap:wrap;row-gap:3px}
+ .carpentry .panelTop .purse{order:2;flex-basis:100%;max-width:none;justify-content:center}
+ .carpentry .plan canvas{width:32px}
+ .carpentry .craftStatus{min-height:1.3em}
+ .cabinActions{justify-content:center}
+ .carpentry .textAction{font:var(--copy)}
+}
 .blueprints{display:grid;grid-template-columns:1fr 1fr;gap:.3em 1em}
 .plan{display:flex;align-items:center;justify-content:flex-start;gap:.35em;color:var(--soft);font:var(--copy);text-align:left;border-bottom:1px solid #ffd4851c}
 .plan canvas{width:clamp(34px,6vh,60px)}
