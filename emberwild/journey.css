@@ -1,0 +1,58 @@
+/* The film uses the existing world canvas so its pixel grid survives resize. */
+main:has(#cinema:not([hidden]))>:not(#scene,#cinema){display:none!important}
+#cinema{position:absolute;inset:0;z-index:12;isolation:isolate;overflow:hidden;text-align:center;background:linear-gradient(#090815 0 4%,transparent 4% 96%,#090815 96%);touch-action:none}
+#subtitles{position:absolute;top:83%;left:50%;transform:translate(-50%,-50%);width:min(94%,1080px);font:var(--lead);color:#ffebc6;text-shadow:var(--shadow);white-space:pre-line;text-wrap:balance;line-height:1.22}
+#skipFilm{position:absolute;top:max(5%,env(safe-area-inset-top));right:max(var(--pad),env(safe-area-inset-right));min-width:66px;min-height:42px;gap:.5em;font:var(--copy);text-shadow:var(--shadow);color:var(--soft)}
+#skipFilm:after{content:"";width:10px;height:12px;background:currentColor;clip-path:polygon(0 0,75% 45%,75% 0,100% 0,100% 100%,75% 100%,75% 55%,0 100%)}
+#skipFilm:hover,#lodgeGuide:hover,#endHints:hover{color:var(--gold)}
+#lodgeGuide{position:absolute;left:var(--pad);top:var(--pad);pointer-events:auto;color:var(--gold);width:42px;height:42px;font:var(--lead);text-shadow:var(--shadow)}
+#lesson{position:absolute;z-index:4;bottom:8.5%;width:min(92%,880px);left:50%;transform:translateX(-50%);font:var(--copy);color:#ffebcc;display:flex;align-items:center;justify-content:center;gap:.7em;text-align:center;pointer-events:none;line-height:1.23;text-shadow:var(--shadow)}
+#lesson:before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-40% 0;background:radial-gradient(ellipse at center,#0d081db5,transparent 71%)}
+#lessonAction{color:var(--teal);white-space:nowrap}
+#lessonText{text-wrap:balance}
+#endHints{pointer-events:auto;color:#c5b9bb;flex:none;width:32px;height:38px;font:var(--copy)}
+main:has(#overlay:not([hidden])) #lesson{display:none}
+#panel.handbook .spread{align-items:center;gap:6%}
+.handbook .folio{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.8em}
+.handbook .folio:after{right:-7%}
+.studyArt{width:min(100%,41vh,375px);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.studyArt canvas{width:100%}
+.handbook .leafTabs{margin-bottom:1em}
+.handbook .leafTab{font:var(--copy);padding:0}
+.noteRow{display:grid;grid-template-columns:30% minmax(0,1fr);margin:.95em 0;gap:4%;font:var(--copy);line-height:1.35;color:var(--paper)}
+.noteRow span:first-child{color:var(--teal)}
+.handbook .treeLinks,.guideOptions{display:flex;align-items:center;justify-content:space-between;gap:.8em;flex-wrap:wrap}
+.handbook .treeLinks{margin-top:1.1em;padding-top:.54em}
+.guideOptions{justify-content:center}
+.guideOptions button{font:var(--fine);color:var(--soft)}
+.guideOptions button[aria-pressed=true]{color:var(--teal)}
+@media(max-width:1050px),(max-height:690px){
+  #subtitles{font:var(--copy)}
+  .noteRow,.handbook .leafTab,.handbook .vLink{font:var(--fine)}
+  .handbook .folio{gap:.5em}
+  .handbook .leafTabs{margin-bottom:.5em}
+  .handbook .signature{font:var(--copy)}
+  .noteRow{margin:.65em 0}
+}
+@media(pointer:coarse),(max-width:600px){
+  #lesson{font:var(--fine);bottom:max(15%,calc(14px + clamp(43px,6.6vw,62px) + env(safe-area-inset-bottom)));gap:.45em}
+  #endHints{width:34px}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1),(max-width:540px){
+  #panel.handbook .spread{gap:8px}
+  .studyArt{width:min(70%,19vh)}
+  .handbook .folio{gap:4px}
+  .handbook .leafTabs{margin-top:3px}
+  .handbook .leafTab{min-height:32px}
+}
+@media(max-width:580px),(max-height:465px){
+  #subtitles{font:var(--fine);top:82%}
+  #lesson{font:var(--fine)}
+  #skipFilm{font:var(--fine)}
+  .noteRow{margin:.58em 0}
+}
+@media(max-height:390px){
+  #lesson{bottom:2%}
+  #subtitles{top:80%}
+  .studyArt{width:40vh}
+}

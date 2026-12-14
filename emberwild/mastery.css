@@ -1,0 +1,178 @@
+/* Inventory and Mastery are peers. Their heading, shortcuts and point
+   counter stay in the same place as the contents change. */
+#panel:is(.equipment,.mastery) .panelTop{padding:0;gap:clamp(10px,1.8vw,30px)}
+.keeperTabs{display:flex;align-items:stretch;gap:clamp(24px,4vw,70px);margin-right:auto}
+.keeperTab{
+  font:48px/1 var(--face);color:#bfaeac;gap:.38em;position:relative;
+  padding:6px .12em 14px;isolation:isolate
+}
+.keeperTab .glyph{width:.84em;opacity:.79}
+.keeperTab[aria-pressed=true]{color:#ffebbb;text-shadow:0 0 22px #ffb65248}
+.keeperTab[aria-pressed=true] .glyph{filter:drop-shadow(0 0 8px #ffb55652);opacity:1}
+.keeperTab:before{
+  content:"";position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;
+  background:linear-gradient(transparent,#ffc36b10);border-bottom:2px solid #f8c782
+}
+.keeperTab[aria-pressed=true]:before{opacity:1}
+.keeperTab:hover:before{opacity:.46}
+.keeperTab:after{content:attr(data-hotkey);font:var(--fine);color:#ad9997}
+.equipment .keeperTab[data-points]:not([data-points=""]):after{
+  content:attr(data-points);color:var(--teal);font:var(--copy)
+}
+.talentPoints{color:var(--teal);font:var(--copy);display:flex;align-items:center;gap:.48em;white-space:nowrap}
+.talentPoints:before{content:"";width:.53em;height:.7em;background:currentColor;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#masteryToggle:has(#pointFlag:not([hidden])) canvas{filter:drop-shadow(0 0 5px #55ffd686)}
+#overlay:has(.mastery:not([hidden])){background:radial-gradient(ellipse at 35% 53%,#1c1830ed,#110e1cf7 84%)}
+#panel.mastery{width:min(100%,1190px)}
+.mastery .spread{
+  grid-template-columns:minmax(0,68fr) minmax(0,28fr);gap:4%;
+  padding-top:clamp(12px,2.5vh,28px);align-items:center
+}
+.mastery .folio{width:100%;max-width:max(535px,calc(136vh - 185px));justify-self:center}
+.mastery .folio:after{display:none}
+.pathNames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+.pathName{
+  color:var(--tint);min-height:46px;gap:.5em;
+  font:var(--copy);letter-spacing:0;position:relative
+}
+.pathCount{color:#b7a4a7;font:var(--fine);white-space:nowrap}
+.pathName[aria-pressed=true] .pathCount{color:var(--paper)}
+.pathName[aria-pressed=true]:after{content:"";position:absolute;bottom:2px;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--tint),transparent)}
+.starMap{width:100%;aspect-ratio:480/306;position:relative;isolation:isolate}
+.starMap canvas.illustration{
+  width:100%;max-width:none;height:100%;position:absolute;inset:0;
+  mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)
+}
+.starNode{position:absolute;width:8.75%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;outline-offset:-1px}
+.starNode:focus-visible{outline:2px dotted #fff1b6}
+.starTip{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font:var(--copy);text-shadow:var(--shadow),0 0 7px #090a17}
+.starTip:before{content:"";position:absolute;inset:-56% -25%;background:radial-gradient(ellipse closest-side,#130f20 57%,transparent);z-index:-1}
+.mastery .ledger{position:relative;text-align:center;display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.mastery .ledger:before{
+  content:"";position:absolute;left:-7%;top:0;bottom:0;width:1px;
+  background:linear-gradient(transparent,var(--line) 18% 85%,transparent)
+}
+.talentMedal canvas{width:min(100%,24vh,240px);margin:0 auto}
+.talentMeta{color:var(--tint);font:var(--fine);margin:.75em 0 .36em}
+.talentName{font:var(--lead);color:var(--paper);margin-bottom:.32em}
+.talentDesc{font:var(--copy);min-height:3.6em;text-wrap:balance;max-width:26em;margin:auto;color:var(--soft)}
+.talentOrder{min-height:94px;text-align:center}
+.mastery .talentBuy{margin:0 auto;font:var(--lead);min-height:48px;padding:4px 0;color:var(--gold)}
+.mastery .talentBuy:disabled{color:var(--soft)}
+.mastery .talentBuy:disabled:after{display:none}
+.talentCost,.fieldState,.focusNote,.masteryLevel{font:var(--fine);color:var(--faded)}
+.talentCost{display:block;color:var(--tint);text-wrap:balance;min-height:2.5em}
+.artLink{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:.55em 0 .4em;min-height:82px;display:grid;align-items:center}
+.fieldChoice{gap:1em;min-height:78px;text-align:left;justify-content:space-between;padding:4px 5%}
+.fieldChoice canvas{width:48px;flex:none}
+.fieldCopy{display:grid;gap:3px;flex:1;min-width:0}
+.fieldTitle{font:var(--copy);color:var(--tint)}
+.fieldArrow{font:var(--copy);color:var(--gold)}
+.fieldChoice:hover .fieldTitle,.fieldChoice:focus-visible .fieldTitle{color:var(--paper)}
+.masteryFoot{display:flex;align-items:center;justify-content:space-between;font:var(--fine);min-height:38px}
+.mastery .resetMastery{font:var(--fine);color:var(--gold);min-height:36px}
+@media(min-width:1600px) and (min-height:900px){
+  #panel.mastery,#panel.equipment{width:min(91%,1410px)}
+  .pathTitle{font:var(--lead)}
+  .mastery .talentName{font:48px/1 var(--face)}
+  .talentMedal canvas{width:264px}
+}
+@media(max-height:800px),(max-width:1120px){
+  .keeperTab{font:var(--lead);padding-bottom:11px}
+  .talentMedal canvas{width:min(85%,24vh,193px)}
+  .talentOrder{min-height:84px}
+  .artLink{min-height:72px}
+  .fieldChoice{min-height:68px;gap:.5em;padding:4px 0}
+  .pathName{min-height:42px}
+}
+@media(max-width:1010px),(max-height:690px){
+  .mastery .talentDesc,.pathName,.starTip,.fieldTitle{font:var(--fine)}
+  .talentName,.mastery .talentBuy{font:var(--copy);min-height:28px}
+  .mastery .talentBuy{min-height:34px}
+  .talentOrder{min-height:74px}
+  .fieldChoice canvas{width:36px}
+  .artLink{min-height:60px;margin:.35em 0}
+  .fieldChoice{min-height:58px}
+  .talentMeta{margin:.3em 0}
+  .mastery .spread{grid-template-columns:minmax(0,65fr) minmax(0,31fr)}
+  .masteryFoot{min-height:36px}
+}
+@media(max-width:820px),(max-height:550px){
+  .pathName{flex-direction:column;gap:2px;min-height:51px}
+  .talentPoints,.keeperTabs .keeperTab[data-points]:after{font:var(--fine)}
+  .keeperTab:after{display:none}
+  .equipment .keeperTab[data-points]:not([data-points=""]):after{display:block}
+  .fieldChoice{gap:.3em}
+  .fieldArrow{display:none}
+  .fieldChoice canvas{width:32px}
+  .talentMedal canvas{width:125px}
+}
+@media(max-width:740px){
+  .keeperTab{font:var(--copy);padding-bottom:9px}
+  .keeperTabs{gap:14px}
+  #panel:is(.equipment,.mastery) .panelTop{gap:9px}
+  .keeperTab .glyph{width:22px}
+  .mastery .spread{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:6px}
+  #panel.mastery{max-width:540px}
+  .mastery .folio{max-width:100%}
+  .mastery .ledger:before{display:none}
+  .mastery .ledger{border-top:1px solid var(--line);padding-top:10px}
+  .talentInfo{display:grid;grid-template-columns:30% 1fr;column-gap:3%;align-items:center;text-align:left}
+  .talentHeading{align-self:end}
+  .talentDesc{min-height:2.6em;width:100%}
+  .talentMedal{grid-row:span 2}
+  .talentMedal canvas{width:100%}
+  .talentMeta,.talentName{margin:0}
+  .talentOrder{display:flex;min-height:49px;align-items:center;justify-content:center;gap:.9em}
+  .mastery .talentBuy{margin:0;min-height:42px}
+  .talentCost{min-height:0}
+  .artLink{min-height:56px}
+  .fieldChoice{gap:1em;min-height:53px}
+  .fieldChoice canvas{width:40px}
+  .fieldArrow{display:block}
+  .masteryFoot{min-height:32px}
+  .mastery .resetMastery{min-height:32px}
+}
+@media(max-width:550px){
+  .keeperTab,.keeperTabs .keeperTab[data-points]:after,.equipment .panelTop .purse{font:var(--fine)}
+  .keeperTab{min-height:42px;gap:5px;padding:3px 0 6px}
+  .keeperTabs{gap:16px}
+  .talentPoints{font:var(--fine)}
+  .talentPoints:before{display:none}
+  .mastery .panelTop{flex-wrap:wrap}
+  .mastery .panelTop .dismiss{order:1}
+  .talentPoints{order:2;flex:1 0 100%;justify-content:center}
+  #panel.mastery .panelTop{row-gap:6px;padding-bottom:7px}
+  .starNode{width:9.7%}
+  .starNode[data-talent="18"],.starNode[data-talent="19"],.starNode[data-talent="20"]{width:9.4%}
+  .starTip{font:var(--fine)}
+  .talentMedal canvas{width:116%;margin-left:-8%}
+}
+@media(max-width:410px){
+  .equipment .keeperTab:after{display:none!important}
+  .equipment .keeperTab .glyph,.fieldArrow{display:none}
+  .equipment .keeperTabs{gap:9px}
+  .equipment .panelTop .purse{gap:2px}
+  #hud nav{gap:0}#hud nav button{width:28px}
+}
+@media(max-width:350px){
+  #hud nav{display:grid;grid-template-columns:repeat(3,30px)}
+  .pathName{font:var(--fine);letter-spacing:-.5px}
+}
+@media(max-width:460px){
+  #panel.equipment .panelTop{flex-wrap:wrap;row-gap:3px}
+  .equipment .panelTop .purse{order:2;flex-basis:100%;justify-content:center}
+}
+@media(max-height:490px) and (min-width:741px){
+  .keeperTab{font:var(--copy);padding:3px 2px 6px}
+  .mastery .talentMedal{display:none}
+  .mastery .spread{padding-top:4px}
+  .mastery .pathNames{min-height:28px}
+  .pathName{flex-direction:row;min-height:32px;gap:5px}
+  .pathCount{display:none}
+  .mastery .folio{max-width:max(410px,calc(150vh - 150px))}
+  .mastery .talentMeta{margin:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .keeperTab,.starNode,.pathName,.talentBuy{transition:none}
+}

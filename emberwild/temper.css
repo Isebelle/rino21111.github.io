@@ -1,0 +1,114 @@
+/* The same slot silhouettes appear on the character sheet and at the tailor. */
+.patternTabs{
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:relative;
+  border-bottom:1px solid var(--line);--label-height:36px
+}
+.patternTab{
+  display:grid;grid-template-columns:minmax(0,1fr);min-height:44px;padding:6px 0;
+  color:var(--soft);outline-offset:-2px
+}
+.patternTab .glyph{
+  grid-area:1/1;justify-self:center;width:min(32px,88%);opacity:.64
+}
+.patternTab[aria-pressed=true]{
+  box-shadow:inset 0 -2px var(--gold);
+  background:linear-gradient(transparent,#f4a34326)
+}
+.patternTab:is(:enabled:hover,:focus-visible){filter:none;outline-offset:-2px}
+.patternTab:is([aria-pressed=true],:hover,:focus-visible) .glyph{
+  opacity:1;filter:drop-shadow(0 0 5px #f8be614f)
+}
+.patternTab.ready:before{
+  content:"";grid-area:1/1;place-self:start end;margin:1px 10% 0 0;
+  width:4px;height:4px;background:var(--teal);box-shadow:0 0 5px #58fff7ad
+}
+.patternBook .tally{margin:0 0 9px;min-height:36px;gap:4px;flex-wrap:wrap}
+.patternLabel,.patternName{
+  font:var(--fine);align-items:center;color:var(--gold);display:flex
+}
+.patternLabel{
+  display:none;position:absolute;top:calc(100% + 1px);left:0;pointer-events:none;
+  height:var(--label-height);width:100%;justify-content:space-between;white-space:nowrap
+}
+/* Preview a category in the caption without replacing the selected recipe. */
+@media(hover:hover){
+  .patternTab[aria-pressed=false]:hover .patternLabel{display:flex}
+  .patternLabel:after{content:attr(data-ready);color:var(--faded)}
+  .ready .patternLabel:after{color:var(--teal)}
+  .patternTabs:has(.patternTab[aria-pressed=false]:hover)+.patternBook .tally{visibility:hidden}
+}
+.patternName{gap:.7em}
+.patternPage{font:var(--fine);color:var(--faded);min-height:34px}
+.patternPage[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.canCraft,.setBonus.complete{color:var(--teal)}
+.gearLine,.setBonus{display:flex;flex-wrap:wrap;gap:0 1em;align-items:baseline}
+.setBonus{font:var(--fine);color:var(--faded)}
+.setBonus>span:first-child{color:var(--gold)}
+.setBonus.complete>span:first-child{color:inherit}
+.patternBook .archiveDetail{min-height:9.5em}
+@media(max-width:980px),(max-height:700px){
+  .patternBook .detailName{font:var(--copy)}
+  .patternBook .archiveDetail{min-height:9em;margin-top:16px;padding-top:.6em}
+  .patternTab{min-height:38px;padding:3px 0}
+  .patternBook .tally{margin-bottom:6px}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1),(max-width:540px){
+  .trade:has(.patternBook) .landscape{width:min(62%,20vh)}
+  .trade:has(.patternBook) .spread{gap:10px}
+}
+/* The blacksmith handles permanent gear. A quiet light shows the next
+   attainable rank, and the three inlaid marks echo those on the anvil. */
+.smithFilters,.smithNav,.temperLine,.temperSteps{display:flex;align-items:center}
+.smithFilters,.smithNav,.smithBonus,.smithEmpty,.temperLine{font:var(--fine)}
+.smithFilters{gap:clamp(.5em,1.4vw,1.5em);margin:.46em 0 1.2em;flex-wrap:wrap}
+.smithNav{gap:.24em;margin-left:auto;color:var(--faded)}
+.smithNav .pageTurn{min-width:32px;min-height:34px;color:var(--gold)}
+.smithNav .pageTurn.previous{transform:scaleX(-1)}
+.smithNav .pageTurn:disabled{opacity:.26}
+.smithBonus,.temperLine.next{color:var(--teal)}
+.smithEmpty{margin:1.2em 0;text-align:center;color:var(--soft)}
+.smithGrid .slot[aria-pressed=true]:before{border-color:var(--gold);box-shadow:0 0 0 2px #21192e,0 0 0 3px var(--gold)}
+.smithGrid .slot:after{pointer-events:none;position:absolute}
+.smithGrid .slot[aria-pressed=true]:not(.possible):after{display:none}
+.smithGrid .slot.possible:after{
+  content:"";top:0;right:5%;bottom:auto;left:auto;width:12px;height:14px;
+  background:var(--spark) center/contain no-repeat;filter:drop-shadow(0 0 4px #f79b20);transform:none
+}
+.smithGrid .slot[data-rank]:before{
+  content:attr(data-rank);display:flex;align-items:flex-end;justify-content:flex-end;
+  font:var(--fine);color:var(--paper);text-shadow:var(--shadow)
+}
+.smithDetail{margin-top:clamp(18px,2.8vh,34px);padding-top:.82em;border-top:1px solid var(--line);display:grid;gap:.42em}
+.smithDetail .gearLine{margin-bottom:.32em}
+.smithDetail .costs{padding-top:.26em}
+.temperLine{gap:.65em;color:var(--soft)}
+.temperLine>span:first-child{min-width:3.35em;color:var(--gold)}
+.temperSteps{gap:.32em;color:var(--faded);margin-left:auto}
+.temperSteps .lit{color:var(--gold);filter:drop-shadow(0 0 4px #f9753380)}
+.smithBook .order{margin-top:1em}
+.smithBook .short{color:#ffa08c}
+@media(max-width:1050px),(max-height:720px){
+  .smithFilters{margin:.24em 0 .87em}
+  .smithDetail .detailName,.smithBook .order .textAction{font:var(--copy)}
+  .smithDetail{gap:.32em;padding-top:.65em}
+  .smithBook .order{margin-top:.44em;padding-top:0}
+}
+@media(max-width:910px){
+  .smithFilters{gap:0 .6em}
+  .smithNav{gap:.1em}
+  .smithNav .pageTurn{min-width:26px}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1),(max-width:540px){
+  .trade:has(.smithBook) .landscape{width:min(76%,27vh)}
+  .trade:has(.smithBook) .spread{gap:8px}
+  .trade:has(.smithBook) .shopFoot{margin-top:5px}
+  .smithDetail{gap:.32em;padding-top:.6em}
+  .smithBook .order{justify-content:space-between}
+}
+@media(max-width:410px){
+  .smithNav{gap:1px}
+  .smithFilters{gap:0 .46em}
+  .temperSteps{gap:.1em}
+  .temperLine{gap:.25em}
+  .temperLine>span:first-child{min-width:2.64em}
+}

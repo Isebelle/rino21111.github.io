@@ -1,0 +1,59 @@
+/* Shared expeditions chart. The drawings and hit areas use one coordinate system. */
+.skyline,.logbook .routeArt{position:relative;width:100%}
+.skyline .illustration,.logbook .illustration{width:100%;height:auto}
+.skyline .illustration{aspect-ratio:300/126}
+.skyline{margin-bottom:1em;padding-bottom:28px}
+.skyChoices{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.skyChoice{font:var(--fine);align-items:flex-end;min-width:0;color:var(--soft);padding:0 .15em .36em;border-bottom:1px solid var(--line)}
+.skyChoice:disabled{color:var(--faded);opacity:.88}
+.skyChoice:hover:enabled,.skyChoice:focus-visible{color:var(--paper)}
+.skyChoice[aria-pressed=true]{color:var(--gold);border-color:var(--gold);box-shadow:0 7px 14px -10px #ffb747aa}
+.departure .folio .signature{margin:.24em 0}
+.islandGoal{display:grid;place-items:center;gap:.35em;margin:0 auto .3em;max-width:21em}
+.recovery{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.44em;color:var(--teal);font:var(--fine)}
+.recoveryIcon{width:2em;height:2em;filter:drop-shadow(0 0 7px #ffbc4c54)}
+.departure .landing,.departure .threat{margin:.12em auto;color:var(--gold);min-height:32px}
+.departure .vLinks{margin-top:.85em}
+.logbook .routeArt{margin:0 auto .9em;aspect-ratio:348/185}
+.routePin{position:absolute;transform:translate(-50%,-50%);width:15%;aspect-ratio:1;min-width:32px;max-width:64px}
+.logbook .ledger .caption:not(:first-child){margin-top:1em}
+.logbook .routeStop{display:grid;grid-template-columns:1em minmax(0,1fr) auto;padding:.4em 0;min-height:44px;gap:.5em .65em}
+.logbook .routeStop .check{text-align:center}
+.logbook .routeStop.routeHere .vNote{color:var(--teal)}
+.logbook .vSummary{min-height:6.5em}
+.logbook .routeStop .vNote,.logbook .routeStop .vName{overflow-wrap:anywhere}
+.ledgerView .summaryLine{font:var(--copy)}
+.ledgerView .folio .vNote+.vNote{margin-top:.4em;color:var(--teal)}
+@media(max-width:1100px),(max-height:690px){
+ .skyline{margin-bottom:.68em}
+ .islandGoal{gap:.28em}
+ .departure .vLinks{margin-top:.6em}
+ .logbook .routeStop{min-height:40px}
+ .logbook .vSummary{min-height:5.8em}
+ .ledgerView .summaryLine{font:var(--fine)}
+}
+@media(max-width:940px){
+ .logbook .routeStop{gap:.4em;min-height:38px}
+ .logbook .routeStop .vName,.logbook .routeStop .check{font:var(--fine)}
+}
+@media(max-width:760px),(max-height:540px){
+ .skyline{margin-bottom:.45em}
+ .logbook .routeStop{padding:.35em 0}
+ .logbook .vSummary{min-height:5em}
+ .departure .attune{flex-wrap:wrap;gap:.5em}
+ .departure .vLinks{margin-top:.35em}
+ .recoveryIcon{width:1.55em;height:1.55em}
+ .departure .landing,.departure .threat{min-height:28px}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1),(max-width:540px){
+ .skyline{max-width:min(100%,43vh)}
+ .logbook .routeArt{max-width:min(100%,35vh);margin:.22em auto}
+ .logbook .vSummary{min-height:4.5em}
+ .logbook .routeStop{min-height:38px}
+ .logbook .ledger .caption:not(:first-child){margin-top:.65em}
+ .ledgerView .summaryLine{padding:.58em 0}
+}
+@media(max-height:420px){
+ .skyline{max-width:256px}
+ .logbook .routeArt{max-width:264px}
+}

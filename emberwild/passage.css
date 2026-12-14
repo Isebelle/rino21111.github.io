@@ -1,0 +1,44 @@
+#crossing{position:absolute;left:var(--pad);right:var(--pad);top:max(var(--pad),env(safe-area-inset-top));z-index:1;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:var(--shadow);pointer-events:none}
+#crossing button{pointer-events:auto;font:var(--copy);color:var(--paper);min-height:38px;padding:0 .45em}
+#crossing button:after{content:'';margin-left:.5em;border:4px solid transparent;border-left:6px solid var(--gold);filter:drop-shadow(0 2px #130b24)}
+#crossingTitle,#crossingInfo{display:block}
+#crossingTitle{color:var(--gold);font:var(--copy)}
+#crossingInfo{color:var(--paper);font:var(--fine);margin-top:3px}
+#skyMeter{position:relative;width:clamp(90px,18vw,240px);height:3px;margin-top:8px;background:#251627b3;box-shadow:0 1px #ffdb8e60}
+#skyDistance{display:block;height:100%;background:#ffce78;position:relative}
+#skyDistance:after{content:'';position:absolute;right:-2px;top:-1px;width:5px;height:5px;transform:rotate(45deg);background:#ffffc2;box-shadow:0 0 7px #ffb456}
+main:has(#crossing:not([hidden])) :is(#hud,#rewards,#mountTouch,#attackTouch){display:none}
+#panel.carpentry .spread{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4%;align-items:center}
+.carpentry .ledger{--tint:var(--gold);min-width:0}
+.carpentry .folio:after{display:none}
+.carpentry .purse{color:var(--gold);font:var(--fine)}
+.cabinSample{width:100%;box-shadow:0 0 24px #0f0717}
+.cabinSample canvas{width:100%;height:auto}
+.cabinPlaces{display:flex;justify-content:space-between;padding:0 2%;margin:.35em 0}
+.placeMark{width:20%;min-height:36px;color:var(--soft);font:var(--copy)}
+.placeMark[aria-pressed=true]{color:var(--gold);background:radial-gradient(ellipse,#f5945538,transparent 70%)}
+.placeMark[aria-pressed=true]:before,.placeMark[aria-pressed=true]:after{content:'';width:5px;height:5px;margin:0 .4em;background:var(--gold);transform:rotate(45deg)}
+.blueprints{display:grid;grid-template-columns:1fr 1fr;gap:.3em 1em}
+.plan{display:flex;align-items:center;justify-content:flex-start;gap:.35em;color:var(--soft);font:var(--copy);text-align:left;border-bottom:1px solid #ffd4851c}
+.plan canvas{width:clamp(34px,6vh,60px)}
+.plan[data-owned=true] span:after{content:' ◆';color:var(--teal);font-size:12px}
+.plan[aria-pressed=true]{color:var(--gold);border-color:#fdd7939c;background:linear-gradient(90deg,#eeaf5f24,transparent)}
+.cabinItem{min-height:5em;margin-top:.9em}
+.carpentry .ledger>.vLink{margin-left:1em;display:inline-flex}
+.carpentry .textAction{display:inline-flex}
+.carpentry .textAction:disabled{opacity:.55}
+.craftStatus{display:block;min-height:1.3em;color:var(--teal);font:var(--fine);margin:.3em 0}
+.seaChart .routeTab[data-link=live]:before,.seaChart .routeTab[data-link=dark]:before{content:'';width:6px;height:6px;transform:rotate(45deg);margin-right:.45em;background:#8dffe0;box-shadow:0 0 7px #54ebca}
+.seaChart .routeTab[data-link=dark]:before{background:#ff8e7c;box-shadow:0 0 7px #eb6254}
+.seaChart .routeBill{font:var(--fine);color:var(--gold);margin:.4em 0}
+.seaChart .routeActive{font:var(--fine);color:var(--teal);margin:.4em 0}
+.seaReturn .routeActive{font:var(--copy);color:var(--teal);margin:.4em 0}
+.seaChart .vLink:disabled{opacity:.52}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ #panel.carpentry .spread{grid-template-columns:1fr;gap:1em}
+ .carpentry .folio{width:100%;max-width:460px;justify-self:center}
+ .carpentry .purse{max-width:32%}
+ .blueprints{gap:.2em}
+ .plan{font:var(--fine)}
+ .cabinItem{min-height:0}
+}
