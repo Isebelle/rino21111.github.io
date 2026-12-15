@@ -48,7 +48,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   function defenseText(){
     const a=g.drop?.raid;
     if(!a?.defense)return '';
-    if(a.defeated&&a.wave===a.waves)return 'The gate holds';
+    if(a.defeated&&a.wave===a.waves)return 'Unloading cargo';
     return (a.waveSide>0?'East':'West')+'  ·  Wave '+a.wave+'/'+a.waves+(a.waveBreak?' in '+Math.ceil(a.waveBreak)+'s':'')
   }
   const distance=site=>[0,30,60,100][shores[site-1]?.fare];
@@ -249,6 +249,18 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     r.embers-=lost.embers;r.wood-=lost.wood;r.food-=lost.food;
     r.watch=false;r.plundered++;return lost
   }
+  // The final wave can fall during combat or on the next patrol update.
+  // End the threat immediately, before the last pickup window and report.
+  function secureGate(a){
+    if(r.watch&&a?.defense&&a.defeated&&a.wave===a.waves){
+      r.watch=false;progress()
+    }
+  }
+  function clear(){
+    const cleared=patrols?.clear();
+    if(cleared)secureGate(g.drop?.raid);
+    return cleared
+  }
   function advance(dt){
     const d=g.drop,a=d.raid;
     d.age+=dt;
@@ -266,6 +278,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
         a.defeated=false;patrols=null;
         emit('sound','bell');msg(a.waveSide>0?'Raiders approaching from the east':'Raiders approaching from the west',1.4)
       }else if(a.defeated){
+        secureGate(a);
         a.victory=(a.victory||0)+dt;
         if(a.victory>=.9){finish('safe');return false}
       }
@@ -334,5 +347,5 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   function archives(){return g.mode==='sea'&&!g.drop&&g.equipped>=0&&modal('dock')}
   return {restore,map,back,cost,fortify,sail,points,interact,take,yieldFor,canReturn,home,advance,settle,fall,drift,archives,
     passage,distance,count,active,tend,supply,oldFare,oldQuote,complete,atlas,defenseText,raidChance,restart:()=>g.mode==='ashes'&&emit('newKeeper'),
-    clear:()=>patrols?.clear(),remaining:()=>patrols?.remaining()||0}
+    clear,remaining:()=>patrols?.remaining()||0}
 }

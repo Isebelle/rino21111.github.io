@@ -106,7 +106,8 @@ function cabinMenu(run,{open,el,btn,illustrate,stage}){
   };
   floor.onpointermove=e=>{
     if(!live()||drag?.pointer!==e.pointerId)return;
-    const x=round(position(e)[0]-drag.offset);
+    // Let preview snap the raw coordinate exactly as it will on release.
+    const x=position(e)[0]-drag.offset;
     if(drag.last!==x){drag.last=x;aim(p.id,x)}
   };
   function cancel(){

@@ -70,8 +70,8 @@ const districts=(()=>{
     const standards=size===2?[.425,.765]:[.542];
     standards.forEach((fraction,i)=>{
       const x=map(fraction),key='ward'+i;
+      site('street','seal',x,0,{key});
       post('street',x,size===0?'01':size===1?'02':i?'3v':'12',key)
-      post('street',x,size===0?'1':size===1?'02':i?'3v':'12',key)
     });
     const stores=[.137,.263,.383,.48,.642,.727,.855].map(map);
     t.stores=stores;
