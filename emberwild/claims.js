@@ -28,7 +28,7 @@ function blankHaven(){
     cartographer:false,lantern:false,garden:false,mill:false,bell:false,forge:false,anchor:false,
     goods:[],plan:null,warped:false}
 }
-function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth}){
+function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth,returnRoll}){
   const h=g.haven=blankHaven();
   g.drop=null;g.report=null;
   function restore(old){
@@ -78,7 +78,7 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
   const free=()=>h.garden?2:1;
   const space=k=>6*(4+Number(h.mill)+Number(!!k.satchel)+Number(!!growth?.charm(11)));
   const leftover=()=>g.drop?g.drop.reserve+Math.min(g.drop.kit.extra,g.potions):g.potions;
-  const world=typeof createRealm==='function'?createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,finish,space,free,need}):null;
+  const world=typeof createRealm==='function'?createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,finish,space,free,need,returnRoll}):null;
   function snapshot(record){
     record.haven=h;
     if(g.drop){

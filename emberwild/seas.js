@@ -121,7 +121,9 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
         if(a){
           add(a.defense?api.defenseText()+'  ·  Protect the Sanctuary.':
             a.alarm?'The warning bell is ringing. The east gate will fall in '+Math.ceil(a.alarm)+' seconds.':
-            api.canReturn()?'The blimp is ready to lift off.':'Find the blimp on the western shore or take the castle fire to call it east.');
+            api.canReturn()?a.raided?'The raiders have left. The way home is clear.':
+              'The Sanctuary has a '+api.returnChance(at)+'% chance of an attack on the flight home.':
+              'Find the blimp on the western shore or take the castle fire to call it east.');
           right.append(stores(a));
           if(api.canReturn())depart(a.alarm?'Defend home':'Fly home',at,api.home,true);
           nav.append(link('Resume',run.close))
@@ -146,7 +148,8 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
         const bound=!!(r.links&1<<sel),cut=!!(r.starved&1<<sel);
         add(lost?'Extinguished':cut?'Supply interrupted':bound?'Sanctuary territory':known?q.kind:'Through the mist','seaEyebrow');
         add(q.name,'seaTitle');
-        if(!lost)add(['Village','Town','City'][q.size]+'  ·  '+(q.size+1)+' seal'+(q.size?'s':'')+(!a?'  ·  Home raid '+api.raidChance(sel)+'% in 90s':''),'routeBill');
+        if(!lost)add(['Village','Town','City'][q.size]+'  ·  '+(q.size+1)+' seal'+(q.size?'s':''),'routeBill');
+        if(!lost&&!a)add('Home raid risk  ·  '+api.raidChance(sel)+'% in 90s ashore  ·  '+api.returnChance(sel)+'% flying back','seaFine');
         add(lost?'The fire is cold. Nothing answers our signal.':cut?'Their watch has gone silent.':bound?'Their lookouts give us six more seconds to reach the gate.':q.rumor);
         if(bound){
           add('1 ember + 1 food per return',cut?'seaLoss':'routeActive');

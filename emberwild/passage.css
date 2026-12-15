@@ -3,6 +3,8 @@
 #crossing button:after{content:'';margin-left:.5em;border:4px solid transparent;border-left:6px solid var(--gold);filter:drop-shadow(0 2px #130b24)}
 #crossingTitle,#crossingInfo{display:block}
 #crossingTitle{color:var(--gold);font:var(--copy)}
+#crossing.raidAlert #crossingTitle{color:#ff9982}
+#crossing.raidAlert #skyDistance{background:#ff7360}
 #crossingInfo{color:var(--paper);font:var(--fine);margin-top:3px}
 #skyMeter{position:relative;width:clamp(90px,18vw,240px);height:3px;margin-top:8px;background:#251627b3;box-shadow:0 1px #ffdb8e60}
 #skyDistance{display:block;height:100%;background:#ffce78;position:relative}

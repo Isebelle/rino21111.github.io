@@ -20,7 +20,7 @@ const roomDetails=[
   ['Look through the glass','Beyond the clouds, islands flicker like candles.']
 ];
 const cabinBounds={left:-44,right:164,step:2};
-function createPassage(g,{emit,msg,progress,mode,modal,chart}){
+function createPassage(g,{emit,msg,progress,mode,modal,chart,signalRaid}){
   const r=g.realm;
   r.furniture=[];r.made=0;r.offcuts=2;
   g.passage=null;
@@ -56,6 +56,7 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart}){
   }
   function land(){
     if(!arrive||g.mode!=='passage'||!g.passage?.site)return false;
+    if(g.passage.signalAt!=null)signalRaid(true);
     const touchdown=arrive;
     arrive=null;g.passage=null;touchdown();return true
   }
@@ -169,6 +170,9 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart}){
     if(s.site){
       s.k=clamp(s.t/s.duration);
       if(s.t+1e-7>=s.duration){land();return}
+      if(s.signalAt!=null&&s.t>=s.signalAt){
+        s.signalAt=null;signalRaid()
+      }
     }
     if(dir){s.sitting=false;s.facing=dir}
     s.v+=clamp((fast?115:72)*dir-s.v,-1340*dt,1340*dt);

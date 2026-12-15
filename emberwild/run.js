@@ -40,7 +40,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   const growth=campaign&&typeof makeProgression==='function'?makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,clothRoll:randomSeed((seed^0x62e18c5)||1)}):null;
   if(growth)stats();
   g.cap=growth?31:21;
-  const claims=campaign?.(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth});
+  // Return voyages have their own stream so a crossing never rerolls combat or loot.
+  const claims=campaign?.(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth,
+    returnRoll:randomSeed((seed^0x72616964)||1)});
   function save(){
     if(g.equipped<0)return null;
     const record={version:1};

@@ -169,7 +169,7 @@ function journeyBook(run,{page,touch,enabled,change,close,toggle,replay},{open,e
     ],[
       ['Embers','At zero you lose everything, even gear and Mastery. Bring the castle fire home to restore a shop.'],
       ['Allies','Leaving a spark opens a supply line. Each return costs 1 food and 1 ember per island. Red routes need relief.'],
-      ['Defense','Select Sanctuary on the map to fortify with wood. Answer the bell to fight raiders. Hunger weakens the watch.'],
+      ['Defense','The bell can ring ashore or on the flight home. Defend on arrival even if you skip the ride. Fortify with wood to lower the risk.'],
       ['I / K','I opens Inventory. K opens Mastery. Invest three points in one path to unlock a field art.','Mastery','Open the star beside your bag. Invest three points in one path to unlock a field art.'],
       ['Blacksmith','Bring gold and materials to Enhance. Weapon and clothing upgrades stay on that piece.']
     ]

@@ -661,7 +661,9 @@
     drawPassage(g,c,W,H);
     audioEngine.update(s.kind==='deck' ? .35 : .54,s.kind==='deck'?0:.7,abs(s.v)/180);
     const near=p.near(),room=s.kind==='room',deck=s.kind==='deck';
-    text('crossingTitle',room?roomNames[s.id]:s.home?'Sanctuary':shores[(s.shipTo||s.site)-1].name);
+    const alert=s.home&&g.realm.watch;
+    $('crossing').classList.toggle('raidAlert',!!alert);
+    text('crossingTitle',room?roomNames[s.id]:alert?'Sanctuary under attack':s.home?'Sanctuary':shores[(s.shipTo||s.site)-1].name);
     text('crossingInfo',room?'':(deck?'Upper deck':'Cabin')+'  ·  '+Math.ceil(s.duration-s.t)+'s');
     if(!room){
       const width=round(s.k*100)+'%';

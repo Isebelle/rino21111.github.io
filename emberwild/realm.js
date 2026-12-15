@@ -28,7 +28,7 @@ const shores=[
     small:10,all:28,stores:[5,3,6,5,5,4,4]}
 ];
 const highStores=[{2:'seed',5:'bell'},{2:'gear'},{2:'relic',5:'heart'}];
-function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,finish,space,free,need}){
+function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,finish,space,free,need,returnRoll=roll}){
   const h=g.haven,r=g.realm=h.realm={
     seen:3,scouted:1,spent:0,wall:0,wood:0,food:6,journeys:0,cycle:1,
     watch:false,hunger:0,burn:0,falls:0,plundered:0,
@@ -38,13 +38,21 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   h.cinders=14;
   Object.defineProperty(r,'embers',{get:()=>h.cinders,set:n=>{h.cinders=Math.max(0,n)}});
   let patrols=null,previous='play';
-  const passage=createPassage(g,{emit,msg,progress,mode,modal,chart:()=>map()});
+  const passage=createPassage(g,{emit,msg,progress,mode,modal,chart:()=>map(),signalRaid});
   const routes=shores.map((_,i)=>i+1),allSites=(2<<shores.length)-2;
   const count=mask=>routes.filter(i=>mask&1<<i).length;
   const active=()=>count(r.links&~r.starved);
   const grace=20,waiting=65;
   const exposure=(q,hungry)=>clamp(.58+.10*q.size+.03*Math.min(4,r.cycle-1)+.025*count(r.links)+.04*Number(hungry)-.06*r.wall,.30,.92);
   const raidChance=site=>shores[site-1]?Math.round(100*exposure(shores[site-1],!r.food)*(1-Math.exp((grace-90)/waiting))):0;
+  const returnChance=site=>shores[site-1]?20+10*shores[site-1].size-5*r.wall:0;
+  function signalRaid(landing=false){
+    const a=g.drop.raid;
+    a.returnRaid=true;r.watch=true;
+    if(landing)return; // Docking rings the bell and saves the defense.
+    emit('sound','bell');msg('Sanctuary under attack  ·  Defend on arrival',4);
+    progress()
+  }
   function defenseText(){
     const a=g.drop?.raid;
     if(!a?.defense)return '';
@@ -228,21 +236,29 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   }
   function home(){
     if(g.mode!=='sea'||!canReturn())return false;
-    const site=g.drop.raid.site;
+    const a=g.drop.raid,site=a.site;
     r.embers-=r.returnFare;r.returnFare=0;
     if(!r.embers)return finish('ashes');
     r.homebound=true;
-    passage.board(g.drop.island+1,true,distance(site),dock);g.passage.shipTo=site;progress();return true
+    passage.board(g.drop.island+1,true,distance(site),dock);
+    const s=g.passage;s.shipTo=site;
+    // Commit once, after paying the fare. A bell already answered or missed
+    // exhausts this trip's attack. Skipping only advances the same crossing.
+    if(!a.alarm&&!a.raided&&!r.watch&&returnRoll()<returnChance(site)/100)
+      s.signalAt=s.duration*returnRoll(.25,.70);
+    progress();return true
   }
   function dock(){
     const d=g.drop,a=d.raid;
-    if(!a.alarm)return finish('safe');
+    if(!a.alarm&&!a.returnRaid)return finish('safe');
     a.defense=true;a.defeated=false;a.alarm=0;a.hungry=r.food===0;
     a.defenseTier=r.cycle>1||count(r.links)>=3?2:a.town.size;
     a.wave=1;a.waves=a.defenseTier===2?3:2;a.waveBreak=0;a.waveSide=1;
     d.node={name:'Sanctuary gates',half:470,platforms:[],region:0};
     d.arrival=.8;d.loose=[];d.room=0;g.packFocus=0;d.ward=r.wall>0;
-    enter(-180);emit('sound','bell');progress();return true
+    enter(-180);emit('sound','bell');
+    if(a.returnRaid)msg('Raiders reached the Sanctuary  ·  Hold the gate',3);
+    progress();return true
   }
   function plunder(){
     const lost={embers:Math.min(r.embers,6-r.wall),wood:Math.min(r.wood,4-r.wall),food:Math.min(r.food,5-r.wall)};
@@ -346,6 +362,6 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   }
   function archives(){return g.mode==='sea'&&!g.drop&&g.equipped>=0&&modal('dock')}
   return {restore,map,back,cost,fortify,sail,points,interact,take,yieldFor,canReturn,home,advance,settle,fall,drift,archives,
-    passage,distance,count,active,tend,supply,oldFare,oldQuote,complete,atlas,defenseText,raidChance,restart:()=>g.mode==='ashes'&&emit('newKeeper'),
+    passage,distance,count,active,tend,supply,oldFare,oldQuote,complete,atlas,defenseText,raidChance,returnChance,restart:()=>g.mode==='ashes'&&emit('newKeeper'),
     clear,remaining:()=>patrols?.remaining()||0}
 }
