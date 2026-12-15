@@ -4,6 +4,7 @@
 // but expire independently. A fresh run starts at the fully stowed end.
 const comboWindow=.48,weaponReadyTime=5,stowDuration=.24;
 const fullyStowed=weaponReadyTime+stowDuration;
+const spearPoint=.74; // Fraction of full reach where a thrust sets the point.
 function move(windup,active,cycle,reach,behind,damage,push,stun,stop){
   return {windup,active,cycle,reach,behind,damage,push,stun,stop}
 }
@@ -155,9 +156,9 @@ const charges={
   bastion:[.34,3,19,16],eclipse:[.38,7,24,22]
 };
 const techniques={
-  sword:'Pause after cut two, then tap to spin early.',
-  spear:'Dash after a hit to skip to the long thrust.',
-  greatsword:'Hold to extend the quake. Release to slam early.',
+  sword:'Jump on the first hit for a rising cut. Pause after two cuts to spin early.',
+  spear:'Dash after a hit for a long thrust. Land a tip hit in the air to spring back.',
+  greatsword:'Open in the air to plunge. Hold the next swing to extend the quake.',
   solstice:'Hold to widen the burst. Release to ignite early.',
   quickstep:'Dash after a hit to keep your place and skip a cut.',
   bastion:'Hold the smash to block one hit while charging.',

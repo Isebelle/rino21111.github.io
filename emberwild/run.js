@@ -1,6 +1,7 @@
 'use strict';
 // All gameplay uses seconds. A run saves permanent progress, never live enemies or timers.
 const walkSpeed=70,runSpeed=118,topFloor=15;
+const jumpSpeed=304,footGravity=960,hopRelease=jumpSpeed-.04*footGravity;
 const shops=[
   {name:'Blacksmith',x:270,stock:[32,42,54]},
   {name:'Armory',x:470,stock:[55,100,260]},
@@ -11,21 +12,54 @@ const armors=[
   {name:'Windweave',hp:0,speed:2,tint:'#73dded',summary:'+12% attack speed'},
   {name:'Sunsteel',hp:3,speed:2,tint:'#ffb65e',summary:'+3 health and +12% attack speed'}
 ];
+// Keep aim, interaction prompts and scenery in the same world coordinates.
+// Only the tiny, transient hit shake is applied at draw time.
+const cameraCalm=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
+function followKeeper(g,dt,min,max,shaft){
+  if(dt<=0)return;
+  const width=typeof W==='number'?W:530;
+  if(shaft){
+    // The whole belfry fits on a wide display. On phones stop panning
+    // at its walls so the next switchback stays visible.
+    max=Math.max(0,260-width/2);min=-max
+  }
+  // Base the lead on sustained travel. Facing changes, attack steps and
+  // dashes have no independent influence on which way the view looks.
+  const v=g.dash?0:g.v,speed=abs(v);
+  const look=shaft||cameraCalm?.matches||(g.swing&&g.swing.dir*v<0)?0:
+    Math.sign(v)*Math.min(width*.055,16*smooth(40,runSpeed,speed)+9*smooth(runSpeed,183,speed));
+  // Even a complete reversal can only move the keeper across the view
+  // at about walking speed. Ease into the final few pixels of lead.
+  const prior=g.camLead||0;
+  g.camLead=prior+clamp((look-prior)*(1-Math.exp(-dt*7)),-72*dt,72*dt);
+  // Compensate exactly for the follow filter's lag at constant speed.
+  // Keep the easing on lunges and slides so the camera never teleports.
+  const k=1-Math.exp(-dt*(g.dash?14:11));
+  const focus=clamp(g.x+g.camLead+v*dt*(1-k)/k,min,max);
+  g.cam=lerp(g.cam,focus,k);
+  if(shaft)g.cam=clamp(g.cam,min,max);
+  if(!v&&!g.dash&&abs(g.camLead)<.05&&abs(g.cam-focus)<.07){
+    g.cam=clamp(g.x,min,max);g.camLead=0
+  }
+}
 function lodgeDoor(){return 0}
 function xpCost(level){return 18+10*(level-1)}
 function newRun(seed,emit=()=>{},saved=null,campaign=null){
   const roll=randomSeed(seed||1);
+  // Only the live simulation owns these. Resuming a save or changing rooms
+  // must never replay a jump release, a rebound or a cape impulse.
+  function freshMotion(){return {tailX:0,tailY:0,land:.65,cut:false,kicked:false,exit:0,perfect:false}}
   const g={
     name:'Rowan',look:{style:6,hair:0,skin:0,cloak:0},mode:'create',lodge:lodgePlan.create(),
     elapsed:0,duration:160,active:false,light:.09,mounted:false,horseX:80,
-    x:0,v:0,lift:0,vy:0,landing:0,cam:0,phase:0,facing:1,health:5,max:5,guard:0,
+    x:0,v:0,lift:0,vy:0,landing:0,cam:0,camLead:0,phase:0,facing:1,health:5,max:5,guard:0,motion:freshMotion(),
     level:1,xp:0,coins:0,points:0,potions:2,speed:1,speedRank:0,healthRank:0,
     weapons:[],equipped:-1,armors:[],armor:-1,shop:-1,bonuses:{},
     piles:[],stand:0,enemies:[],hazards:[],swing:null,combo:-1,rest:fullyStowed,buffer:0,hitStop:0,
     connected:false,dashFollow:0,dash:0,dashDir:0,airDashUsed:false,dodgeCD:0,dashLink:0,evade:0,riposte:0,moveIntent:null,rooms:0,banished:0,floor:0,highest:1,cleared:false,
     bossKills:[0,0,0],complete:false,returnedFrom:'play'
   };
-  let foot=0;
+  let foot=0,ledgeGrace=0,dropThrough=null;
   const msg=(s,t=2.6)=>emit('message',s,t);
   const progress=()=>emit('progress');
   function stats(){
@@ -43,8 +77,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   // Return voyages have their own stream so a crossing never rerolls combat or loot.
   const claims=campaign?.(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth,
     returnRoll:randomSeed((seed^0x72616964)||1)});
+  const street=g.realm&&typeof createHomeStories==='function'?createHomeStories(g,emit,progress,modal):null;
   function save(){
-    if(g.equipped<0)return null;
+    if(g.trial||g.homeDemo||g.equipped<0)return null;
     const record={version:1};
     for(const k of keys)record[k]=g[k];
     if(growth)record.build=g.build;
@@ -70,16 +105,21 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   function resetCombo(){g.connected=false;g.dashFollow=0;g.swing=null;g.combo=-1;g.rest=fullyStowed;g.buffer=0;g.hitStop=0;g.dashLink=0;g.moveIntent=null}
   function grounded(){return g.lift===g.stand&&g.vy===0}
-  function resetJump(){g.stand=g.lift=g.vy=g.landing=foot=0;g.airDashUsed=false}
+  function resetJump(){
+    g.stand=g.lift=g.vy=g.landing=foot=ledgeGrace=0;dropThrough=null;g.airDashUsed=false;
+    g.motion=freshMotion()
+  }
   function mode(next){
-    g.mode=next;g.v=g.dash=g.dodgeCD=g.evade=g.riposte=0;resetJump();resetCombo();emit('mode',next)
+    g.mode=next;g.camLead=g.v=g.dash=g.dodgeCD=g.evade=g.riposte=0;resetJump();resetCombo();emit('mode',next)
   }
   function modal(next,page){g.moveIntent=null;g.buffer=0;g.mode=next;emit('mode',next,page);return true}
   function inventory(page){
-    if(g.equipped<0||!['play','lodge','passage'].includes(g.mode)||g.passage?.site)return false;
+    if(g.trial||g.equipped<0||!['play','lodge','passage'].includes(g.mode)||g.passage?.site)return false;
     g.returnedFrom=g.mode;return modal('bag',page==='mastery'?'mastery':'equipment')
   }
   function close(){
+    if(g.mode==='talk'){g.talk=null;return modal('play')}
+    if(g.mode==='report'&&g.reception>0)emit('sound','welcomeHome');
     if(g.mode==='passage')return claims.world.passage.leave();
     if(g.mode==='sea'||g.mode==='heartfire')return claims.world.back();
     if(!['bag','pack','shop','entry','pause','chart','dock','report','hearth','anchored','rescue','extract','carpentry','raidplan'].includes(g.mode))return false;
@@ -97,9 +137,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     return treasury.slots.includes(slot)?g.build.outfit[slot]:-1
   }
   function assign(slot,i){
-    if(slot==='top')g.armor=i;
+    if(slot==='top'){g.armor=i;growth?.freshCoat()}
     else g.build.outfit[slot]=i;
-    stats();emit('equip',i);progress();return true
+    stats();emit('equip',i,slot);progress();return true
   }
   function wear(i,slot){
     if(g.drop||g.mode!=='bag'||!g.armors.includes(i)||!armors[i])return false;
@@ -147,7 +187,10 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   function drink(){
     if(!['play','bag'].includes(g.mode)||!g.potions||g.health>=g.max||g.health<=0)return false;
-    g.potions--;g.health=Math.min(g.max,g.health+3+(growth?.rank(7)||0)+(g.armor===7?1:0));if(g.armor===7)growth?.fill(15);emit('heal',g.x);progress();return true
+    growth?.checkHealing();
+    g.potions--;g.health=Math.min(g.max,g.health+3+(growth?.rank(7)||0)+(g.armor===7?1:0));
+    if(g.armor===7){growth?.fill(15);growth?.checkHealing()}
+    emit('heal',g.x);progress();return true
   }
   function go(x,floor){
     g.piles=[];g.floor=floor;g.x=g.cam=x;g.facing=1;g.mounted=false;g.active=true;
@@ -156,16 +199,19 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     growth?.newArea();emit('map',floor);mode('play')
   }
   function startFloor(n){
+    if(g.trial)return false;
     if(g.drop||!Number.isInteger(n)||n<1||n>g.highest||n>topFloor)return false;
     if(g.mode!=='entry'&&!(g.mode==='play'&&g.floor&&g.cleared&&n===g.floor+1))return false;
     if(g.mode==='entry'&&claims?.world&&!claims.world.oldFare())return false;
     go(-245,n);return true
   }
   function retryFloor(){
+    if(g.trial)return false;
     if(g.mode!=='dead'||!g.floor||g.drop)return false;
     g.health=g.max;go(-245,g.floor);return true
   }
   function town(){
+    if(g.trial)return false;
     if(g.drop||!g.floor||!['play','dead','win','pause'].includes(g.mode))return false;
     if(g.mode==='dead'||g.mode==='win')g.health=g.max;
     go(928,0);return true
@@ -214,36 +260,111 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     g.v=0;resetJump();emit('mount',g.mounted);return true
   }
   function jump(){
-    if(g.mode!=='play'||!g.active||g.dash||!grounded())return false;
-    g.vy=g.mounted?220:304;g.landing=foot=0;
+    if(g.mode!=='play'||!g.active||g.dash||(!grounded()&&!ledgeGrace))return false;
+    g.vy=g.mounted?220:jumpSpeed;g.landing=foot=ledgeGrace=0;dropThrough=null;
+    g.motion.cut=!g.mounted;
+    // A click and W can arrive in either order between simulation ticks.
+    // Only a strike that has yet to animate can change its opening pose.
+    if(g.swing?.age===0)airborneStrike(g.swing);
+    // Spring from a connected first cut. A second attack is still required,
+    // so jumping away without attacking remains a clean escape.
+    if(g.swing?.type===0&&g.swing.stage===0&&g.connected&&!g.mounted)g.swing.spring=true;
     emit('jump',g.x,g.mounted);return true
   }
-  function supported(){
-    if(g.stand>0&&!g.drop?.node.platforms.some(([x,y,w])=>y===g.stand&&abs(x-g.x)<=w/2+2))g.stand=0
+  function foundryTown(){
+    const raid=g.drop?.raid;
+    return raid?.town?.foundry&&!raid.defense?raid.town:null
+  }
+  function underfoot([x,y,w]){return y===g.stand&&abs(x-g.x)<=w/2+2}
+  function carryLift(){
+    if(!grounded())return;
+    // The world advances before the keeper, including during hit-stop.
+    for(const p of g.drop.node.platforms){
+      const [x,y,w,kind]=p;
+      if(kind==='lift'&&p.dy&&abs(y-p.dy-g.stand)<1e-6&&abs(x-g.x)<=w/2+2){
+        g.stand=g.lift=y;return
+      }
+    }
+  }
+  function moveKeeper(dx,min,max,town){
+    // Clip the entire step, including attack strides and fast dashes. Camera
+    // bounds remain the full district so the next landing is always visible.
+    if(town)for(const wall of town.foundry.walls){
+      if(wall.lane!==town.lane||wall.open||g.lift>=wall.y)continue;
+      const edge=wall.w/2+4;
+      if(g.x<wall.x)max=Math.min(max,wall.x-edge);
+      else min=Math.max(min,wall.x+edge)
+    }
+    g.x=clamp(g.x+dx,min,max);
+    if(g.x===min||g.x===max)g.v=0;
+    if(g.stand>0&&!g.drop?.node.platforms.some(underfoot)){
+      if(grounded()&&!g.dash)ledgeGrace=.105;
+      g.stand=0
+    }
   }
   function descend(){
     if(g.mode!=='play'||!g.stand||!grounded()||g.dash)return false;
-    g.stand=0;g.vy=-40;g.lift-=2;return true
+    const town=foundryTown();
+    if(town){
+      if(town.foundry.walls.some(w=>w.lane===town.lane&&!w.open&&w.y===g.stand&&abs(g.x-w.x)<=w.w/2+2))return false;
+      // A fast descending lift can otherwise catch the keeper again.
+      dropThrough=g.drop.node.platforms.find(p=>p[3]==='lift'&&underfoot(p))
+    }
+    ledgeGrace=0;g.stand=0;g.vy=-40;g.lift-=2;return true
   }
-  function advanceJump(dt){
-    // Integrate the parabola exactly. Positive height is above the path.
-    const gravity=g.mounted?640:960;
+  function touchDown(speed){
+    // If the click came just above the floor, touchdown can precede the
+    // usual windup. Release here, before a queued jump can carry it away.
+    const a=g.swing,dive=a?.aerial==='dive'&&!a.released;
+    if(dive){a.age=a.move.windup;a.plunging=false}
+    g.motion.land=dive?1:smooth(80,396,speed);
+    g.motion.cut=g.motion.kicked=false;
+    g.lift=g.stand;g.vy=ledgeGrace=0;dropThrough=null;g.landing=.12;g.airDashUsed=false;
+    emit('land',g.x,g.mounted)
+  }
+  function dashOver(road,from){
+    // Suspend an air dash at its launch altitude. Even a short crest
+    // between two ticks can catch it and turn the rest into a ground slide.
+    const y=g.lift+road.at(g,from),dir=Math.sign(g.x-from);
+    for(let x=dir>0?floor(from)+1:Math.ceil(from)-1;dir*(g.x-x)>0;x+=dir){
+      if(road.at(g,x)>=y){touchDown(0);return}
+    }
+    g.lift=y-road.at(g,g.x);
+    if(g.lift<=0)touchDown(0)
+  }
+  function advanceJump(dt,jumpHeld,riseOfGround=0){
+    // Integrate in world space. Lift, combat, pickups and touch-down
+    // report height above the new spot on the path.
+    const gravity=g.mounted?640:footGravity;
+    g.lift-=riseOfGround;
     const before=g.lift;
+    const groundSpeed=dt>0?riseOfGround/dt:0;
+    // Releasing W once trims the rest of the ascent. The first 40 ms are
+    // guaranteed, even for a tap that begins and ends between two frames.
+    if(g.motion.cut&&!jumpHeld){
+      const rise=Math.min(dt,Math.max(0,(g.vy-hopRelease)/gravity));
+      g.lift+=(g.vy-.5*gravity*rise)*rise;g.vy-=gravity*rise;dt-=rise;
+      if(g.vy<=hopRelease+1e-8){g.vy=Math.min(g.vy,147);g.motion.cut=false}
+    }
     g.stand=0;
     g.lift+=(g.vy-.5*gravity*dt)*dt;
     g.vy-=gravity*dt;
     if(g.vy<=0&&g.drop){
-      for(const [x,y,w] of g.drop.node.platforms){
-        if(before>=y&&g.lift<=y&&abs(g.x-x)<=w/2+2)g.stand=Math.max(g.stand,y)
+      for(const p of g.drop.node.platforms){
+        const [x,y,w]=p;
+        if(p!==dropThrough&&before>=y-(p.dy||0)&&g.lift<=y&&abs(g.x-x)<=w/2+2)g.stand=Math.max(g.stand,y)
       }
     }
-    if(g.lift<=g.stand+1e-8&&g.vy<0){
-      g.lift=g.stand;g.vy=0;g.landing=.12;g.airDashUsed=false;
-      emit('land',g.x,g.mounted)
+    const closing=(g.stand?0:groundSpeed)-g.vy;
+    if(g.lift<=g.stand+1e-8&&closing>0){
+      // Derive impact at contact, accounting for the bank rising into
+      // the keeper. A downhill landing has a gentler closing speed.
+      touchDown(Math.sqrt(Math.max(0,closing*closing-2*gravity*(g.stand-g.lift))))
     }
   }
   function action(width,sites){return actionAt(width,g.x,true,sites)}
   function actionAt(width,at,includeLoot=true,sites){
+    if(g.trial)return null;
     if(g.mode!=='play'||g.dash||!grounded())return null;
     if(claims&&(!g.floor||g.drop)){
       const special=claims.actionAt(at,includeLoot,sites);
@@ -261,19 +382,24 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(i!==-1&&claims&&!(g.haven.restored&(1<<i)))return {kind:'ruin',i,x:shops[i].x,text:shops[i].name+'  ·  Needs '+treasures[islands[i].key]};
     if(i!==-1)return {kind:'shop',i,text:shops[i].name,x:shops[i].x};
     if(abs(at-960)<=44)return {kind:'entry',text:'The Tower',x:960};
-    return null
+    return street?homeLife.near(g,at):null
+  }
+  function canPickup(){
+    return g.mode==='play'&&g.active&&!!g.floor&&!g.dash&&grounded()&&!(g.drop?.arrival>0)
   }
   function pickup(){
-    if(g.mode!=='play'||!g.active||!g.floor||g.dash||!grounded())return false;
+    if(!canPickup())return false;
     if(g.drop)return claims.pickup();
     const pile=g.piles.find(p=>abs(g.x-p.x)<=40);
     return pile?towerLoot(pile):false
   }
-  function interact(width){
+  function interact(width,packFallback=false){
     if(g.mode==='passage')return claims.world.passage.use();
     // E looks through loose items so a pile never blocks an exit or a cache.
     const o=actionAt(width,g.x,false);
-    if(!o)return g.drop&&grounded()&&!g.dash?claims.openPack():false;
+    if(o?.kind==='talk')return street.begin(o.actor);
+    // Touch Use and controller Y still double as a backpack button.
+    if(!o)return packFallback&&g.drop&&canPickup()?claims.openPack():false;
     if(o.kind==='ruin'){
       msg(g.realm?shores[o.i].name+'  ·  '+shores[o.i].lord:islands[o.i].name+'  ·  '+islands[o.i].boss,2.6);return true
     }
@@ -291,15 +417,26 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   function dodge(dir){
     if(g.mode!=='play'||!g.active||g.mounted||g.dodgeCD||g.dash||g.drop?.arrival>0)return false;
-    // A cooldown refund may ready the next grounded dodge, but the boots
-    // have to touch down before another aerial burst is possible.
+    // A greatsword can be feinted during its windup, but commits through
+    // the first frames of the blow. A buffered dodge survives that contact.
+    const a=g.swing;
+    if(a?.type===2&&(a.plunging||a.released&&a.age<a.move.windup+.072))return false;
+    // Only an airborne Glasswing kill can reset the second gate before landing.
     if(!grounded()){
       if(g.airDashUsed)return false;
       g.airDashUsed=true
     }
     g.dashDir=Math.sign(dir)||g.facing;g.dash=.24;g.guard=Math.max(g.guard,.28);g.dodgeCD=g.dodgeSpan=(g.drop?.kit.swift ? .72:1)*(1-.08*(growth?.rank(13)||0))*(growth?.charm(1) ? .88:1)*(1-(g.bonuses.dodge||0)/100);
-    g.evade=.28;g.dashLink=0;g.moveIntent=null;
+    g.motion.exit=g.airDashUsed?clamp(92+g.v*g.dashDir*.46,53,154):0;
+    g.motion.perfect=false;
+    g.evade=.28;g.dashLink=ledgeGrace=0;g.moveIntent=null;
     g.dashFollow=dashFollow();g.connected=false;
+    if(g.drop?.raid?.town&&!g.drop.raid.defense)for(const e of g.enemies){
+      if(e.role==='veteran'&&e.cast&&abs(e.x-g.x)<158){
+        // Read only a dash during a visible windup. Never retime a live tell.
+        e.nextRead=e.cast.left>e.cast.time*.44?'slow':'fast'
+      }
+    }
     g.v=0;g.swing=null;g.buffer=0;g.combo=-1;g.hitStop=0;
     emit('dodge',g.x,g.dashDir);return true
   }
@@ -308,8 +445,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(g.drop?.arrival>0||g.mode!=='play'||!g.active||(kind!=='jump'&&kind!=='dodge'))return false;
     g.moveIntent=null;
     if(kind==='jump'?jump():dodge(dir))return true;
-    const allowed=kind==='jump'||(!g.mounted&&g.dodgeCD<=.11);
-    if(allowed&&(g.vy<0||g.dash>0||grounded()||kind==='dodge'&&!g.airDashUsed))g.moveIntent={kind,dir,left:.11};
+    const grace=kind==='jump'?.13:.12;
+    const allowed=kind==='jump'||(!g.mounted&&g.dodgeCD<=grace);
+    if(allowed&&(g.vy<0||g.dash>0||grounded()||kind==='dodge'&&!g.airDashUsed))g.moveIntent={kind,dir,left:grace};
     return false
   }
   function tryMove(dt){
@@ -321,7 +459,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(g.mode!=='play')return;
     // Award one counter only when the dodge actually crossed a damage window.
     if(g.evade>0){
-      g.evade=0;g.riposte=.65;growth?.evade();emit('evade',g.x,g.dashDir)
+      g.evade=0;g.riposte=.65;g.motion.perfect=true;growth?.evade();emit('evade',g.x,g.dashDir)
     }
     if(g.guard>0)return;
     if(g.swing?.charging&&gear[g.swing.type].id==='bastion'&&!g.swing.blocked){
@@ -331,6 +469,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(g.drop&&claims.shield())return;
     if(growth){amount=growth.block(amount);if(!amount)return}
     g.health=Math.max(0,g.health-amount);g.guard=(1+.15*(growth?.rank(8)||0))*(1+(g.bonuses.guard||0)/100);emit('health');emit('hit',g.x);
+    growth?.checkHealing();
     if(!g.health){if(g.drop)claims.fallen();else mode('dead')}
   }
   function experience(xp){
@@ -349,7 +488,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     let coins=0;
     for(let i=g.piles.length-1;i>=0;i--){
       const pile=g.piles[i];
-      if(abs(pile.x-g.x)>40)continue;
+      if(pile!==p&&abs(pile.x-g.x)>40)continue;
       for(const item of pile.items){
         picked.push({...item,wx:pile.x,wy:0});
         if(item.kind==='gear'){
@@ -368,7 +507,8 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     emit('sound','harvest');progress();return true
   }
   function reward(e){
-    const parts=growth?.loot(e);
+    if(g.trial)return;
+    const parts=e.runner?[]:growth?.loot(e);
     if(g.drop){claims.reward(e,parts);return}
     let coins=e.boss?35+g.floor*2:6+Math.ceil(g.floor/4)+Math.floor(roll(0,4));
     const base=e.boss?45+2*g.floor:8+Math.ceil(g.floor*.7);
@@ -401,10 +541,14 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
       for(const [i,n] of parts)items.push(fieldItem('material','mat'+i,n,3,i));
       items.push(fieldItem('coins','coins',growth.gold(coins)));
       for(const item of items)item.born=g.elapsed;
-      g.piles.push({kind:'loot',x:e.x,y:0,items,text:items[0].name+'  +'+(items.length-1)});
+      // Tower finds have no pack footprint. Resolve even a distant poison
+      // kill now, while the pickup animation can still fly from that foe.
+      const pile={kind:'loot',x:e.x,y:0,items,text:items[0].name+'  +'+(items.length-1)};
+      g.piles.push(pile);
       emit('essence',e.x,{n:0,xp:before===g.cap?0:xp,parts:[]});
+      towerLoot(pile);
       if(before<g.level)msg('Level '+g.level+'  ·  +'+(g.level-before)+' skill point');
-      progress();return
+      return
     }
     g.coins+=coins;
     emit('loot',e.x,{coins,xp:before===g.cap?0:xp,item,parts});
@@ -414,13 +558,21 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     }
     progress()
   }
-  function damage(e,amount,effect,stun){
+  function damage(e,amount,effect,stun,aerial=false){
     if(e.gone)return;
+    if(e.signal&&effect?.dir)watchTactics.interrupt(g,e,emit);
     if(e.bond&&g.enemies.some(other=>other.id===e.bond&&!other.gone))amount=Math.max(1,Math.ceil(amount*.55));
+    if(e.boss&&foundryTown()?.foundry.boon==='resonance')amount++;
     e.hp=Math.max(0,e.hp-amount);e.flash=.14;e.stagger=Math.max(e.stagger||0,e.boss?stun*.15:stun);
+    if(effect?.dir)effect.defeated=e.hp===0?e:null;
+    encounters.react(e,effect);
     emit('spark',e.x,effect);
     if(e.hp>0)return;
-    e.gone=true;g.banished++;emit('banish',e.x,190);
+    e.gone=true;g.banished++;
+    growth?.defeat(e,e.poison>0||effect?.venom,aerial);
+    if(e.lordSite&&g.drop?.raid?.town)royal.fall(g,e,emit);
+    if(e.role)watchTactics.loss(g,e,emit);
+    emit('banish',e.x,190,e,!!effect?.dir);
     if(g.floor)reward(e)
   }
   // A dash normally cuts a chain short. Only a connected strike can hand
@@ -442,25 +594,37 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(g.combo<0||g.combo===last||g.rest>=comboWindow){
       return item.id==='gloaming'&&g.riposte>0?last:0
     }
-    if(item.id==='starfall'&&!grounded()&&!g.mounted)return last;
     // Waiting past full recovery deliberately omits a setup motion. Merely
     // holding attack or buffering a click always takes the continuous path.
     if(pauseFinisher(item,g))return last;
     return g.combo+1
   }
+  function airborneStrike(a){
+    a.variant='air';
+    const item=gear[a.type];
+    if(!g.mounted&&item.id==='starfall'&&a.stage>0){
+      a.stage=g.combo=item.moves.length-1;
+      a.move=(a.dashOpener?item.dashMoves:item.moves)[a.stage]
+    }
+    a.aerial=g.mounted?'':a.type===0&&a.stage===1?'lift':
+      a.type===1&&!a.move.sweep?'vault':a.type===2&&a.stage===0?'dive':''
+  }
   function startStrike(face,previous=null){
     const type=g.equipped,item=gear[type],restBefore=g.rest;
+    if(restBefore>=weaponReadyTime)emit('sound','kitReady',type,true);
     const dash=g.dashLink>0&&!g.mounted,stage=nextStage(item,dash);
     const m=dash?item.dashMoves[stage]:item.moves[stage];
     g.facing=face;g.buffer=0;g.combo=stage;g.rest=0;g.dashLink=0;g.dashFollow=0;g.connected=false;
-    g.swing={type,stage,restBefore,move:m,dir:face,age:0,swish:false,released:false,
+    g.swing={type,stage,restBefore,move:m,dir:face,age:0,swish:false,released:false,aerial:'',
       hits:new Set(),beats:new Set(),recoil:0,flow:!!previous&&stage>0,
       fromAge:previous?.age,fromMove:previous?.move,fromDir:previous?.dir,
-      charge:0,charging:false,dashOpener:dash,variant:!grounded()?'air':dash?'dash':'normal'}
+      charge:0,charging:false,dashOpener:dash,variant:dash?'dash':'normal'};
+    if(!grounded())airborneStrike(g.swing)
   }
   // Hold through a heavy windup to build power. Letting go commits the
   // attack immediately at its current size. Charge lives on the swing only.
   function advanceWindup(a,dt,held){
+    if(a.plunging)return;
     let step=dt*g.speed;
     const base=a.baseMove||a.move;
     if(base.charge&&!a.committed){
@@ -502,7 +666,13 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
         a.committed=true;a.charging=false
       }
     }
-    a.age+=step
+    a.age+=step;
+    // Hang on the strike frame until a real surface catches the blade. No
+    // charge timer, damage or distant ground wave while above a platform.
+    if(a.aerial==='dive'&&!a.released&&a.age>=base.windup-1e-8&&!grounded()){
+      a.age=base.windup;a.plunging=true;g.motion.cut=false;ledgeGrace=0;
+      g.vy=Math.min(-385,g.vy)
+    }
   }
   function attack(dir=0){
     if(g.drop?.arrival>0||!gear[g.equipped]||g.mode!=='play'||!g.active)return false;
@@ -512,7 +682,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(a){
       // A pressed follow-up survives hit-stop. Repeated clicks never grow a
       // queue and a held button is consulted only when it can trigger a swing.
-      if(a.move.finish ? a.move.cycle-a.age<=.18*g.speed : a.age>=.03||a.released)g.buffer=face;
+      if(a.move.finish ? a.move.cycle-a.age<=.18*g.speed : a.age>=.025*g.speed||a.released)g.buffer=face;
       return false
     }
     startStrike(face);return true
@@ -533,11 +703,48 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     return dir*step
   }
   // A jump clears short creatures but still intersects taller silhouettes.
-  function overlaps(e){return g.lift<=(e.boss?66:e.kind==='wisp'?39:e.kind==='wolf'?26:20)}
+  function overlaps(e,a,tip){
+    const height=e.boss?66:e.kind==='wisp'?39:e.kind==='wolf'?26:20;
+    return g.lift<=height+(a.aerial==='lift'?8:tip&&a.aerial==='vault'?10:0)
+  }
+  // Weight belongs to a beat. Cutting through a crowd must never multiply
+  // the pause. Keep short flurries legible even with attack-speed upgrades.
+  function contactPause(a,zone,counter,tip,finishing){
+    if(counter)return .083;
+    const heavy=gear[a.type].family===2;
+    const base=a.beats.size>1?.016:a.move.stop*(heavy?.94:.68);
+    const weight=tip?.018:a.aerial==='dive'?.021:a.charge*.02;
+    const accent=finishing?.014:zone.damage>=6?.006:0;
+    return Math.min(.10,(base+weight+accent)/Math.sqrt(g.speed))
+  }
+  // Only the leading edge of a fresh swing cuts a bolt. The cut primes
+  // the same counter as a close dodge, without making the keeper invincible.
+  function cutSpell(a,zones,contact){
+    if(a.cut||contact>.067||g.lift>18||!g.drop?.raid?.town||g.drop.raid.defense)return;
+    for(const h of g.hazards){
+      const d=(h.x-g.x)*a.dir;
+      if(h.spent||h.age<0||!(h.v*a.dir<0)||d<0||!zones.some(z=>d<=z.front+h.r))continue;
+      a.cut=h.spent=true;g.riposte=Math.max(g.riposte,.8);
+      emit('spellcut',h.x,a.dir);return
+    }
+  }
+  function breakRank(e){
+    // A counter on a captain snaps the gold links. Finish any committed
+    // rush, then give the player room to move through the broken formation.
+    if(e.signal)watchTactics.interrupt(g,e,emit);
+    e.broken=1.6;
+    for(const other of g.enemies)if(other===e||other.bond===e.id){
+      other.bond=0;other.cast=null;other.retort=false;
+      other.cd=Math.max(other.cd,.85);other.rest=Math.max(other.rest,.65);
+      emit('spark',other.x,'#ffe086')
+    }
+    emit('message','Formation broken',1.1)
+  }
   function advanceCombat(dt){
     const a=g.swing;
     if(!a){
       if(g.rest<fullyStowed){
+        if(g.rest<weaponReadyTime&&g.rest+dt>=weaponReadyTime-1e-8)emit('sound','kitReady',g.equipped,false);
         g.rest+=dt;
         if(abs(g.rest-weaponReadyTime)<1e-8)g.rest=weaponReadyTime;
         if(g.rest>=fullyStowed-1e-8)g.rest=fullyStowed
@@ -549,6 +756,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     a.recoil=Math.max(0,a.recoil-dt/.09);
     const contact=a.age-m.windup;
     if(!a.swish&&!a.charging&&contact>=-.045){a.swish=true;emit('swish',gear[item.family].id,a.stage,a.type)}
+    if(a.plunging)return;
     if(!a.released&&contact>=-1e-8){
       a.released=true;emit('attack',item.id,a.stage);
       if(a.type===2&&m.finish&&grounded()&&!g.stand){
@@ -557,35 +765,100 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     }
     if(a.released&&contact<=m.active+1e-8){
       const zones=strikeZones(a,contact);
+      cutSpell(a,zones,contact);
+      if(g.drop?.raid?.town?.lane==='forge'&&!g.drop.raid.defense)claims.world.strike(a,zones);
       if(g.drop?.node.side)claims.ring(a,zones);
       for(const zone of zones)for(const e of g.enemies){
         const d=(e.x-g.x)*a.dir,id=zone.id+':'+e.id;
-        if(e.gone||a.hits.has(id)||d< -zone.back||d>zone.front+(e.boss?13:0)||(!a.groundSlam&&zone.motion!=='meteor'&&!overlaps(e)))continue;
+        const tip=a.type===1&&!m.sweep&&d>=m.reach*spearPoint;
+        if(e.gone||a.hits.has(id)||d< -zone.back||d>zone.front+(e.boss?13:0)||(!a.groundSlam&&zone.motion!=='meteor'&&!overlaps(e,a,tip)))continue;
+        if((e.blocking||e.cover)&&watchTactics.catchHit(g,e,a,m,emit)){
+          a.hits.add(id);continue
+        }
         const first=!a.beats.has(zone.id),dir=d<0?-a.dir:a.dir;
         a.hits.add(id);a.beats.add(zone.id);g.connected=true;
         const counter=g.riposte>0;
         if(counter)g.riposte=0;
+        if(counter&&e.captain&&g.drop?.raid?.town&&!g.drop.raid.defense)breakRank(e);
         let amount=counter?Math.ceil(zone.damage*1.5):zone.damage;
-        // Hit-stop belongs to a beat, never to each member of a crowd.
+        const dive=a.aerial==='dive';
+        // Only the extended tip can kick off a target. At most one rebound
+        // per flight, even when skewering a line or attacking with haste.
+        if(tip&&a.aerial==='vault'&&!grounded()&&!g.motion.kicked){
+          a.vaulted=g.motion.kicked=true;g.motion.cut=false;
+          g.v=-a.dir*158;g.vy=Math.max(128,g.vy)
+        }
+        e.push=dir*(zone.push+(tip?9:dive?12:0))*(e.boss?.22:1);
+        // Foxglove consumes the poison before its finisher deals damage.
+        const venom=e.poison>0;
+        if(growth&&g.floor)amount=growth.contact(a,zone,e,amount,first,counter);
+        // One punish per opening, regardless of the weapon's hit count.
+        if(e.lordSite&&e.exposed>0&&e.openHit){
+          e.openHit=false;amount+=Math.max(2,Math.ceil(amount*.35));
+          emit('spark',e.x,'#88ffda')
+        }
+        const final=m.finish&&zone.id===(m.beats?.length||1)-1;
+        const tipCue=tip&&!a.tipped;
+        if(tip)a.tipped=true;
+        const effect={first,dir,counter,tip,tipCue,dive,venom,charge:a.charge,stage:a.stage,beat:zone.id,final,type:item.family,weapon:a.type,
+          y:e.boss?184:e.kind==='wisp'?193:204,defeated:null};
+        damage(e,amount,effect,zone.stun+(tip?.105:dive?.09:0),a.variant==='air');
         if(first||counter){
           a.recoil=1;
-          const pause=counter ? .083 : a.beats.size>1 ? .017 : Math.min(.067,m.stop*(item.family===2?1:.75));
+          const pause=contactPause(a,zone,counter,tip,e.gone);
           g.hitStop=Math.max(1,round(pause/dt))*dt
         }
-        e.push=dir*zone.push*(e.boss?.22:1);
-        if(growth&&g.floor)amount=growth.contact(a,zone,e,amount,first,counter);
-        const final=m.finish&&zone.id===(m.beats?.length||1)-1;
-        const effect={first,dir,counter,stage:a.stage,beat:zone.id,final,type:item.family,weapon:a.type,
-          y:e.boss?184:e.kind==='wisp'?193:204,defeated:e.hp<=amount?e:null};
-        damage(e,amount,effect,zone.stun)
       }
     }
     if(a.age>=m.cycle-1e-8){g.swing=null;g.rest=0}
   }
-  function tick(dt,dir=0,fast=false,held=false,aim=0){
+  function steer(dt,dir,speed){
+    const reverse=dir*g.v<0,air=!grounded();
+    // Fast first step and braking on stone. A released stick in the air
+    // coasts, but opposite input can always arrest a dash or vault.
+    const rate=g.mounted?(dir?810:1150):
+      air?(reverse?1590:!dir?620:abs(g.v)>abs(speed)?720:1050):
+      reverse?2450:!dir?1830:abs(g.v)<44?1580:1110;
+    const dv=rate*dt;
+    g.v+=clamp(speed-g.v,-dv,dv)
+  }
+  function footing(road,dir){
+    if(!road||!dir||g.stand||!grounded())return 1;
+    // Average across a stride to avoid speed changes at individual pixels.
+    // Releasing movement still stops on a hill. Leaps and dashes clear water.
+    const slope=(road.at(g,g.x+dir*7)-road.at(g,g.x-dir*7))/14;
+    return 1-clamp(.35*slope,-.11,.1)-.16*smooth(0,10,road.water(g,g.x))
+  }
+  function trailMotion(dt){
+    const m=g.motion;
+    const x=g.dash?g.dashDir:clamp(g.v/122,-1,1);
+    const y=g.dash?0:clamp(g.vy/325,-1,1);
+    m.tailX=lerp(m.tailX,x,1-Math.exp(-dt*(g.dash?27:11)));
+    m.tailY=lerp(m.tailY,y,1-Math.exp(-dt*14))
+  }
+  function dashRemaining(u){
+    // Preserve the exact burst distance and entry velocity. An air dash
+    // eases into its exit velocity instead of stopping for the last frame.
+    return 65*u*u+.24*g.motion.exit*u*(1-u)*(1-u)
+  }
+  function tick(dt,dir=0,fast=false,held=false,aim=0,jumpHeld=true,repeat=true){
     if(!g.active||g.mode!=='play')return;
     if(g.drop&&!claims.advance(dt))return;
+    const town=foundryTown();
+    if(town)carryLift();
+    // The carriage is a moving floor. Jump or dodge to leave it early.
+    const cast=town?.lane==='forge'&&town.foundry.cast;
+    if(cast?.trip){
+      const trip=cast.trip;
+      trip.age+=dt;
+      const x=lerp(trip.start,880,smooth(0,2.6,trip.age));
+      cast.cart=x;
+      if(!grounded()||g.dash)trip.left=true;
+      if(!trip.left){g.x=x;g.v=0;dir=0}
+      if(trip.age>=2.6)cast.trip=null
+    }
     if(g.hitStop>0){g.hitStop=g.hitStop-dt<1e-8?0:g.hitStop-dt;return}
+    ledgeGrace=Math.max(0,ledgeGrace-dt);
     g.guard=Math.max(0,g.guard-dt);
     g.evade=Math.max(0,g.evade-dt);
     g.riposte=Math.max(0,g.riposte-dt);
@@ -593,6 +866,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     g.dodgeCD=g.dodgeCD<=dt+1e-8?0:g.dodgeCD-dt;
     tryMove(dt);
     const half=g.drop?.node.half||303,raid=g.drop?.raid;
+    const road=raid?.town?.lane==='street'&&!raid.defense&&typeof terrain!=='undefined'?terrain:null;
     const [min,max]=raid?.town&&!raid.defense?districts.limits(raid.town,g.drop.age):g.floor?[-half,half]:[-95,1040];
     if(g.dash>0){
       // Keep lift and vertical velocity intact for the entire air dash.
@@ -600,40 +874,41 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
       // the last 80ms of the slide, after most of the distance is covered.
       // W and Space can arrive in a single simulation frame. Let the
       // takeoff leave the ground before suspending the arc.
-      if(g.lift===g.stand&&g.vy>0)advanceJump(dt);
+      if(g.lift===g.stand&&g.vy>0)advanceJump(dt,jumpHeld);
       const before=g.dash/.24;
       g.dash=g.dash<=dt+1e-8?0:g.dash-dt;
-      const linking=(held||g.buffer)&&g.dash<=.08+1e-8;
-      const after=linking?Math.min(before,1/3):g.dash/.24;
-      g.x=clamp(g.x+g.dashDir*65*(before*before-after*after),min,max);
-      supported();
+      const linkAt=g.motion.perfect&&g.equipped===0?.12:.08;
+      const linking=(held&&repeat||g.buffer)&&g.dash<=linkAt+1e-8;
+      const after=linking?Math.min(before,linkAt/.24):g.dash/.24;
+      const dx=g.dashDir*(dashRemaining(before)-dashRemaining(after)),from=g.x;
+      moveKeeper(dx,min,max,town);
+      if(road&&!grounded()&&g.x!==from)dashOver(road,from);
+      if(abs(g.x-from-dx)>1e-6)g.motion.exit=0;
       if(linking)g.dash=0;
       if(!g.dash){
         g.dashLink=.14;
-        if(held||g.buffer){
+        if(g.motion.exit&&!grounded())g.v=g.dashDir*g.motion.exit;
+        g.motion.exit=0;
+        if(held&&repeat||g.buffer){
           attack((held&&aim)||g.buffer||dir||g.dashDir);
           if(g.swing)advanceWindup(g.swing,dt,held)
         }
       }
     }else{
       const a=g.swing;
-      if((held||g.buffer)&&(!a||a.age>=a.move.link-1e-8)){
+      if((held&&repeat||g.buffer)&&(!a||a.spring||a.age>=a.move.link-1e-8)){
         startStrike((held&&Math.sign(aim))||g.buffer||dir||g.facing,a)
       }else if(!a&&dir&&(g.combo<0||g.rest>=.16))g.facing=dir;
       const heavy=g.swing&&gear[g.equipped].family===2;
       const weight=heavy?(g.mounted ? .72 : lerp(.76,1,smooth(0,.08,g.swing.age-g.swing.move.windup))):1;
       const speed=dir*(g.mounted?(fast?183:110):(fast?runSpeed:walkSpeed))*weight*(g.drop?.kit.swift?1.18:1)*(1+(g.bonuses.stride||0)/100);
-      const reversing=dir*g.v<0;
-      const dv=(g.mounted?(dir?810:1150):reversing?2380:dir?1220:1640)*dt;
-      g.v+=clamp(speed-g.v,-dv,dv);
+      steer(dt,dir,speed*footing(road,dir));
       // Movement and contact share the same clock. A held windup cannot
       // spend its forward step repeatedly while the animation is paused.
       const prev=g.x,previousAge=g.swing?.age;
       if(g.swing)advanceWindup(g.swing,dt,held);
-      g.x=clamp(g.x+g.v*dt+attackStep(dir,previousAge),min,max);
-      if(g.x===min||g.x===max)g.v=0;
-      supported();
-      if(!grounded())advanceJump(dt);
+      moveKeeper(g.v*dt+attackStep(dir,previousAge),min,max,town);
+      if(!grounded())advanceJump(dt,jumpHeld,road&&g.x!==prev?road.at(g,g.x)-road.at(g,prev):0);
       else{
         g.landing=Math.max(0,g.landing-dt);
         const dx=abs(g.x-prev),ratio=abs(g.v)/(g.mounted?183:runSpeed);
@@ -642,16 +917,25 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
         if(foot>.49){foot-=.49;emit('step',g.x,Math.sign(g.v)||g.facing)}
       }
     }
-    g.cam=lerp(g.cam,clamp(g.x+g.v*.105,min,max),1-Math.exp(-dt*10));
-    if(abs(g.cam-g.x)<.07&&!g.v)g.cam=g.x;
+    if(town&&districts.hazardHit(g)){
+      playerHit(1);
+      if(g.mode!=='play'||!g.drop)return
+    }
+    const shaft=town&&(town.lane==='spire'||town.lane==='vault');
+    trailMotion(dt);
+    followKeeper(g,dt,min,max,shaft);
     g.elapsed+=dt;
-    if(!g.floor)g.light=.08+.45*(1-Math.cos(g.elapsed*tau/g.duration))*.5;
+    if(!g.floor){
+      if(street)homeLife.clock(g,dt);
+      else g.light=.08+.45*(1-Math.cos(g.elapsed*tau/g.duration))*.5
+    }
     if(growth&&g.floor)growth.advance(dt);
     advanceCombat(dt);
     for(let i=g.enemies.length-1;i>=0;i--)if(g.enemies[i].gone)g.enemies.splice(i,1);
     if(g.floor&&!g.cleared){
       if(g.enemies.length)encounters.tick(g,dt,playerHit,emit);
       else if(g.drop)claims.clear();
+      else if(g.trial){g.cleared=true;g.hazards=[]}
       else{
         g.cleared=true;g.hazards=[];g.health=Math.min(g.max,g.health+1+Number(!!growth?.charm(2)));
         g.highest=Math.min(topFloor,Math.max(g.highest,g.floor+1));
@@ -659,9 +943,11 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
         emit('clear',g.floor);progress()
       }
     }
+    if(g.drop)claims.sweep?.();
+    if(g.floor&&g.armor===7)growth?.checkHealing()
   }
   restore(saved);
   return {state:g,descend,claims,growth,tick,begin,attack,mount,jump,dodge,pressMove,nearLodge,enter,leave,useHouse,houseStep,customize,equip,
-    action,actionAt,interact,pickup,close,inventory,switchWeapon,worn,wear,unwear,spend,buy,drink,startFloor,retryFloor,town,save}
+    action,actionAt,interact,canPickup,pickup,close,reply:()=>street?.reply()||false,inventory,switchWeapon,worn,wear,unwear,spend,buy,drink,startFloor,retryFloor,town,save}
 }
 

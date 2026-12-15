@@ -1043,7 +1043,7 @@ const spireArt=(()=>{
         glow(c,u,210,40,p.flame,.28,8);fire(c,u,184,t,p,d*209)
       }
       if(abs(v)>w*.5+85)continue;
-      if(d===1&&g.cleared){
+      if(d===1&&g.cleared&&!g.trial){
         passage(c,v,212,'#42dbc4',true);
         for(let i=0;i<9;i++){
           const k=(t*.48+i*.381)%1;

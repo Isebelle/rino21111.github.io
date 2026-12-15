@@ -1,0 +1,188 @@
+/* The matrix and shop trays share a stepped edge. Vermilion ribbons mark
+   belongings. A full brass rim marks the one under the lens. */
+.equipment,.trade{
+  --cutSlot:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+.trade .counterStand,.trade .counterStand canvas{
+  mask-image:none;-webkit-mask-image:none
+}
+.trade .counterStand{display:flex;flex-direction:column-reverse;align-items:center;max-width:384px}
+.counterLabel{font:var(--copy);color:var(--paper);margin-top:.5em;white-space:nowrap;text-align:center}
+.counterStand+.caption{margin-top:.35em;text-transform:none;letter-spacing:1px;font:var(--fine);color:var(--gold)}
+.trade .shopFoot{margin-top:.8em}
+.trade .offer{min-height:4.8em;padding:.8em 0}
+.trade .offer .itemInfo{margin:0 4%;row-gap:.2em}
+.trade .offer .offerLine{display:flex;align-items:baseline;gap:0 .6em;flex-wrap:wrap}
+.trade .offer .itemName,.archiveDetail .detailName,.smithDetail .detailName{color:var(--paper)}
+.trade .offer .offerTrait{font:var(--fine);color:var(--gold)}
+.trade .offer .glyph{width:min(12%,48px)}
+.trade .offer:enabled:is(:hover,:focus-visible){filter:none;background:linear-gradient(90deg,transparent,#2359504d 25%,transparent 90%)}
+.trade .offer:enabled:is(:hover,:focus-visible) .itemName{color:var(--teal)}
+.trade .order .short,.trade .offer.short .purse{color:#f5a790}
+.trade .offer.sold .price{color:var(--teal)}
+.trade .offer.sold>.glyph{opacity:.68}
+.trade .catalogGrid{gap:clamp(6px,1.2vh,13px) 2.2%}
+.trade .catalogGrid .slot{border-radius:0;background:none;isolation:isolate;max-width:clamp(50px,7.9vh,78px);outline-offset:0}
+.trade .catalogGrid .slot:before,.trade .catalogGrid .slot:not(.missing):not([aria-pressed=true]):before{
+  inset:1px;clip-path:var(--cutSlot);border-radius:0;border:1px solid #495e5e;
+  background:linear-gradient(0deg,color-mix(in srgb,var(--rim) 8%,transparent),transparent 70%),var(--deep);
+  box-shadow:inset 0 -2px #071320;z-index:-1
+}
+.trade .catalogGrid .slot .glyph{width:min(80%,48px);filter:drop-shadow(0 2px 0 #050e1a)}
+.trade .ledger .catalogGrid .slot:is(:hover,:focus-visible):before{background-color:#234047}
+.trade .ledger .catalogGrid .slot.examined:before{
+  border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background-color:#423931
+}
+.trade .catalogGrid:not(.smithGrid) .slot[aria-pressed=true]:after,.wornTab{
+  content:"";width:clamp(7px,.82vw,11px);height:clamp(10px,1.12vw,16px);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);
+  background:linear-gradient(90deg,#942f35 0 20%,var(--red) 20% 75%,#ab3435 75%);border-top:2px solid var(--gold);
+  filter:none;transform:none;left:10%;bottom:auto;top:0
+}
+.trade .catalogGrid .slot.possible:after,.trade .smithGrid .slot.possible:after,.canCraft:before{
+  content:"";position:absolute;left:auto;right:8%;top:4px;bottom:auto;
+  background:var(--teal);height:8px;width:8px;filter:none;transform:none;
+  clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)
+}
+.canCraft:before{position:static;display:inline-block;margin:0 .42em 1px 0}
+.archiveDetail .state,.smithDetail .state{font:var(--fine);letter-spacing:0}
+.archiveDetail .state.source{color:var(--soft)}
+.archiveDetail .qualityMark,.smithDetail .qualityMark{font:var(--fine);color:color-mix(in srgb,var(--grade) 78%,var(--paper))}
+.archiveDetail .qualityMark:before,.smithDetail .qualityMark:before{content:"";display:inline-block;width:.4em;height:.4em;margin:0 .45em .1em .1em;transform:rotate(45deg);background:currentColor}
+.archiveDetail .makersMark{font:var(--fine);color:var(--faded);line-height:1.24}
+.makersMark .maker{color:var(--gold)}
+.makersMark .maker:after{content:" · ";color:var(--faded)}
+.archiveDetail .costs{margin-top:.12em}
+.archiveDetail .have,.smithDetail .have{color:var(--teal)}
+.archiveDetail .cadence>span:nth-child(n+3):not(.charged):before{content:"→";color:#9a8660;margin-right:.45em}
+.archiveDetail .cadence .goldText{color:var(--gold)}
+.archiveDetail .bond{background:#405556;height:3px}
+.archiveDetail .bond i{background:var(--teal)}
+.archiveDetail .bondText{color:var(--soft)}
+.archiveDetail>.weaponStudy{align-self:center;margin-top:0;width:min(100%,92px)}
+.trade .archiveDetail{grid-template-columns:13% minmax(0,1fr);gap:4%;margin-top:clamp(12px,2.4vh,28px)}
+.trade .archiveDetail>.glyph{width:min(100%,64px);margin-top:.35em}
+.trade .leafTabs{flex-wrap:wrap}
+.setClasps{display:inline-flex;align-self:center;gap:4px}
+.setClasps i{display:block;width:8px;height:8px;border:1px solid currentColor;transform:rotate(45deg)}
+.setClasps .fastened{background:var(--gold);border-color:var(--gold)}
+.complete .setClasps .fastened{background:var(--teal);border-color:var(--teal)}
+/* The same slot silhouettes appear on the character sheet and at the tailor. */
+.patternTabs{
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:relative;
+  border-bottom:1px solid var(--line);--label-height:36px
+}
+.patternTab{
+  display:grid;grid-template-columns:minmax(0,1fr);min-height:44px;padding:6px 0;
+  color:var(--soft);outline-offset:-2px
+}
+.patternTab .glyph{
+  grid-area:1/1;justify-self:center;width:min(32px,88%);opacity:.64
+}
+.patternTab[aria-pressed=true]{
+  box-shadow:inset 0 -2px var(--gold);
+  background:linear-gradient(transparent,#c38a3a36)
+}
+.patternTab:is(:enabled:hover,:focus-visible){filter:none;outline-offset:-2px}
+.patternTab:is([aria-pressed=true],:hover,:focus-visible) .glyph{
+  opacity:1;filter:drop-shadow(0 0 5px #f8be614f)
+}
+.patternTab.ready:before{
+  content:"";grid-area:1/1;place-self:start end;margin:1px 10% 0 0;
+  width:4px;height:4px;background:var(--teal);box-shadow:0 0 5px #58fff7ad
+}
+.patternBook .tally{margin:0 0 9px;min-height:36px;gap:4px;flex-wrap:wrap}
+.patternLabel,.patternName{
+  font:var(--fine);align-items:center;color:var(--gold);display:flex
+}
+.patternLabel{
+  display:none;position:absolute;top:calc(100% + 1px);left:0;pointer-events:none;
+  height:var(--label-height);width:100%;justify-content:space-between;white-space:nowrap
+}
+/* Preview a category in the caption without replacing the selected recipe. */
+@media(hover:hover){
+  .patternTab[aria-pressed=false]:hover .patternLabel{display:flex}
+  .patternLabel:after{content:attr(data-ready);color:var(--faded)}
+  .ready .patternLabel:after{color:var(--teal)}
+  .patternTabs:has(.patternTab[aria-pressed=false]:hover)+.patternBook .tally{visibility:hidden}
+}
+.patternName{gap:.7em}
+.patternPage{font:var(--fine);color:var(--faded);min-height:34px}
+.patternPage[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.canCraft,.setBonus.complete{color:var(--teal)}
+.gearLine,.setBonus{display:flex;flex-wrap:wrap;gap:0 1em;align-items:baseline}
+.setBonus{font:var(--fine);color:var(--faded)}
+.setBonus>span:first-child{color:var(--gold)}
+.setBonus.complete>span:first-child{color:inherit}
+.patternBook .archiveDetail{min-height:9.5em}
+@media(max-width:980px),(max-height:700px){
+  .patternBook .detailName{font:var(--copy)}
+  .patternBook .archiveDetail{min-height:9em;margin-top:16px;padding-top:.6em}
+  .patternTab{min-height:38px;padding:3px 0}
+  .patternBook .tally{margin-bottom:6px}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1),(max-width:540px){
+  .trade:has(.patternBook) .landscape{width:min(62%,20vh)}
+  .trade:has(.patternBook) .spread{gap:10px}
+}
+/* The blacksmith handles permanent gear. A quiet light shows the next
+   attainable rank, and the three inlaid marks echo those on the anvil. */
+.smithFilters,.smithNav,.temperLine,.temperSteps{display:flex;align-items:center}
+.smithFilters,.smithNav,.smithBonus,.smithEmpty,.temperLine{font:var(--fine)}
+.smithFilters{gap:clamp(.5em,1.4vw,1.5em);margin:.46em 0 1.2em;flex-wrap:wrap}
+.smithNav{gap:.24em;margin-left:auto;color:var(--faded)}
+.smithNav .pageTurn{min-width:32px;min-height:34px;color:var(--gold)}
+.smithNav .pageTurn.previous{transform:scaleX(-1)}
+.smithNav .pageTurn:disabled{opacity:.26}
+.smithBonus,.temperLine.next{color:var(--teal)}
+.smithEmpty{margin:1.2em 0;text-align:center;color:var(--soft)}
+.smithGrid .slot:after{pointer-events:none;position:absolute}
+.smithGrid .slot[aria-pressed=true]:not(.possible):after{display:none}
+.smithGrid .slot .smithRank{position:absolute;bottom:1px;right:4px;z-index:1;font:var(--fine);color:var(--paper);text-shadow:var(--shadow);pointer-events:none}
+.smithGrid .slot .smithRank:after{content:attr(data-plus)}
+.smithDetail{margin-top:clamp(18px,2.8vh,34px);padding-top:.82em;border-top:1px solid var(--line);display:grid;gap:.42em}
+.smithDetail .gearLine{margin-bottom:.32em}
+.smithDetail .costs{padding-top:.26em}
+.temperLine{gap:.65em;color:var(--soft)}
+.temperLine>span:first-child{min-width:3.35em;color:var(--gold)}
+.temperSteps{gap:.32em;color:var(--faded);margin-left:auto}
+.temperSteps .lit{color:var(--gold);filter:drop-shadow(0 0 4px #f9753380)}
+.smithBook .order{margin-top:1em}
+.smithBook .short{color:#ffa08c}
+@media(max-width:1050px),(max-height:720px){
+  .smithFilters{margin:.24em 0 .87em}
+  .smithDetail .detailName,.smithBook .order .textAction{font:var(--copy)}
+  .smithDetail{gap:.32em;padding-top:.65em}
+  .smithBook .order{margin-top:.44em;padding-top:0}
+}
+@media(max-width:910px){
+  .smithFilters{gap:0 .6em}
+  .smithNav{gap:.1em}
+  .smithNav .pageTurn{min-width:26px}
+}
+@media(max-width:960px),(max-height:760px){
+  .trade .archiveDetail .detailName{font:var(--copy)}
+  .trade .archiveDetail{grid-template-columns:minmax(0,1fr);gap:0;margin-top:13px;padding-top:.5em;min-height:0}
+  .trade .archiveDetail>.glyph{display:none}
+  .trade .order{margin-top:.46em;padding-top:.24em}
+  .trade .order .textAction{font:var(--copy)}
+  .trade .counterLabel{font:var(--fine)}
+}
+@media(max-width:900px){
+  .trade .shopFoot{flex-wrap:wrap;justify-content:space-around;column-gap:8px}
+  .trade .shopFoot .provisions{font:var(--fine)}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1),(max-width:540px){
+  .trade:has(.smithBook) .landscape{width:min(76%,27vh)}
+  .trade:has(.smithBook) .spread{gap:8px}
+  .trade:has(.smithBook) .shopFoot{margin-top:5px}
+  .smithDetail{gap:.32em;padding-top:.6em}
+  .smithBook .order{justify-content:space-between}
+}
+@media(max-width:410px){
+  .smithNav{gap:1px}
+  .smithFilters{gap:0 .46em}
+  .temperSteps{gap:.1em}
+  .temperLine{gap:.25em}
+  .temperLine>span:first-child{min-width:2.64em}
+}

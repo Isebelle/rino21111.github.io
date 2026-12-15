@@ -1,0 +1,213 @@
+/* A linen binding and two rag-paper leaves. The same reader opens above
+   the field guide and above the game, without borrowing either menu. */
+#ferryJournal{
+  --fj-ink:#362531;--fj-red:#933e30;--fj-brass:#ffd08c;--fj-fog:#c4c9c6;
+  --fj-type:16px/1.35 Lantern,Thicket,serif;
+  --fj-lead:32px/1.09 Lantern,Thicket,serif;
+  --fj-inset:clamp(24px,3vw,38px);
+  --fj-edge:clamp(12px,3vw,48px);
+  position:fixed;inset:0;z-index:500;display:grid;place-items:center;
+  grid-template:100% / 100%;color:#ffedca;font:var(--fj-type);
+  padding:max(8px,env(safe-area-inset-top)) max(var(--fj-edge),env(safe-area-inset-right))
+          max(8px,env(safe-area-inset-bottom)) max(var(--fj-edge),env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 50% 20%,#172334cc 0%,#0c1425e5 63%,#090f1af7 100%);
+  text-shadow:none;isolation:isolate;overscroll-behavior:contain
+}
+#ferryJournal [hidden]{display:none!important}
+#ferryJournal,#ferryJournal *{box-sizing:border-box;touch-action:pan-y}
+#ferryJournal button,#ferryJournal select{
+  border:0;margin:0;padding:0;background:none;display:flex;align-items:center;justify-content:center;
+  gap:8px;cursor:pointer;font:inherit;color:inherit;text-shadow:none;transition:none;filter:none
+}
+#ferryJournal button:focus-visible,#ferryJournal select:focus-visible{
+  outline:2px dashed var(--fj-brass);outline-offset:-2px
+}
+#ferryJournal button:hover,#ferryJournal button:focus-visible{color:#fff5dc;background-color:#ffd89412}
+#ferryJournal canvas{display:block;pointer-events:none;image-rendering:pixelated}
+#ferryJournal .fjMark{width:24px;height:24px;flex:none}
+#ferryJournal .fjStage{
+  display:flex;flex-direction:column;min-height:0;max-height:100%;width:min(100%,1136px);position:relative
+}
+#ferryJournal .fjTop,#ferryJournal .fjFooter,#ferryJournal .fjTabs{
+  display:flex;align-items:center;flex:none;margin:0 8px
+}
+#ferryJournal .fjTop{gap:14px;min-height:52px}
+#ferryJournal .fjTop>.fjMark{width:32px;height:32px}
+#ferryJournal .fjMast{font:var(--fj-lead)}
+#ferryJournal .fjRule{flex:1;background:currentColor;height:1px;opacity:.27}
+#ferryJournal .fjCount{color:var(--fj-brass)}
+#ferryJournal .fjClose{min-height:44px;min-width:44px;gap:6px;color:var(--fj-fog);padding-left:12px}
+#ferryJournal .fjClose .fjMark{width:20px;height:20px}
+#ferryJournal .fjTabs{
+  margin-block:clamp(4px,1.2vh,14px) clamp(2px,1.2vh,14px);
+  border-block:1px solid #dfc9a435
+}
+#ferryJournal .fjTab{
+  flex:1 1 auto;min-height:46px;padding:4px 6px;gap:9px;color:#d8d5c7;white-space:nowrap
+}
+#ferryJournal .fjTab[data-found=no]:not(:hover):not([aria-current=page]) .fjMark{
+  filter:grayscale(1) sepia(.3);opacity:.53
+}
+#ferryJournal .fjTab[aria-current=page]{
+  color:var(--fj-brass);background-color:#ecc48115;box-shadow:inset 0 -3px var(--fj-brass)
+}
+#ferryJournal .fjRoll{
+  flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#ab865f transparent;
+  overscroll-behavior:contain;padding:7px 8px 15px
+}
+#ferryJournal .fjCover{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;
+  background:#224356;padding:10px;
+  box-shadow:0 0 0 2px #c19559,0 0 0 4px #132331,0 8px 0 3px #101422,
+    inset 0 0 0 3px #122b3b,inset 0 0 0 5px #557172
+}
+#ferryJournal .fjCover:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  --bracket:linear-gradient(#e8bc73 0 100%);
+  background:var(--bracket) top left / 32px 4px,var(--bracket) top left / 4px 32px,
+             var(--bracket) top right / 32px 4px,var(--bracket) top right / 4px 32px,
+             var(--bracket) bottom left / 32px 4px,var(--bracket) bottom left / 4px 32px,
+             var(--bracket) bottom right / 32px 4px,var(--bracket) bottom right / 4px 32px;
+  background-repeat:no-repeat
+}
+#ferryJournal .fjLeft,#ferryJournal .fjRight{
+  min-width:0;display:flex;flex-direction:column;gap:clamp(10px,1.8vh,19px);
+  justify-content:center;position:relative;color:var(--fj-ink);overflow-wrap:anywhere;
+  padding:clamp(23px,3.5vh,38px) var(--fj-inset);
+  --leaf:repeating-linear-gradient(0deg,#a7602006 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 51% 33%,#fff0cf 0%,#f6e1b6 58%,#e5bf8b 100%);
+  background:linear-gradient(90deg,#9d653333,transparent 6%,transparent 83%,#79442316 93%,#82472770),var(--leaf);
+  box-shadow:inset 0 0 0 1px #9a684d,inset 0 0 0 3px #f8dfa4,
+    inset 0 0 0 5px #8e552a51,inset 0 0 0 9px #f4d397,inset 0 0 0 10px #97521b5c,
+    0 2px #6e4b39,0 4px #dbac73,0 5px #8e593a
+}
+#ferryJournal .fjLeft{padding-right:calc(var(--fj-inset) + 8px)}
+#ferryJournal .fjRight{
+  padding-left:calc(var(--fj-inset) + 8px);
+  background:linear-gradient(90deg,#82472785,#7e452523 7%,transparent 16%,transparent 94%,#9d653327),var(--leaf)
+}
+#ferryJournal .fjBinding{
+  position:absolute;top:7px;bottom:6px;left:50%;width:6px;pointer-events:none;
+  transform:translateX(-50%);background:linear-gradient(90deg,#9a6448,#653a29 42%,#48252a 64%,#b7804b 65%,#f9d191)
+}
+#ferryJournal .fjBinding:before{
+  content:"";position:absolute;top:-9px;left:-8px;width:22px;height:clamp(42px,8vh,72px);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);
+  background:linear-gradient(90deg,#652536 2px,#b94539 2px 4px,#d4804b 4px 5px,#a43335 5px 17px,
+    #d4804b 17px 18px,#b94539 18px 20px,#682432 20px)
+}
+#ferryJournal .fjBinding:after{
+  content:"";position:absolute;top:24%;bottom:9%;left:-4px;width:14px;
+  --stitch:linear-gradient(#744029 0 2px,#f5c785 2px 4px,#6b412b 4px 6px);
+  background:var(--stitch) top / 100% 6px,var(--stitch) center / 100% 6px,var(--stitch) bottom / 100% 6px;
+  background-repeat:no-repeat
+}
+#ferryJournal .fjLocation{display:flex;align-items:center;font:var(--fj-lead);gap:14px}
+#ferryJournal .fjNumber,#ferryJournal .fjKicker,#ferryJournal .fjBy{font:var(--fj-type);color:var(--fj-red)}
+#ferryJournal .fjNumber:empty,#ferryJournal .fjKicker:empty,#ferryJournal .fjNote:empty{display:none}
+#ferryJournal .fjInset{
+  border:4px solid #593539;box-shadow:0 0 0 2px #d19b5b,0 0 0 3px #825438,0 4px #f5d499;
+  margin:3px;position:relative;background:#222337
+}
+#ferryJournal .fjInset:after{
+  content:"";position:absolute;inset:-4px;pointer-events:none;
+  --brass:linear-gradient(135deg,#ffe7a4,#bf7c3f);
+  background:var(--brass) top left,var(--brass) top right,var(--brass) bottom left,var(--brass) bottom right;
+  background-repeat:no-repeat;background-size:6px 6px
+}
+#ferryJournal .fjView{width:100%;height:auto;aspect-ratio:320/164}
+#ferryJournal p,#ferryJournal h2{margin:0;padding:0;color:inherit;font:inherit}
+#ferryJournal .fjNote{padding-left:17px;position:relative;color:#64372e}
+#ferryJournal .fjNote:before,#ferryJournal .fjKicker:before{
+  content:"";display:block;width:8px;height:8px;transform:rotate(45deg);background:#a04031
+}
+#ferryJournal .fjNote:before{position:absolute;top:6px;left:1px}
+#ferryJournal .fjKicker{display:flex;align-items:center;gap:10px}
+#ferryJournal .fjKicker:after{content:"";flex:1;height:1px;background:#92663e66}
+#ferryJournal .fjHeading{font:var(--fj-lead);text-wrap:balance}
+#ferryJournal .fjText{font:20px/1.3 Thicket,Lantern,serif}
+#ferryJournal .fjQuote{padding-left:14px;border-left:3px solid #a74c33}
+#ferryJournal .fjBy{margin-bottom:4px}
+#ferryJournal .fjVoice{color:#46323b}
+#ferryJournal .fjChoices{
+  display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px;
+  border-top:1px solid #8b572354;padding-top:12px;color:#6a402f
+}
+#ferryJournal .fjChoices span{margin-right:auto}
+#ferryJournal .fjChoices button,#ferryJournal select.fjPicker{
+  padding:6px 12px;color:#392931;min-height:40px;background:#f4d9a2;
+  box-shadow:inset 0 0 0 1px #a57547,inset 0 -3px #c98f58
+}
+#ferryJournal .fjChoices button:focus-visible,#ferryJournal select.fjPicker:focus-visible{outline-color:#271b26}
+#ferryJournal .fjChoices button:hover,#ferryJournal .fjPicker:hover{background:#ffebbc}
+#ferryJournal .fjChoices button[aria-pressed=true]{
+  color:#fff4ca;background:#274b49;box-shadow:inset 0 0 0 1px #122d32,inset 0 -3px #152d30;outline-color:#fff4ca
+}
+#ferryJournal .fjChoices .fjTake[aria-pressed=true]{background:#833732;box-shadow:inset 0 -3px #612431}
+#ferryJournal select.fjPicker{color-scheme:light;max-width:100%;display:block;font:var(--fj-type)}
+#ferryJournal .fjFooter{gap:12px;justify-content:space-between}
+#ferryJournal .fjFooter button{min-width:120px;min-height:44px;color:var(--fj-brass)}
+#ferryJournal .fjPrev{justify-content:flex-start}
+#ferryJournal .fjNext{justify-content:flex-end}
+#ferryJournal .fjTip{text-align:center;color:#f3dfb7}
+#ferryJournal .fjLive{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:1060px),(max-height:640px){
+  #ferryJournal{--fj-inset:24px;--fj-edge:16px}
+  #ferryJournal .fjLeft,#ferryJournal .fjRight{gap:10px;padding-block:22px}
+  #ferryJournal .fjText{font:var(--fj-type)}
+  #ferryJournal .fjTab{gap:6px;padding-inline:2px}
+  #ferryJournal .fjChoices button,#ferryJournal select.fjPicker{padding-inline:8px}
+}
+@media(max-width:930px){
+  #ferryJournal .fjTab{flex-direction:column;gap:3px;padding-block:7px}
+  #ferryJournal .fjChoices span{width:100%}
+  #ferryJournal .fjFooter button{min-width:44px}
+  #ferryJournal .fjFooter button span{display:none}
+}
+@media(max-width:795px),(max-height:550px){
+  #ferryJournal .fjTab{min-height:40px;flex:1;padding-block:4px}
+  #ferryJournal .fjTop{min-height:42px;gap:8px}
+  #ferryJournal .fjTabs{margin-block:2px}
+  #ferryJournal .fjTab span,#ferryJournal .fjClose span{display:none}
+  #ferryJournal .fjMast{font:20px/1.1 Thicket,Lantern,serif}
+  #ferryJournal .fjTop>.fjMark{height:24px;width:24px}
+  #ferryJournal .fjLeft,#ferryJournal .fjRight{padding-block:19px;gap:8px}
+  #ferryJournal .fjChoices{gap:5px;padding-top:8px}
+  #ferryJournal .fjClose{padding:0}
+  #ferryJournal .fjLocation{font:20px/1.2 Thicket,Lantern,serif}
+}
+@media(max-width:719px){
+  #ferryJournal{--fj-edge:6px}
+  #ferryJournal .fjCover{grid-template-columns:100%;padding:7px}
+  #ferryJournal .fjBinding{display:none}
+  #ferryJournal .fjLeft,#ferryJournal .fjRight{
+    background:var(--leaf);padding:18px 21px;box-shadow:inset 0 0 0 2px #ba8952,inset 0 0 0 5px #f6dba9,inset 0 0 0 6px #99622f77
+  }
+  #ferryJournal .fjLeft{border-bottom:2px solid #865334}
+  #ferryJournal .fjHeading{font:20px/1.2 Thicket,Lantern,serif}
+  #ferryJournal .fjChoices span{width:auto}
+  #ferryJournal .fjTabs{margin-block:0 3px}
+  #ferryJournal .fjTab{min-height:44px}
+  #ferryJournal .fjFooter{gap:3px}
+  #ferryJournal .fjCount{white-space:nowrap}
+}
+@media(max-width:430px){
+  #ferryJournal .fjChoices span{width:100%}
+  #ferryJournal .fjTop{gap:4px}
+  #ferryJournal .fjTop>.fjMark{display:none}
+  #ferryJournal .fjStage{max-height:100%}
+}
+@media(min-width:370px) and (max-width:520px){
+  #ferryJournal .fjChoices span{width:auto;max-width:42%;line-height:1.1}
+  #ferryJournal .fjChoices button{padding-inline:7px}
+}
+@media(max-width:360px){
+  #ferryJournal .fjMast{font:var(--fj-type)}
+}
+@media(max-height:420px){
+  #ferryJournal .fjTop{display:contents}
+  #ferryJournal .fjTop>:not(.fjClose){display:none}
+  #ferryJournal .fjTabs{margin-right:52px}
+  #ferryJournal .fjClose{position:absolute;top:0;right:6px}
+}
+

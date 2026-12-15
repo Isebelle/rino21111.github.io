@@ -6,6 +6,7 @@ window.sanctuaryArt=(()=>{
     wood='#95503b',copper='#d7793e',honey='#ffa74a',gold='#ffda79',cream='#fff6ce',
     jade='#266363',teal='#40aaa1',mint='#8dffdf',blue='#6bdafa';
   const sides=[-1,1],cache=new Map();
+  const still=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   function plate(key,w,h,ox,oy,bake){
     let a=cache.get(key);
     if(!a){
@@ -25,9 +26,21 @@ window.sanctuaryArt=(()=>{
     rect(z,night,x-5,y-6,11,2);rect(z,copper,x-4,y-6,9);
     rect(z,gold,x-2,y+4,5);rect(z,copper,x-2,y+6,5);rect(z,gold,x,y+8)
   }
-  function light(c,x,y,t,n){
-    glow(c,x,y,23,'#ff772a',.48+n*.22+.07*sin(4*t+x*.03),27);
-    glow(c,x,y,10,'#ffb54c',.64)
+  function lampPower(life,n=0){
+    if(!life)return 1;
+    return life.poor?0:(.63+.4*n)*(life.bright?1.24:1)
+  }
+  function light(c,x,y,t,n,power=1){
+    // Each lamp is part of a cached plate. Paint just the smoked glass so
+    // the original chains and brass fittings can stay in place.
+    if(!power){
+      rect(c,'#352837',x-2,y-4,5,8);
+      rect(c,'#62536b',x-1,y-3,3,6);
+      rect(c,'#aba2a2',x+1,y-3,1,3);
+      return
+    }
+    glow(c,x,y,23,'#ff772a',power*(.48+n*.22+.07*sin(4*t+x*.03)),27);
+    glow(c,x,y,10,'#ffb54c',.64*power)
   }
   function cable(z,x,y,u,v,sag,color){
     let last=y;
@@ -276,6 +289,7 @@ window.sanctuaryArt=(()=>{
     }
   }
   function horizon(c,w,cam,t,n,anchored){
+    if(still?.matches)t=0;
     sky(c,w,cam,t,anchored?Math.max(.72,n):n);
     if(anchored)aurora(c,cam,w,t);
     for(let layer=0;layer<2;layer++){
@@ -307,6 +321,217 @@ window.sanctuaryArt=(()=>{
       const v=round(1.5*sin(t*6+j));
       for(const d of sides)line(c,'#623e69',x,y,x+d*3,y-1+v)
     }
+  }
+  // Homes on the far side of the shelf. Their roofs sit below the skyline
+  // projects. The dark panes in the plate double as storm shutters.
+  const eaves=[[-339,137,31],[-206,154,46],[-64,138,38],
+    [40,153,29],[156,127,42],[309,141,34]];
+  function terrace(z,r){
+    const back='#654359',beam='#774758',glint='#ffc178';
+    function maple(x,y,s,warm){
+      const shades=warm?['#88404c','#b55143','#d8673a','#ed8d49','#ffc864']:
+        ['#793853','#964257','#b55251','#d76e42','#fd9c4d'];
+      line(z,back,x,211,x-5,y,6);
+      for(let i=0;i<8;i++){
+        const u=x+round(r(-.77,.77)*s),v=y+round(r(-.5,.4)*s);
+        line(z,back,x,188,u,v,3);
+        for(let j=0;j<28;j++){
+          const a=r(0,tau),radius=(.20+.26*r(0,1))*s;
+          const dx=u+round(radius*cos(a)),dy=v+round(.57*radius*sin(a));
+          const k=dy<v-3?2:dy<v+3?1:0;
+          oval(z,shades[k],dx,dy,7,4);
+          rect(z,shades[k+1],dx-5,dy-3,9,2);
+          rect(z,shades[k+2],dx+1,dy-4,3,2)
+        }
+      }
+    }
+    maple(-282,133,30,false);maple(-121,157,28,true);maple(89,133,30,true);
+    maple(251,126,42,false);maple(349,165,22,true);
+    for(let k=0;k<eaves.length;k++){
+      const [x,y,w]=eaves[k];
+      const h=y-round(.7*w);
+      rect(z,back,x-w,y,w*2,211-y);
+      rect(z,'#9e5856',x-w+3,y+6,2*w-6,207-y);
+      for(let u=-w+6;u<w;u+=12)rect(z,beam,x+u,y,3,211-y);
+      for(let j=y+28;j<205;j+=18){
+        rect(z,back,x-w,j,2*w,4);rect(z,'#d27e59',x-w,j,2*w)
+      }
+      // A different roofline in each gap between the restored workshops.
+      rect(z,beam,x-18,h-9,7,26);rect(z,'#d78a72',x-13,h-9,2,23);
+      rect(z,back,x-20,h-11,11,4);rect(z,glint,x-18,h-11,10);
+      const tile=k%3===1?'#65425b':k===2?'#795267':'#87465a';
+      for(let j=0;j<=y-h;j++){
+        const a=round(lerp(w*(k%2?.34:.62),w+5,j/(y-h)));
+        rect(z,j%4===1?back:j%4===2?'#a55c5e':tile,x-a,h+j,2*a);
+        rect(z,'#efa569',x+a-2,h+j,3);
+        if(j%4===2)rect(z,'#c88a70',x-r(5,a),h+j,6)
+      }
+      rect(z,back,x-w-5,y+1,2*w+10,4);
+      rect(z,glint,x-w-5,y,2*w+10);
+      if(k===0||k===4){
+        const a=x+9,b=h-8;
+        poly(z,back,[a-18,y+3,a,b,a+18,y+3]);
+        poly(z,'#ae5651',[a-13,y,a,b+7,a+13,y]);
+        line(z,glint,a,b,a+18,y+2,2);
+        line(z,beam,a-17,y+1,a+16,y+1,2);
+        oval(z,beam,a,y-9,7);oval(z,'#ba7961',a,y-9,5);
+        rect(z,back,a-5,y-9,11);rect(z,back,a,y-14,1,11)
+      }else if(k===2||k===5){
+        for(const side of sides){
+          const a=x+12*side,b=y-14;
+          rect(z,back,a-7,b,14,12);rect(z,'#aa6055',a-5,b+1,10,9);
+          rect(z,beam,a-3,b+2,6,7);rect(z,glint,a+1,b+2,1,6);
+          poly(z,back,[a-10,b+1,a,b-9,a+10,b+1]);
+          line(z,glint,a,b-9,a+10,b+1)
+        }
+      }
+      for(const i of [-1,0,1]){
+        const u=x+18*i;
+        rect(z,back,u-7,y+8,15,17);
+        for(let j=-5;j<=5;j+=4)rect(z,'#8f5159',u+j,y+9,3,14);
+        rect(z,'#d1835a',u-8,y+25,17)
+      }
+    }
+    maple(-385,164,17,true);maple(-152,180,33,false);maple(13,180,25,true);
+    maple(218,176,26,true);
+    z.globalCompositeOperation='source-atop';
+    rect(z,vertical(z,144,211,[[0,'#4f345900'],[1,'#462e50bf']]),-411,144,822,67);
+    z.globalCompositeOperation='source-over'
+  }
+  // One new roof behind each row of houses. Draw each guild's contribution
+  // separately so changing supply routes cannot multiply the cached skyline.
+  const roofs=[
+    [-352,53,'#ffb356',21],[-185,47,'#7cf9de',18],[-83,49,'#ffadcc',16],
+    [18,41,'#ffda8a',6],[143,52,'#ffe26e',35],[317,56,'#c097ff',21]
+  ];
+  function guild(z,k){
+    const base='#483759',shade='#604665',warm='#cb8066',brass='#f6bd72',stone='#ad8a8b';
+    const hue=roofs[k][2];
+    function shaft(x,y,w,face,lip){
+      rect(z,base,x-w,y,w*2+1,100-y);
+      rect(z,face,x-w+2,y+3,w*2-3,97-y);
+      if(w>2)rect(z,shade,x-w+2,y+3,w-2,97-y);
+      rect(z,lip,x+w-2,y+2,1,98-y);
+      for(let h=y;h<98;h+=17){
+        rect(z,base,x-w-2,h,w*2+5,4);rect(z,lip,x-w-2,h,w*2+5)
+      }
+    }
+    switch(k){
+      case 0: // A green copper bell turret built by Bellwake's founders.
+        shaft(0,26,13,'#4e7479','#8cb3a1');
+        for(const s of sides)shaft(s*10,10,2,'#377176',brass);
+        poly(z,base,[-18,13,0,-6,18,13]);
+        poly(z,'#3d8883',[-14,10,0,-3,14,10]);
+        line(z,'#9bdbb1',0,-3,12,8);rect(z,brass,-16,11,33);
+        line(z,base,0,11,0,18,2);oval(z,brass,0,20,5,6);
+        rect(z,warm,-5,20,11,5);rect(z,brass,-7,23,15,2);rect(z,brass,-1,25,3,3);
+        break;
+      case 1: // Mournfen's mill, pierced by a tide arch.
+        shaft(0,24,13,'#497582','#88b3ac');
+        oval(z,base,0,18,13);oval(z,'#538d90',0,18,11);
+        oval(z,base,0,18,8);rect(z,base,-8,18,17,13);
+        rect(z,'#92c4b8',-14,26,29,2);
+        rect(z,'#b0e6e0',-1,16,3,13);
+        for(const s of sides)shaft(16*s,29,3,'#548284','#87bbae');
+        break;
+      case 2: // The Choir's pale ribs grow round a pearl.
+        shaft(0,27,9,'#8f7392','#d79f99');
+        for(const s of sides)for(let j=0;j<3;j++){
+          const u=(16+j*4)*s,y=j*8;
+          poly(z,base,[0,39+y,u,y,u-4*s,18+y,0,50+y]);
+          line(z,'#e7b9b5',u,y,0,39+y,2);
+          line(z,'#b57e9a',u-3*s,y+9,0,40+y)
+        }
+        oval(z,'#9c6788',0,16,7,12);oval(z,'#f6afc5',0,15,5,9);
+        line(z,'#fff5dc',1,10,2,17);break;
+      case 3: // A sun gate and long red standards from Highcairn.
+        for(const s of sides){
+          shaft(9*s,12,4,'#ad8580','#edc788');
+          rect(z,'#993451',9*s-2,18,5,35);
+          rect(z,brass,9*s,20,1,21)
+        }
+        rect(z,shade,-17,10,35,6);rect(z,brass,-17,10,35,2);
+        oval(z,base,0,6,8);oval(z,brass,0,6,6);oval(z,'#cd6955',0,6,4);
+        for(const s of sides)line(z,brass,7*s,6,15*s,3,2);
+        break;
+      case 4: // The boatmen's straw watch hut, with crossed boathooks.
+        for(const s of sides){
+          shaft(6*s,24,2,shade,stone);
+          line(z,base,s*11,2,-s*11,28,2);line(z,brass,s*11,1,-s*11,27)
+        }
+        shaft(0,40,11,shade,stone);
+        poly(z,base,[-22,27,0,8,22,27]);
+        poly(z,'#be7751',[-19,25,0,10,19,25]);
+        for(let i=-4;i<5;i++)line(z,brass,i,14,i*4,26);
+        rect(z,brass,-19,28,39);rect(z,base,-1,28,2,7);jewel(z,0,35,4,hue);
+        break;
+      case 5: // Hushwell's crescent with a single suspended echo lantern.
+        for(const s of sides)shaft(s*11,18,4,'#6a5e8b','#aa8bc4');
+        for(let j=0;j<=30;j++){
+          const a=PI*(j/30-1);
+          const x=round(15*cos(a)),y=round(18+15*sin(a));
+          rect(z,base,x-3,y-3,7,6);rect(z,'#bb90bb',x-2,y-2,5,2)
+        }
+        line(z,base,0,4,0,19);jewel(z,0,21,5,brass);jewel(z,0,21,3,hue);
+        break
+    }
+  }
+  function skyline(c,sx,w,t,n,v){
+    for(let k=0;k<roofs.length;k++){
+      const [x,y,hue,tip]=roofs[k];
+      if(!(v.links&(2<<k))||abs(x+sx)>w/2+32)continue;
+      c.drawImage(plate(80+k,60,110,30,8,z=>guild(z,k)),x-30,y-8);
+      if(k===1){
+        for(let j=0;j<4;j++){
+          const a=t*.27+PI*.5*j,u=cos(a),b=sin(a);
+          line(c,'#483759',x,y+18,x+21*u,y+18+21*b,2);
+          line(c,'#80bdb2',x+9*u-b,y+18+9*b+u,x+20*u-3*b,y+18+20*b+3*u,3)
+        }
+        oval(c,'#483759',x,y+18,3);oval(c,hue,x,y+18,1)
+      }
+      if(!v.poor&&!v.alarm)glow(c,x,y+tip,18,hue,.3+.22*n+.06*sin(t*2+k))
+    }
+  }
+  function neighbourhood(c,w,cam,t,n,g,alarm,low,life){
+    const sx=round((470-cam)*.84);
+    c.save();c.translate(sx,0);
+    if(life?.links){
+      c.globalAlpha=.78-.09*n;
+      skyline(c,sx,w,t,n,life)
+    }
+    c.globalAlpha=.76-.12*n;
+    c.drawImage(plate(41,822,158,411,-56,terrace),-411,56);
+    if(!alarm){
+      const supplied=life?life.links:(g.realm?.links||0)&~(g.realm?.starved||0);
+      const hour=life?.hour??19;
+      const meal=hour>=6&&hour<9||hour>=12&&hour<14||hour>=17&&hour<21;
+      for(let k=0;k<eaves.length;k++){
+        const [x,y,span]=eaves[k];
+        if(abs(sx+x)>w*.5+96)continue;
+        const linked=supplied&(2<<k);
+        const asleep=hour<5.2+k*.39||hour>21.6+k*.42;
+        if(!low&&(!asleep||life?.festival)&&(k%2===0||linked||life?.plenty&&meal))
+          villageArt.smoke(c,x-14,y-round(.7*span)-11,t+.96*k,.6,life?.scarce?.21:meal?.6:.37);
+        for(let j=-1;j<=1;j++){
+          if(low?(k%2||j):asleep&&!life?.festival?(!linked||j):j===(k%2?-1:1)&&!linked&&!life?.bright)continue;
+          const u=x+j*18,v=y+10,angle=1.6*t+k*5+j*2;
+          rect(c,'#ff9f4f',u-5,v,11,13);
+          rect(c,'#ffe58d',u-4,v+2,9,10);
+          // Brief silhouettes pass behind the crossbars at supper.
+          if(!j&&!low&&(meal||life?.festival)){
+            const q=sin(t*.64+k*1.93);
+            if(abs(q)<.77){
+              const a=u+round(4*q);
+              oval(c,umber,a,v+5,2);
+              rect(c,umber,a-2,v+7,5,6)
+            }
+          }
+          rect(c,'#945051',u,v,1,13);rect(c,'#945051',u-5,v+5,11);
+          glow(c,u,v+5,19,'#ff8a26',life&&low?.13:.36+.22*n+.07*sin(angle)+(life?.bright?.12:0))
+        }
+      }
+    }
+    c.restore()
   }
   // Jagged slate, orange turf and long trailing roots. Build it as a single
   // sheet to leave only the little streams and floating shards live.
@@ -582,7 +807,43 @@ window.sanctuaryArt=(()=>{
     rect(z,honey,0,2,188);
     for(let x=0;x<4;x++)rect(z,umber,0,-5-x*2,21-5*x,3)
   }
-  function dock(c,t,n){
+  // Gold trim and a tiny embroidered sigil for each working route. A faded
+  // pennant stays on the beam when the Sanctuary cannot spare supplies.
+  const ensigns=[
+    ['#ea7636',[4,14,14,14,31,4]],
+    ['#45c8c4',[4,4,14,31,31,14]],
+    ['#bc94df',[7,5,4,4,28,28]],
+    ['#ac1233',[21,31,14,14,10,27]],
+    ['#fbcc60',[4,21,14,21,14,4]],
+    ['#51449b',[4,14,17,17,14,4]]
+  ];
+  function pennants(c,t,realm){
+    if(!realm?.links)return;
+    for(let i=0;i<6;i++){
+      const bit=2<<i;
+      if(!(realm.links&bit))continue;
+      const x=895+i*28,live=!(realm.starved&bit);
+      const [hue,mark]=ensigns[i],key=50+i+(live?0:6);
+      const cloth=plate(key,18,24,9,1,z=>{
+        const hem=live?gold:'#ad8b83';
+        poly(z,inkstone,[-7,1,8,1,8,17,0,23,-7,17]);
+        poly(z,live?hue:'#675976',[-6,2,7,2,7,16,0,21,-6,16]);
+        rect(z,live?'#1b133e50':'#241a3466',-6,3,3,13);
+        rect(z,inkstone,-8,0,17,4);rect(z,hem,-7,1,15,1);
+        for(const d of sides){
+          rect(z,hem,d*5,4,1,12);
+          line(z,hem,d*5,16,0,19)
+        }
+        for(let j=0;j<mark.length;j++)for(let u=0;u<5;u++){
+          if(mark[j]&(1<<u))rect(z,live?i===4?umber:cream:hem,u-2,7+j)
+        }
+        if(!live)line(z,inkstone,6,5,-6,16,2)
+      });
+      c.drawImage(cloth,x-9,222);
+      if(live)glow(c,x,225,10,'#ff8529',.37+.14*sin(t*3+i))
+    }
+  }
+  function dock(c,t,n,realm,power){
     const x=966+round(2*sin(t*.55)),y=175+round(3*sin(t*.93));
     for(const s of sides){
       cable(c,x+s*45,y-9,965+s*84,193,9,night);
@@ -600,7 +861,9 @@ window.sanctuaryArt=(()=>{
     }
     oval(c,copper,x-60,y-10,3);oval(c,cream,x-61,y-11,1);
     c.drawImage(plate(31,196,86,2,46,pier),869,172);
-    for(let i=0;i<3;i++)light(c,881+i*84,183,t,n)
+    pennants(c,t,realm);
+    // The guide light at the center of the pier is never put out.
+    for(let i=0;i<3;i++)light(c,881+i*84,183,t,n,i===1?1:power)
   }
   function brazier(z,r,restored){
     // Split volcanic stone cradles an enamel-lined crucible.
@@ -632,21 +895,22 @@ window.sanctuaryArt=(()=>{
     for(let x=-11;x<=11;x+=4)rect(z,honey,x,-30,2,2);
     oval(z,'#eb3420',0,-35,14,2);oval(z,gold,0,-35,11,1)
   }
-  function furnace(c,t,h){
+  function furnace(c,t,h,life){
     c.save();c.translate(135,216);
     const lit=h.forge;
     c.drawImage(plate(lit?33:32,64,73,32,70,(z,r)=>brazier(z,r,lit)),-32,-70);
+    const heat=life?.poor?.43:life?.bright?1.34:1;
     for(let j=-4;j<=4;j++){
-      const x=j*3,y=-37-round((5-abs(j))*(lit?4:2)+2*sin(t*7+j*2)+sin(t*13+j*5)*2);
+      const x=j*3,y=-37-round(heat*((5-abs(j))*(lit?4:2)+2*sin(t*7+j*2)+sin(t*13+j*5)*2));
       poly(c,'#fb4826',[x-3,-35,x+2*sin(t*4+x),y-4,x+3,-35]);
       poly(c,'#ffab25',[x-2,-35,x+sin(t*6+x),y,x+2,-35])
     }
-    glow(c,0,-38,44,'#ff4b18',.52+.07*sin(8*t),39);
-    glow(c,0,-15,26,'#ff791e',.56+.07*sin(11*t),21);
+    glow(c,0,-38,44,'#ff4b18',heat*(.52+.07*sin(8*t)),39);
+    glow(c,0,-15,26,'#ff791e',heat*(.56+.07*sin(11*t)),21);
     const y=-55+round(2*sin(t*2));
     jewel(c,0,y,8,umber);jewel(c,0,y,7,gold);jewel(c,0,y,5,'#fc4526');jewel(c,0,y,3,cream);
     glow(c,0,y,21,'#ff7a24',lit?.94:.56);
-    for(let j=0;j<14;j++){
+    for(let j=0;j<14*heat;j++){
       const f=(t*(.39+.03*(j%5))+j*.39)%1;
       c.globalAlpha=1-f;
       rect(c,j%2?cream:honey,10*sin(j*8+f*3)+9*f,-37-f*(lit?75:52),1,2)
@@ -679,7 +943,7 @@ window.sanctuaryArt=(()=>{
     rect(c,copper,-2,14,3);rect(c,teal,2,15,2,2);rect(c,'#bc4131',-1,17);
     c.restore()
   }
-  function garland(c,x,y,span,t,n){
+  function garland(c,x,y,span,t,n,power){
     // Only the light cast by these lanterns flickers.
     c.drawImage(plate(40+span,span+13,222-y,1,5,z=>{
       rect(z,inkstone,span-2,4,5,210-y);
@@ -694,34 +958,47 @@ window.sanctuaryArt=(()=>{
     }),x-1,y-5);
     for(let i=1;i<6;i++){
       const f=i/6,u=round(x+f*span),v=round(y+7*f+84*f*(1-f))+6;
-      light(c,u,v,t,n)
+      light(c,u,v,t,n,power)
     }
   }
   function draw(c,cam,w,t,g){
+    if(still?.matches)t=0;
     const n=g.light??0,h=g.haven||{},show=(x,r)=>abs(x-cam)<w*.5+r;
-    c.save();horizon(c,w,cam,t,n,h.anchor);c.translate(-cam,0);
+    const alarm=!!g.drop?.raid?.defense,low=g.realm?.embers<8;
+    const life=g.realm&&typeof homeLife!=='undefined'?homeLife.view(g):null;
+    const power=lampPower(life,n);
+    c.save();horizon(c,w,cam,t,n,h.anchor);
+    neighbourhood(c,w,cam,t,n,g,alarm,low,life);
+    c.translate(-cam,0);
     if(show(-89,96))c.drawImage(plate(21,166,174,83,170,(z,r)=>tree(z,r,false)),-172,45);
     if(h.garden&&show(65,98))c.drawImage(plate(22,166,174,83,170,(z,r)=>tree(z,r,true)),-18,45);
     if(h.anchor)livingAnchor(c,cam,w,t);
     c.drawImage(plate(20,1084,155,155,-190,shelf),-155,190);
     waterfalls(c,t,w,cam);
-    if(show(962,128))dock(c,t,n);
+    if(show(962,128))dock(c,t,n,g.realm,power);
     if(show(-99,48))props.fence(c,-113,3);
     if(show(82,45))props.fence(c,55,3);
-    if(show(-12,145))props.lodge(c,-12,t,n);
+    if(show(-12,145))props.lodge(c,-12,t,n,alarm?0:low?.22:1,power);
     if(h.lantern){
-      if(show(103,95))garland(c,23,131,170,t,n);
-      if(show(803,98))garland(c,720,126,160,t,n)
+      if(show(-117,39)){
+        const x=-117+round(2*sin(t*1.4));
+        line(c,inkstone,-116,143,x,158,2);
+        line(c,copper,-116,143,x,158);
+        lamp(c,x,162);light(c,x,162,t,n,power)
+      }
+      if(show(103,95))garland(c,23,131,170,t,n,power);
+      if(show(803,98))garland(c,720,126,160,t,n,power)
     }
     c.translate(cam,0);
-    villageArt.draw(c,cam,w,t,n,h);
+    villageArt.draw(c,cam,w,t,n,h,alarm,life,power);
+    if(!alarm&&g.realm&&Number.isFinite(g.x))props.birds(c,w,cam,t,g,still?.matches);
     c.translate(-cam,0);
-    if(show(135,65))furnace(c,t,h);
+    if(show(135,65))furnace(c,t,h,life);
     if(h.garden&&show(70,50))c.drawImage(plate(23,70,54,35,49,flowers),35,165);
     if(h.cartographer&&show(815,65))mira(c,t);
     sparks(c,t,w,cam,h);
     c.restore()
   }
-  return {draw,horizon,bank,airship}
+  return {draw,horizon,bank,airship,lampPower}
 })();
 

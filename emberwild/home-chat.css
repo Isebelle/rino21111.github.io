@@ -1,0 +1,61 @@
+/* A wash over the bottom of the scene leaves both figures in the street. */
+main:has(#overlay[data-screen=talk]:not([hidden])) #scene{transform:translateY(var(--talk-y,0px))}
+#overlay[data-screen=talk]{padding:0;background:transparent;overflow-x:hidden}
+#overlay[data-screen=talk] #horizon{display:none}
+#panel.streetTalk{
+  --portrait:144px;
+  width:min(100%,940px);max-width:none;isolation:isolate;
+  align-self:safe end;display:grid;grid-template-columns:var(--portrait) minmax(0,1fr);
+  gap:5px 22px;align-items:center;
+  padding:0 max(20px,env(safe-area-inset-right)) max(2.7vh,env(safe-area-inset-bottom),12px) max(20px,env(safe-area-inset-left));
+  text-shadow:var(--shadow);color:var(--paper);font:var(--copy);overflow-wrap:anywhere
+}
+#panel.streetTalk::before{
+  content:"";position:absolute;left:50%;transform:translateX(-50%);z-index:-1;
+  width:100vw;bottom:0;top:-76px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,#0815251f 26px,#0b192889 52px,#0b1928dc 76px,#071421f5 128px,#06121e)
+}
+.talkPortrait{grid-column:1;grid-row:1/5;width:100%;filter:drop-shadow(0 3px #05131c) drop-shadow(0 0 16px #e4933d30)}
+.talkHead,.talkLine,.talkNote,.talkActions{grid-column:2}
+.talkHead{display:flex;gap:3px 14px;align-items:baseline;flex-wrap:wrap}
+.talkHead::after{content:"";height:1px;flex:1;align-self:center;background:linear-gradient(90deg,#cd885596,transparent)}
+.talkName{font:var(--lead);color:#ffda90;text-shadow:0 2px #6b382b,0 4px #07131e;outline:none}
+.talkRole{color:var(--teal);font:var(--fine)}
+.talkLine{line-height:1.2;text-wrap:pretty}
+.talkNote{font:var(--fine);color:#cccfbd}
+.talkActions{display:flex;align-items:center;gap:16px;min-width:0}
+.talkActions button{min-height:44px;min-width:0;gap:10px;text-align:left}
+.talkOffer{color:#a0ecd2}
+.talkOffer::before{
+  content:"";width:14px;height:14px;flex:none;
+  background:var(--spark) center/contain no-repeat;filter:drop-shadow(0 1px #472311)
+}
+.talkOffer:disabled{color:#b8b5af}
+.talkOffer:disabled::before{filter:grayscale(1);opacity:.5}
+.talkLeave{color:#ebc494;margin-left:auto;flex:none;padding:0 4px}
+@media(hover:hover){
+  .talkLeave::after{content:"E";font:var(--fine);color:var(--teal)}
+}
+@media(max-width:860px),(max-height:650px){
+  #panel.streetTalk{--portrait:96px;gap:3px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .talkPortrait{grid-row:1/4}
+  .talkActions{grid-column:1/-1}
+}
+@media(max-width:660px),(max-height:480px){
+  #panel.streetTalk{font:var(--fine);--portrait:72px}
+  .talkName{font:var(--copy)}
+  .talkActions{gap:10px}
+  .talkActions button{gap:6px}
+}
+@media(max-width:540px){
+  #panel.streetTalk{--portrait:56px}
+  .talkPortrait{grid-row:1}
+  .talkHead{display:grid;gap:1px}
+  .talkHead::after{display:none}
+  .talkLine,.talkNote{grid-column:1/-1}
+}
+@media(max-height:480px) and (min-width:541px){
+  #panel.streetTalk{gap:2px 10px}
+  .talkActions{grid-column:2}
+}
+

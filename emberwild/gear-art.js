@@ -1,69 +1,100 @@
 'use strict';
 // Each item is drawn at three scales - on the keeper, on the wall and on the HUD.
 const arms=(()=>{
-  const outline='#261932',wine='#833138',brass='#ca6c32',gold='#ffc154',sun='#fff3ae',steel='#7192bd',frost='#cbf6ff',edge='#fffef0';
+  // The lodge smith uses two brass pins, a dark heel and a split red tie
+  // throughout the three starter patterns. Keep the warm edge on the left.
+  const outline='#151624',wine='#7e2939',brass='#ab6037',gold='#e4a94f',sun='#ffe3a3',steel='#617888',frost='#b6d2d0',edge='#fffde9';
   function jewel(z,x,y,w,c1,c2){
     poly(z,outline,[x,y-w-1,x+w+1,y,x,y+w+1,x-w-1,y]);
     poly(z,c1,[x,y-w,x+w,y,x,y+w,x-w,y]);
     poly(z,c2,[x,y-w+1,x+1,y,x,y+w-1,x-1,y]);rect(z,edge,x,y-1);
   }
+  function tie(z,x,y,tail){
+    poly(z,outline,[x-1,y,x+4,y,x+9,y+3,x+tail+2,y+2,x+tail-4,y+6,x+tail,y+9,x+10,y+9,x+4,y+6,x-1,y+6]);
+    poly(z,wine,[x,y,x+3,y,x+9,y+3,x+tail,y+3,x+tail-5,y+6,x+tail-2,y+8,x+10,y+8,x+4,y+5,x,y+5]);
+    poly(z,'#c23937',[x,y,x+4,y,x+10,y+3,x+tail,y+3,x+tail-6,y+5,x+5,y+3,x+6,y+6,x,y+4]);
+    line(z,'#f26e44',x+1,y,x+4,y);line(z,'#db4932',x+4,y,x+9,y+3);
+    rect(z,gold,x+3,y+1);rect(z,gold,x+5,y+2)
+  }
+  function fitting(z,y,x,w=5){
+    rect(z,outline,x-w,y-1,w*2+1,5);
+    rect(z,brass,x-w+1,y,w*2-1,3);
+    rect(z,gold,x-w+1,y,w*2-3,2);
+    rect(z,sun,x-w+2,y,2,2);rect(z,'#723b38',x+w-2,y,1,3)
+  }
+  function wrap(z,y,n){
+    rect(z,outline,-3,y,7,n+2);rect(z,wine,-2,y,5,n+1);
+    rect(z,'#ba6143',-2,y,1,n);
+    for(let k=2;k<n;k+=3){
+      line(z,'#4d2630',-2,y+k,2,y+k-2);
+      line(z,'#df8850',-2,y+k-1,-1,y+k-2)
+    }
+  }
   function sword(z,x,y){
     z.save();z.translate(x,y);
-    glow(z,0,-6,27,'#f7742b',.22);
-    // Wide divided blade with a silver ridge.
-    poly(z,outline,[0,-32,-5,-22,-5,1,-7,4,-4,10,4,10,7,4,5,1,5,-22]);
-    poly(z,steel,[0,-29,-4,-21,-4,4,0,10,4,5,4,-21]);
-    poly(z,frost,[0,-29,-4,-20,-4,3,0,8]);
-    line(z,edge,0,-29,-4,-20);rect(z,edge,-4,-20,1,23);
-    rect(z,'#51669e',3,-20,1,24);line(z,edge,0,-26,0,6);
-    for(let i=0;i<3;i++)line(z,edge,-4,-10+i,3,-15+i);
-    line(z,frost,-3,-4,2,-8);
-    rect(z,outline,-3,9,7,18);rect(z,wine,-2,9,5,17);
-    for(let k=0;k<4;k++)line(z,'#eb8041',-2,14+k*3,2,12+k*3);
+    glow(z,0,2,21,'#f59747',.13,30);
+    poly(z,outline,[0,-34,-5,-25,-5,-1,-4,0,-4,6,-2,10,3,10,5,6,5,-25]);
+    poly(z,steel,[0,-32,-4,-24,-4,-2,-3,0,-3,6,0,9,4,5,4,-24]);
+    poly(z,frost,[0,-32,-4,-24,-4,-2,-3,0,-3,6,0,8]);
+    line(z,edge,0,-32,-4,-24);rect(z,edge,-4,-24,1,22);line(z,frost,0,-30,0,5);
+    rect(z,'#32405a',3,-24,1,29);
+    for(let i=0;i<2;i++)line(z,edge,-3,-11+i,2,-14+i);
+    rect(z,'#405166',0,-22,1,24);
+    rect(z,gold,0,-2);rect(z,gold,0,1);
+    wrap(z,10,16);
+    fitting(z,24,0,4);rect(z,brass,-2,27,5);rect(z,gold,-1,28,3);
+    tie(z,1,10,15);
     for(let s of [-1,1]){
-      poly(z,outline,[0,6,s*7,8,s*14,3,s*13,10,s*6,12,0,14]);
-      poly(z,brass,[0,7,s*7,9,s*13,5,s*11,10,0,13]);
-      line(z,sun,0,7,s*8,9);line(z,gold,s*7,9,s*12,5,2)
+      poly(z,outline,[0,5,s*8,7,s*14,3,s*14,9,s*7,12,0,12]);
+      poly(z,brass,[0,6,s*8,8,s*13,5,s*13,8,s*7,11,0,11]);
+      line(z,sun,0,6,s*8,8);line(z,gold,s*8,8,s*13,5);
+      rect(z,gold,s*12-1,5,2,4);rect(z,sun,s*12-1,5)
     }
-    jewel(z,0,9,5,gold,'#df3529');jewel(z,0,26,4,brass,gold);
+    jewel(z,0,9,5,gold,wine);rect(z,'#ea5931',-1,8,3,3);rect(z,edge,-1,8);
     z.restore()
   }
   function spear(z,x,y){
     z.save();z.translate(x,y);
-    glow(z,0,-14,25,'#22e9c4',.35);
-    rect(z,outline,-2,-10,5,44);rect(z,'#9b4233',-1,-10,3,43);
-    rect(z,'#fcab54',-1,-10,1,42);
-    for(let i=0;i<5;i++)rect(z,brass,-2,8+i*3,5,2);
-    for(let j of [-10,-6,24,30]){rect(z,brass,-2,j,5,3);rect(z,sun,-2,j,5)}
-    poly(z,'#951b36',[1,-9,8,-9,13,-5,19,-4,13,1,11,4,6,-1,1,-2]);
-    poly(z,'#f64230',[1,-9,9,-10,14,-7,20,-6,14,-4,9,-5,2,-4]);
-    line(z,gold,4,-9,9,-9);
-    poly(z,outline,[0,-35,4,-23,8,-17,2,-8,-2,-8,-8,-17,-4,-23]);
-    poly(z,'#38899c',[0,-33,6,-17,0,-9,-6,-17]);
-    poly(z,'#8dfde4',[0,-32,-6,-17,0,-11]);line(z,edge,0,-32,-6,-17);
-    line(z,edge,0,-30,0,-14);
-    for(let s of [-1,1])line(z,gold,0,-10,7*s,-15,2);
-    jewel(z,0,-12,3,'#1099a8','#79fff4');
+    glow(z,0,-14,21,'#53ccb0',.18);
+    rect(z,outline,-2,-10,5,44);rect(z,'#69313b',-1,-10,3,43);
+    rect(z,'#c7894e',-1,-10,1,42);
+    wrap(z,6,11);
+    tie(z,0,-7,19);
+    for(let j of [-9,-5,22,29])fitting(z,j,0,3);
+    poly(z,outline,[0,-36,3,-25,8,-18,7,-14,3,-9,-3,-9,-8,-14,-8,-18,-3,-25]);
+    poly(z,'#205160',[0,-34,2,-24,7,-17,6,-14,2,-10,-2,-10,-7,-14,-7,-17,-2,-24]);
+    poly(z,'#6dc5b4',[0,-33,-2,-23,-7,-17,-6,-14,0,-10]);line(z,edge,0,-33,-2,-23);line(z,edge,-2,-23,-7,-17);
+    line(z,'#3c9789',1,-27,6,-17);line(z,edge,0,-29,0,-16);
+    for(let s of [-1,1]){
+      line(z,brass,1*s,-10,7*s,-15,2);line(z,sun,0,-11,7*s,-16);
+      rect(z,gold,4*s,-17)
+    }
+    jewel(z,0,-12,3,brass,'#82ffeb');
     z.restore()
   }
   function greatsword(z,x,y){
     z.save();z.translate(x,y);
-    glow(z,0,-8,36,'#bb58fb',.46);
-    rect(z,outline,-4,9,9,21);rect(z,'#71345a',-2,11,5,19);
-    for(let i=0;i<4;i++)line(z,gold,-2,17+i*3,2,15+i*3);
-    jewel(z,0,29,4,brass,'#e59aff');
-    poly(z,outline,[0,-35,-10,-23,-10,-5,-7,0,-9,6,-4,11,4,11,9,6,7,0,10,-5,10,-23]);
+    glow(z,0,-7,22,'#ad89cc',.18,31);
+    wrap(z,10,18);fitting(z,27,0,4);
+    rect(z,brass,-2,30,5,2);rect(z,gold,-1,30,2,2);
+    tie(z,1,12,16);
+    poly(z,outline,[-4,-34,-10,-25,-10,-4,-7,0,-9,6,-4,11,4,11,9,6,7,0,10,-4,10,-25,4,-34]);
+    rect(z,'#dcd5f0',-3,-33,7,3);
     for(let s of [-1,1]){
-      poly(z,s>0?'#6c528a':'#b797dc',[0,-33,8*s,-22,8*s,-6,5*s,2,6*s,7,0,11]);
-      line(z,'#ffebff',0,-33,8*s,-22);rect(z,'#fff5fe',s*8,-22,1,16);
-      poly(z,'#40264d',[0,-27,4*s,-20,4*s,-3,0,6]);
-      poly(z,outline,[0,5,s*7,6,s*17,0,s*16,10,s*9,14,0,12]);
-      poly(z,brass,[0,6,s*8,8,s*16,2,s*15,8,s*10,12,0,11]);
-      line(z,gold,8*s,8,16*s,2);line(z,sun,0,6,s*7,8);
-      rect(z,gold,14*s,4,2,4)
+      poly(z,s>0?'#685882':'#a89ac3',[0,-31,3*s,-32,8*s,-24,8*s,-5,5*s,2,6*s,7,0,11]);
+      line(z,'#f9efff',s*3,-33,8*s,-24);rect(z,s<0?edge:'#9384af',s*8,-24,1,19);
+      poly(z,'#343049',[0,-29,4*s,-23,4*s,-4,0,6]);
+      line(z,'#716288',0,-27,s*3,-23);rect(z,'#716288',s*3,-23,1,8);
+      poly(z,outline,[0,5,s*8,6,s*13,2,s*16,2,s*16,10,s*9,14,0,12]);
+      poly(z,brass,[0,6,s*8,8,s*14,3,s*15,8,s*10,12,0,11]);
+      line(z,gold,8*s,8,14*s,3);line(z,sun,0,6,s*7,8);
+      rect(z,gold,14*s-1,3,3,6);rect(z,sun,14*s-1,3,3);rect(z,wine,14*s-1,7,3)
     }
-    for(let j=0;j<3;j++)jewel(z,0,-18+j*9,2,'#b54fe3','#fdcffa');
-    jewel(z,0,9,6,gold,'#bb5bea');z.restore()
+    for(let y of [-17,-7]){
+      rect(z,outline,-2,y-1,5,5);rect(z,brass,-1,y,3,3);rect(z,sun,-1,y,2);rect(z,gold,-1,y+1,2)
+    }
+    jewel(z,0,9,5,gold,'#67467a');rect(z,'#e3bdff',-1,8,3,3);rect(z,edge,-1,8);
+    z.restore()
   }
   const moss=['#118269','#9aff57','#faffbc'], ice=['#4856de','#57d9ff','#e2ffff'], solar=['#d92938','#ff9d24','#fff8a8'];
   // Local blade coordinates keep the relics on the sprite's exact pixel
@@ -76,143 +107,204 @@ const arms=(()=>{
     const gem=(x,y,r=2)=>jewel(z,...pt(x,y),r,mid,light);
     if(pole){
       const n=front-16,b=front-58;
-      stroke(outline,b,0,n+7,0,4);stroke(dark,b,0,n+6,0,2);
-      stroke(mid,b,-1,n+3,-1);
-      for(const t of [b+1,b+4,n-4,n])stroke(light,t,-2,t,1);
+      // The ferrules are brass, the staff is darkwood. Reserve luminous
+      // ink for the cutting end so it stays legible during a fast jab.
+      stroke(outline,b,0,n+7,0,4);stroke('#663440',b,0,n+6,0,2);
+      stroke('#c99258',b,-1,n+3,-1);
+      stroke(dark,b+2,0,b+10,0,3);
+      for(const t of [b+1,b+5,b+10,n-5,n-1]){
+        stroke(brass,t,-2,t,2,2);stroke(gold,t,-2,t,1);stroke(sun,t,-2,t,-1)
+      }
       if(type===7){
-        // A green-steel billhook with a single recurved barb.
-        facet(outline,n-6,-6,n+5,-6,front+1,-1,n+4,3,n-2,9,n+1,2,n-5,0,n,-2);
-        facet(dark,n-5,-5,n+5,-5,front,-1,n+2,2,n-1,6,n+1,1,n-3,0,n+2,-2);
-        facet(mid,n-4,-5,n+4,-5,front,-1,n+3,-2);
-        stroke(light,n-4,-5,n+4,-5);stroke(edge,n+4,-5,front,-1);stroke(mid,n-2,7,n+4,2);
-        stroke(gold,n-5,0,n-11,4);stroke(brass,n-11,4,n-13,3)
+        // A single recurved bill with a void inside the hook.
+        facet(outline,n-5,0,n,-5,n+11,-6,front+1,-11,n+14,6,n+6,12,n-1,11,n+6,7,n+9,2,n+5,2,n+1,7,n+1,2);
+        facet(dark,n-3,0,n+1,-4,n+11,-5,front,-9,n+13,5,n+6,11,n+1,11,n+7,8,n+10,1,n+5,1,n+2,5,n+2,1);
+        facet(mid,n,-1,n+12,-5,front,-9,n+12,4,n+10,6,n+11,-2);
+        stroke(light,n,-4,n+11,-5);stroke(edge,n+11,-5,front,-9);
+        stroke(light,front,-9,n+13,5);stroke(mid,n+13,5,n+6,10);stroke(mid,n+6,10,n+1,11);
+        stroke(gold,n+2,-2,n+9,-3);stroke(gold,n-5,0,n-10,5);stroke(brass,n-10,5,n-13,4)
       }else if(type===10){
-        // The glass facets float apart around a white central thread.
+        // Three separate facets of the same window. The side panes
+        // throw off different colors when they break away from the core.
         for(const d of [-1,1]){
-          facet(outline,n-3,d*3,n+3,d*7,n+12,d*4,n+4,d*2);
-          facet(d<0?light:dark,n-1,d*3,n+3,d*6,n+10,d*4,n+4,d*2);
-          stroke(mid,n+2,d*5,n+10,d*4);stroke(edge,n+3,d*6,n+5,d*5);
+          const tip=front-(d>0?4:2),shade=d<0?'#ec9fdc':'#64bced';
+          facet(outline,n-3,d*6,n+6,d*11,tip,d*9,n+5,d*6);
+          facet(shade,n-1,d*7,n+6,d*10,tip,d*9,n+5,d*7);
+          stroke(light,n,d*6,n+5,d*7);stroke(mid,n+5,d*7,tip,d*9);
+          stroke(sun,n-2,d*2,n-5,d*5)
         }
-        facet(outline,n,0,n+8,-3,front+2,0,n+8,3);
-        facet(mid,n+2,0,n+8,-2,front+1,0,n+8,2);stroke(edge,n+3,0,front,0)
+        facet(outline,n-1,0,n+8,-5,front+2,0,n+8,5);
+        facet(dark,n,0,n+8,-4,front+1,0,n+8,4);
+        facet(mid,n,0,n+8,-4,front,0,n+9,1);
+        stroke(edge,n+2,0,n+8,-4);stroke(edge,n+8,-4,front,0);stroke(light,n+9,2,front,0)
       }else if(type===13){
-        // Asymmetric fork. The two arms nearly meet at the tip.
+        // The tines form an open circuit. The flash runs down the gap.
         for(const d of [-1,1]){
           const end=front+(d<0?1:-3);
-          stroke(outline,n,0,n+6,6*d,4);stroke(outline,n+6,6*d,end,d*3,3);
-          stroke(dark,n,0,n+6,6*d,2);stroke(mid,n+6,6*d,end,d*3,2);
-          stroke(edge,n,0,n+6,6*d);stroke(light,n+6,6*d,end,d*3)
+          stroke(outline,n,0,n+5,6*d,5);stroke(outline,n+5,6*d,end,d*7,4);
+          stroke(dark,n,0,n+5,6*d,3);stroke(mid,n+5,6*d,end,d*7,2);
+          stroke(edge,n,0,n+5,6*d);stroke(light,n+5,6*d,end,d*7);
+          stroke(brass,n+6,d*5,n+6,d*8,2);stroke(gold,n+7,d*5,n+7,d*8)
         }
-        stroke(light,n,0,n+9,-2,2);stroke(light,n+9,-2,n+6,1);stroke(light,n+6,1,n+12,0);
-        stroke(brass,n-3,-4,n-3,3)
+        facet(light,n+1,0,n+10,-3,n+8,0,front,1,n+5,3,n+6,0);
+        stroke('#f9d553',n+6,1,front+1,0);stroke(brass,n-3,-4,n-3,3)
       }else{
-        // Thorn wraps and a suspended rosebud.
-        for(let j=0;j<4;j++){
-          const q=n-7-j*9;
-          stroke('#3fa181',q+3,-2,q-3,2,2);stroke('#a3e589',q+3,-2,q+1,-1)
+        // Twining vine, recurved leaves and a layered, cupped rose.
+        for(let j=0;j<3;j++){
+          const q=n-8-j*8;
+          stroke('#34765d',q+3,-2,q-3,2,2);stroke('#9ddd85',q+3,-2,q+1,-1)
         }
         for(const d of [-1,1]){
-          facet(outline,n-9,7*d,n,5*d,n+6,0,n,0);
-          facet('#3fa181',n-7,6*d,n,4*d,n+4,0,n,d);
-          stroke('#b1f697',n-7,6*d,n+2,d);
-          facet(outline,n+1,0,n+3,7*d,n+11,5*d,front+1,0);
-          facet(dark,n+1,0,n+4,6*d,n+10,4*d,front,0);
-          facet(mid,n+3,0,n+5,6*d,n+11,3*d,n+8,3*d)
+          facet(outline,n-7,9*d,n,8*d,n+7,0,n,0);
+          facet('#28785f',n-6,8*d,n,7*d,n+5,0,n,d);
+          stroke('#98d888',n-6,8*d,n+2,d);
+          facet(outline,n+1,0,n+4,7*d,n+9,10*d,n+14,8*d,n+13,3*d,front+1,0);
+          facet(dark,n+2,0,n+5,6*d,n+9,9*d,n+13,7*d,n+12,3*d,front,0);
+          stroke(mid,n+5,6*d,n+9,8*d,2);stroke(light,n+10,8*d,n+13,6*d);
+          stroke(mid,n+10,5*d,front,0,2)
         }
-        stroke(light,n+4,-4,n+9,-1);stroke(light,n+9,-1,front,0);gem(n+6,0)
+        stroke(mid,n+5,-4,n+8,3,2);stroke(light,n+8,3,n+12,2,2);
+        stroke(light,n+12,2,n+12,-3);stroke(mid,n+12,-3,n+10,-2,2);
+        stroke(edge,n+9,-1,n+10,0)
       }
-      gem(n,0);return
+      stroke(brass,n,-3,n,3,2);stroke(sun,n,-2,n,0);return
     }
 
     const tail=big?-12:-8;
-    stroke(outline,tail,0,2,0,5);stroke(dark,tail,0,1,0,3);
-    for(let j=tail+2;j<0;j+=3)stroke(light,j,-1,j-1,1);
-    gem(tail,0);
+    stroke(outline,tail,0,2,0,5);stroke(wine,tail,0,1,0,3);
+    for(let j=tail+2;j<0;j+=3)stroke('#d78c60',j,-1,j-1,1);
+    stroke(brass,tail,-2,tail,2,2);stroke(gold,tail,-2,tail,1);
     if(extension>.025){
       if(type===6){
-        stroke(outline,0,0,29,0,4);stroke('#cb8656',0,0,25,0,2);
+        // No gems. Quickstep is a thin tempered needle, with an open
+        // basket that reads as a single brass loop around the wrist.
+        stroke(outline,0,0,29,0,4);stroke('#b7734c',0,0,25,0,2);
         stroke(edge,0,-1,29,0);stroke(light,14,0,30,0);
-        // The rapier's bronze basket curls back to protect the fingers.
+        stroke(gold,2,1,8,1,2);stroke(dark,2,-2,8,-2);
         for(const d of [-1,1]){
-          stroke(outline,-6,0,-4,d*6,3);stroke(outline,-4,d*6,1,d*6,3);
-          stroke(brass,-6,0,-4,6*d,2);stroke(mid,-4,d*6,1,d*6,2);stroke(light,-2,d*6,3,d*5)
+          stroke(outline,-7,0,-6,d*5,3);stroke(outline,-6,d*5,-1,d*7,3);
+          stroke(brass,-7,0,-6,d*5,2);stroke(mid,-6,d*5,-1,d*7,2);
+          stroke(light,-4,d*6,1,d*7)
         }
       }else if(type===9){
+        // A crescent petal, ending in a single drop of night sap.
         facet(outline,0,-2,13,-2,23,-5,31,-13,28,-3,21,3,12,5,0,2);
-        facet(dark,0,-1,13,-1,23,-4,30,-10,27,-3,20,2,12,4,0,1);
+        facet('#552063',0,-1,13,-1,23,-4,30,-10,27,-3,20,2,12,4,0,1);
         facet(mid,3,2,17,1,27,-4,30,-10,27,-2,19,3,11,4);
         stroke(light,5,3,18,2);stroke(light,18,2,26,-3);stroke(edge,26,-3,30,-10);
-        for(let j=0;j<3;j++)stroke('#b1ff7a',7+j*6,1-j,9+j*6,-j)
+        stroke(mid,7,-1,20,-3);stroke(dark,6,1,13,0,2);
+        for(let j=0;j<3;j++)stroke('#d6ff8d',6+j*4,0,7+j*4,-1);
+        facet(outline,20,1,24,8,21,11,18,8);
+        facet('#a8d962',20,2,23,8,21,10,19,8);
+        stroke(edge,21,7,21,8)
       }else if(type===12){
-        facet(outline,0,-3,14,-3,30,-8,24,1,17,3,0,3);
-        facet('#201b44',0,-2,15,-2,29,-7,23,0,16,2,0,2);
-        stroke(mid,1,-3,15,-3);stroke(light,15,-3,29,-7);
-        stroke(dark,8,1,23,0);stroke(mid,23,0,29,-7);gem(6,0,1);
-        for(let j=0;j<3;j++)stroke(mid,6+j*4,1,7+j*4,3)
+        // The afterimage bends away from its parent edge.
+        facet(outline,0,-3,14,-3,30,-9,24,1,17,3,0,3);
+        facet('#201b44',0,-2,15,-2,29,-8,23,0,16,2,0,2);
+        stroke(mid,1,-3,15,-3);stroke(light,15,-3,29,-8);
+        stroke(dark,8,1,23,0);stroke(mid,23,0,29,-8);
+        for(let j=0;j<3;j++)stroke(mid,6+j*4,1,7+j*4,3);
+        stroke(dark,5,-7,14,-7);stroke(mid,14,-7,24,-11);stroke(light,24,-11,27,-13)
       }else if(type===15){
+        // An eight-point compass with a garnet fastening at the pole.
         facet(outline,0,-2,10,-4,17,-2,31,0,17,2,10,4,0,2);
         for(const d of [-1,1]){
           facet(d<0?light:dark,1,0,10,3*d,16,d*2,30,0);
-          stroke(mid,10,3*d,30,0);stroke(mid,12,0,10,d*8,2);
-          stroke(edge,10,d*5,15,0)
+          stroke(mid,10,3*d,30,0);
+          facet(outline,6,0,11,d*12,15,0);
+          facet(gold,7,0,11,d*11,14,0);
+          stroke(edge,11,0,11,d*10);
+          stroke(mid,6,6*d,11,0);stroke(mid,11,0,16,6*d)
         }
-        stroke(edge,1,0,31,0);speck(z,...pt(11,0),3,light)
+        stroke(edge,1,0,31,0);jewel(z,...pt(11,0),4,mid,'#ac4149')
       }else if(type===8){
-        facet(outline,0,-5,11,-8,34,-7,44,0,34,7,11,8,0,5);
+        // A tower shield with three merlons, a recessed door and a
+        // blunt face. The shoulders meet to form a second wall at guard.
+        facet(outline,0,-5,11,-9,43,-9,43,9,11,9,0,5);
         for(const d of [-1,1]){
-          facet(d<0?mid:dark,1,0,8,d*6,33,d*6,43,0);
-          facet('#333c65',4,0,9,4*d,32,d*3,40,0);
-          stroke(light,9,6*d,33,6*d);stroke(edge,33,6*d,43,0);
-          stroke(gold,29,3*d,34,0);stroke(mid,26,3*d,31,0)
+          facet(d<0?mid:dark,1,0,8,d*7,41,d*7,41,0);
+          facet('#27375b',4,0,9,5*d,36,d*5,36,0);
+          stroke(d<0?edge:mid,9,7*d,42,7*d);
+          stroke(gold,11,5*d,34,5*d);stroke(gold,34,5*d,37,0);
+          stroke(mid,15,2*d,25,2*d);stroke(mid,25,2*d,28,0)
         }
-        stroke(light,10,0,25,0);gem(10,0,3)
+        for(let i=-1;i<=1;i++){
+          stroke(outline,39,6*i,43,6*i,5);stroke(mid,39,6*i,43,6*i,3);
+          stroke(light,43,6*i-1,43,6*i+1)
+        }
+        stroke(gold,37,-7,37,7,2);stroke(sun,37,-6,37,0);gem(10,0,3)
       }else if(type===11){
         facet(outline,0,-4,27,-6,36,-10,44,-6,44,4,38,8,1,5);
         facet('#562e3a',1,-3,32,-5,37,-9,43,-5,43,3,37,7,1,4);
-        for(let j=0;j<6;j++){
+        for(let j=0;j<5;j++){
           const q=6+j*5;
           facet(outline,q-3,-3,q+1,-10,q+3,-4);
           facet(mid,q-2,-3,q+1,-9,q+2,-4);
           stroke(light,q-2,-4,q+1,-9);stroke(dark,q+2,4,q,1,2)
         }
         stroke(mid,4,4,35,6,2);stroke(light,5,4,35,6);
+        // Heavy iron flywheel, bound by copper spokes.
         for(let j=0;j<8;j++){
           const a=j*PI/4;
-          stroke(gold,36+cos(a)*3,sin(a)*3,36+cos(a)*6,sin(a)*6,2)
+          stroke(brass,34+cos(a)*6,sin(a)*6,34+cos(a)*10,sin(a)*10,3);
+          stroke(gold,34+cos(a)*8,sin(a)*8,34+cos(a)*10,sin(a)*10)
         }
-        gem(36,0,4)
+        const p=pt(34,0);
+        oval(z,outline,...p,9);oval(z,gold,...p,8);oval(z,dark,...p,7);oval(z,'#49293a',...p,6);
+        for(let j=0;j<6;j++){
+          const a=j*PI/3;
+          stroke(mid,34,0,34+cos(a)*6,sin(a)*6,2)
+        }
+        oval(z,outline,...p,3);oval(z,sun,...p,2);rect(z,brass,p[0],p[1])
       }else if(type===14){
+        // Three knots break out of the grain, mirroring the hooked edge.
         facet(outline,0,-3,13,-7,19,-4,35,-6,45,-3,36,5,30,4,24,7,12,4,0,4);
         facet('#582332',1,-2,13,-6,19,-3,35,-5,44,-3,35,4,29,3,24,6,12,3,1,3);
-        for(const d of [-1,1]){
-          stroke(dark,1,0,11,d*4,3);stroke(mid,6,0,27,d*2,2);
-          stroke(light,18,0,27,d*2);stroke(mid,27,d*2,43,-3,2);
-          for(let j=1;j<=3;j++)stroke(mid,10+j*6,0,15+j*6,d*4)
+        for(const [q,d] of [[8,1],[16,-1],[24,1]]){
+          facet(outline,q,0,q+1,d*8,q+10,d*12,q+6,d*6,q+12,d*3);
+          facet(dark,q,0,q+2,d*7,q+9,d*11,q+5,d*6,q+10,d*3);
+          stroke(mid,q,0,q+3,d*7,2);stroke(light,q+3,d*7,q+9,d*11);
+          stroke(mid,q+3,d*7,q+8,d*5)
         }
-        stroke(light,29,-3,43,-3);gem(10,0,3)
+        stroke(mid,4,0,28,0,3);stroke(mid,28,0,43,-3,2);
+        stroke(light,10,0,22,0);stroke(light,29,-2,43,-3);
+        gem(8,0,3)
       }else{
         // Eclipse has a forked blade that holds an unlit sun.
         for(const d of [-1,1]){
-          facet(outline,0,0,6,d*6,25,d*5,31,d*9,39,d*7,45,0,34,d*4,21,d*2);
-          facet(dark,1,0,6,d*5,25,d*4,32,d*8,39,d*6,44,0,34,d*5,21,d*2);
-          stroke(mid,8,d*5,25,d*4);stroke(light,25,d*4,33,d*8);stroke(mid,39,d*6,44,0);
+          facet(outline,0,0,6,d*6,25,d*5,31,d*10,39,d*8,45,0,34,d*4,21,d*2);
+          facet(dark,1,0,6,d*5,25,d*4,32,d*9,39,d*7,44,0,34,d*5,21,d*2);
+          stroke(mid,8,d*5,25,d*4);stroke(light,25,d*4,33,d*9);stroke(mid,39,d*7,44,0);
           stroke(light,19,d,28,d*3)
         }
-        stroke(mid,4,0,18,0);
+        stroke(mid,4,0,16,0);
         const p=pt(34,0);
-        oval(z,light,...p,6);oval(z,dark,...p,5);oval(z,'#130f26',...p,4);
-        rect(z,edge,p[0]-1,p[1]-6,3)
+        oval(z,mid,...p,8);oval(z,light,...p,7);oval(z,'#100f23',...p,6);
+        rect(z,edge,p[0]-1,p[1]-7,3)
       }
     }
     const w=big?lerp(5,9,extension):5;
     for(const d of [-1,1]){
-      const tip=d*w,bend=type===6||type===12?-2:big?5:3;
-      stroke(outline,0,0,1,tip,4);stroke(outline,1,tip,bend,tip+d,3);
-      stroke(dark,0,0,1,tip,2);stroke(mid,1,tip,bend,tip+d,2);stroke(light,1,0,1,tip)
+      const tip=d*w;
+      if(type===6){
+        stroke(mid,0,0,0,7*d,3);stroke(light,1,0,1,7*d);
+        stroke(gold,0,7*d,3,8*d,2)
+      }else if(type===8){
+        facet(outline,-3,0,-3,tip,1,tip+2*d,7,tip,3,0);
+        stroke(gold,0,0,0,tip,4);stroke(sun,1,0,1,tip);stroke(brass,-1,tip,5,tip,3)
+      }else if(type===14||type===9){
+        facet(outline,-3,0,-1,tip,7,tip+3*d,3,tip-3*d,7,0);
+        facet(type===14?dark:'#216053',-2,0,0,tip,6,tip+2*d,2,tip-3*d,5,0);
+        stroke(type===14?mid:'#9dd384',0,0,5,tip+2*d)
+      }else{
+        const bend=type===12||type===17?-3:big?5:3;
+        stroke(outline,0,0,1,tip,4);stroke(outline,1,tip,bend,tip+d,3);
+        stroke(brass,0,0,1,tip,2);stroke(gold,1,tip,bend,tip+d,2);stroke(sun,1,0,1,tip)
+      }
     }
-    gem(0,0,big?3:2)
+    jewel(z,...pt(0,0),big?3:2,gold,mid)
   }
-  function relic(z,index,x,y,angle,front=39,extension=1,floorY=Infinity){
+  function relic(z,index,x,y,angle,front=39,extension=1,floorY=Infinity,portrait=false){
     const family=gear[index].family,lengthToTip=family===1?front+2:family===2?45:31;
     const u=cos(angle),v=Math.min(sin(angle),(floorY-y-1)/(lengthToTip*Math.max(.02,extension)));
     const pt=(s,d)=>{
@@ -220,6 +312,11 @@ const arms=(()=>{
       // Keep the width of the guard and hilt unchanged.
       if(family===0&&s>6)d*=extension;
       if(s>0)s*=extension;
+      // A tall portrait plate gives shorter pieces room to show the bevel.
+      if(portrait&&family<2){
+        s*=family===0?1.42:1.06;
+        d*=family===0?1.25:1.1
+      }
       return [x+u*s-v*d,y+v*s+u*d]
     };
     function stroke(color,a,b,c,d,w=1){
@@ -234,160 +331,407 @@ const arms=(()=>{
     }
     if(index>=6)return etched(z,index,front,extension,pt,stroke,facet);
     if(index===4){
-      const neck=front-14,base=front-58;
-      stroke(outline,base,0,neck+3,0,4);stroke('#374695',base,0,neck+3,0,2);
+      const neck=front-18,base=front-58;
+      stroke(outline,base,0,neck+3,0,4);stroke('#26386d',base,0,neck+3,0,2);
       stroke('#68ceef',base,-1,neck+2,-1);
-      for(const n of [base+1,base+4,neck-5,neck-2])stroke('#e1f3ff',n,-2,n,1);
-      // Twin side tines branching off a long crystal shard.
-      for(const s of [-1,1]){
-        facet(outline,neck-5,0,neck+3,s*6,front-3,s*6,neck+6,s*2,neck,0);
-        facet('#53aadf',neck-3,0,neck+3,s*5,front-5,s*5,neck+5,s*3,neck,0);
-        stroke(ice[2],neck+3,s*5,front-5,s*5)
+      for(const n of [base+1,base+4,neck-5,neck-2]){
+        stroke(brass,n,-2,n,2,2);stroke(gold,n,-2,n,1);stroke(sun,n,-2,n,-1)
       }
-      facet(outline,neck-1,0,neck+5,-4,front+2,0,neck+5,4);
-      facet(ice[1],neck,0,neck+5,-3,front+1,0,neck+5,3);
-      facet(ice[0],neck,0,front,0,neck+5,3);
-      stroke(edge,neck+5,-3,front,0);stroke(ice[2],neck+1,0,front,0);
-      jewel(z,...pt(neck,0),2,ice[0],ice[2]);
+      // Three unequal glaciers break away from the same hollow collar.
+      for(const s of [-1,1]){
+        const end=front-(s>0?3:6);
+        facet(outline,neck-4,0,neck+2,s*9,end,s*10,end-5,s*5,neck+3,s*4);
+        facet('#4053ae',neck-3,0,neck+3,s*8,end-1,s*9,end-5,s*6,neck+3,s*5);
+        stroke(ice[1],neck,s*3,neck+3,s*7,2);stroke(ice[1],neck+3,s*7,end-1,s*9,2);
+        stroke(ice[2],neck+2,s*8,end-1,s*9)
+      }
+      facet(outline,neck-2,0,neck+7,-5,front+2,0,neck+7,5);
+      facet(ice[1],neck,0,neck+7,-4,front+1,0,neck+7,4);
+      facet(ice[0],neck,0,front,0,neck+7,4);
+      stroke(edge,neck+7,-4,front,0);stroke(ice[2],neck+1,0,front,0);
+      jewel(z,...pt(neck,0),3,gold,ice[1]);
       return
     }
     const heavy=index===5,length=heavy?12:8;
     stroke(outline,-length,0,2,0,5);stroke(heavy?wine:'#284c37',-length,0,1,0,3);
-    for(let l=3;l<length;l+=3)stroke(heavy?gold:'#9ad064',-l-1,-1,-l,1);
-    jewel(z,...pt(-length,0),2,gold,heavy?'#ff7946':moss[1]);
+    for(let l=3;l<length;l+=3)stroke(heavy?'#d78c60':'#9ad064',-l-1,-1,-l,1);
+    stroke(brass,-length,-2,-length,2,2);stroke(gold,-length,-2,-length,1);
     if(heavy){
-      // Solstice has twin white-hot edges around a dark channel.
+      // A brass orrery holds a white-hot sun between two molten edges.
       if(extension>.035){
-        facet(outline,0,-3,7,-7,28,-4,34,-6,45,0,34,6,28,4,7,7,0,3);
         for(const d of [1,-1]){
-          facet(d>0?'#9d2839':'#ed5033',0,0,7,-6*d,29,-3*d,33,-5*d,43,0);
-          facet('#59254b',2,0,8,-3*d,34,0);
-          stroke(gold,7,-5*d,28,-3*d);stroke(sun,33,-4*d,43,0);
-          stroke(edge,8,-6*d,26,-4*d)
+          facet(outline,0,0,6,d*7,24,d*11,34,d*7,45,d*2,36,d*1,21,d*5);
+          facet('#a92c38',1,0,7,d*6,24,d*10,34,d*6,44,d*2,36,d*2,21,d*6);
+          stroke(solar[1],7,d*5,24,d*9,2);stroke(gold,24,d*9,37,d*4,2);
+          stroke(sun,8,d*6,24,d*10);stroke(edge,24,d*10,43,d*2);
+          stroke(wine,4,d,18,d*2,3);stroke(solar[0],4,d,18,d*2);
+          stroke(gold,19,d*3,24,d*10)
         }
-        for(let i=0;i<3;i++)jewel(z,...pt(8+i*9,0),i?1:2,solar[1],solar[2]);
+        const p=pt(24,0);
+        oval(z,wine,...p,7);oval(z,solar[0],...p,6);oval(z,solar[1],...p,5);oval(z,sun,...p,4);
+        oval(z,edge,p[0]-1,p[1]-1,2);
+        for(const d of [-1,1])stroke(sun,24,d*8,24,d*13)
       }
       for(const s of [-1,1]){
         const d=s*lerp(5,9,extension);
         stroke(outline,0,0,0,d,4);stroke(gold,0,0,0,d,2);
         stroke(sun,1,0,1,d);stroke(solar[1],0,d,6,d*1.2,2)
       }
-      jewel(z,x,y,3,solar[1],solar[0])
+      jewel(z,x,y,3,gold,solar[0])
     }else{
-      // The green hooked edge and leaf guard are visible even at HUD scale.
-      facet(outline,0,3,8,-3,19,-4,31,-10,24,0,17,4,17,1,11,6,11,3);
-      facet(moss[0],1,2,8,-2,19,-3,29,-8,22,0,16,2,16,0,10,4,11,2);
-      facet(moss[1],2,1,8,-2,19,-3,29,-8,20,-1);
-      stroke(moss[2],8,-2,19,-3);stroke(edge,19,-3,28,-8);
+      // Long outer spine, scalloped inside edge with two backward thorns.
+      facet(outline,0,3,9,-6,19,-5,31,-12,25,0,19,6,19,2,11,9,12,4);
+      facet('#1d5145',1,2,9,-5,19,-4,30,-10,24,0,20,4,20,0,12,7,13,3);
+      facet(moss[0],1,2,9,-5,19,-4,30,-10,22,0,14,1);
+      facet(moss[1],2,1,9,-5,19,-4,30,-10,20,-1);
+      stroke(moss[2],9,-5,19,-4);stroke(edge,19,-4,30,-10);
+      stroke(moss[1],12,7,16,1);stroke(moss[1],20,4,23,0);
       for(const d of [1,-1]){
         facet(outline,-4,0,-4,d*5,4,d*8,1,d*3,4,0);
-        facet('#6baa44',-3,0,-3,d*4,3,d*7,0,d*3,3,0);
-        stroke(moss[1],-2,2*d,2,6*d)
+        facet('#38735a',-3,0,-3,d*4,3,d*7,0,d*3,3,0);
+        stroke('#a5d262',-2,2*d,2,6*d)
       }
       jewel(z,x,y,2,gold,'#41be80')
     }
   }
   const display=[sword,spear,greatsword];
   for(let i=3;i<gear.length;i++)display.push((z,x,y)=>{
-    glow(z,x,y,36,gear[i].tint,.39);
-    relic(z,i,x,y+[10,0,15][gear[i].family],-PI/2,30)
+    glow(z,x,y-5,22,gear[i].tint,.18,29);
+    relic(z,i,x,y+[14,0,15][gear[i].family],-PI/2,30,1,Infinity,true)
   });
-  function miniature(z,i){
-    const [d,m,l]=gear[i].inks;
-    const ray=(color,x,y,u,v,w=1)=>line(z,color,x,y,u,v,w);
-    const pole=i%3===1;
-    ray(outline,-7,5,3,-5,3);ray(d,-7,6,4,-5,2);ray(m,-7,6,3,-4);
-    if(!pole){
-      ray(brass,-6,0,0,6,2);ray(l,-6,0,0,6);
-      rect(z,m,-7,5,2,2)
+  // Engraved bag tokens. A 16 px diagonal needs its own drawing. Each
+  // dot is air, with room for one keyline against either metal or cloth.
+  // k/a/b/g = aged brass, t/s/f/w = steel, r/e = split claret streamers,
+  // p/l = verdigris. 1/2/3 borrow each relic's own spell light.
+  const metal={k:'#61343a',a:'#ac613b',b:'#e0a650',g:'#ffe1a0',
+    t:'#374258',s:'#7592a1',f:'#bbd3d1',w:'#fffde9',r:'#92273e',e:'#ec5740',
+    p:'#23514c',l:'#6eb78e',x:'#101423'};
+  const tokens={
+    sword:[
+      '..............w',
+      '............wwf',
+      '...........wfst',
+      '..........wfst',
+      '.........wfst',
+      '........wfst',
+      '..g....wfst',
+      '..bg..wfst',
+      '...bgwfst',
+      '....bgba',
+      '...rgweb',
+      '..brkbgba',
+      '.grk...abgg',
+      'gb......ka',
+      '.a'
+    ],
+    spear:[
+      '..............w',
+      '............wwf',
+      '..........wwf2p',
+      '.........wf22p',
+      '.........w2pp',
+      '.........bgk',
+      '........gaerrre',
+      '.......bak.ee',
+      '......bakk..rer',
+      '.....ga...rr..r',
+      '....ak',
+      '...ba',
+      '..ga',
+      '.ba',
+      'ga'
+    ],
+    greatsword:[
+      '..........wwww',
+      '.........wf233s',
+      '........wf21t2s',
+      '.......wf21t12s',
+      '......wf21tb2s',
+      '.....wf21tt2s',
+      '.g..wf21tt2s',
+      '.gba321tb2s',
+      '..gbg1tt2s',
+      '...agbat2',
+      '...rg32b..g',
+      '..brkgbgbga',
+      '.grk..kaaa',
+      'gb',
+      '.a'
+    ],
+    briarclaw:[
+      '..............3',
+      '.............32',
+      '............32p',
+      '.........3332p',
+      '......3332221p',
+      '.....32221ppp',
+      '....3221pp.1',
+      '...3221p.11',
+      '..p321pp.p',
+      '..p21p.lp',
+      '..bgppp',
+      '.bgba.22',
+      '..akp2p',
+      '.ba.p',
+      'ga'
+    ],
+    wintertide:[
+      '...........3..3',
+      '.........33..32',
+      '........32..32',
+      '.......321.321.',
+      '.......21.321.3',
+      '.......21321.32',
+      '.......131..321',
+      '......bg123321',
+      '.....32bg.11',
+      '....213.b',
+      '...321',
+      '..b21',
+      '.ga1',
+      '32',
+      '1'
+    ],
+    solstice:[
+      '.........g..3',
+      '......g.33..33',
+      '.......3b...33',
+      '.....g3b.rrr.3',
+      '.....3b.eggb.3',
+      '....3b.egwwb.3',
+      '....2.rbgwg.3b',
+      '.g.3b.rbbb.3b.g',
+      '.ba2r....3b.g',
+      '..ggbeee3b',
+      '...bgwgba',
+      '..eragga.bg',
+      '.bak.agggb',
+      'gb....ak',
+      '.a'
+    ],
+    quickstep:[
+      '..............w',
+      '.............w',
+      '............w2',
+      '...........w2',
+      '..........w2',
+      '.........w2',
+      '........w2',
+      '..gb...w2',
+      '.ba.bg3b',
+      '.b..bg2',
+      '.a.bkgb',
+      '.bbk..ag',
+      '.gk...ba',
+      'gbabgba',
+      '.a'
+    ],
+    hookthorn:[
+      '.........333333',
+      '.....333322222p',
+      '....32ppppp.2p',
+      '...32p.....32p',
+      '...2p.....321p',
+      '...p.....321p',
+      '........322p',
+      '.......322ppp',
+      '....g.bg2p..p1',
+      '....bbgab.111',
+      '....ab...p',
+      '...ak',
+      '..ga',
+      '.ba',
+      'ga'
+    ],
+    bastion:[
+      '........3.3.3',
+      '.......32g2gf3',
+      '......32gb11123',
+      '.....32bt111b1',
+      '....32bt2f1b1',
+      '...32bt2t1b1',
+      '..32bt2t1b1',
+      '.32gbtt1b1',
+      '.3gb2b1b1',
+      '..abg2b1',
+      '...bbbg...g',
+      '..21abgbgg',
+      '.bgk.abga',
+      'ba.',
+      '.k'
+    ],
+    foxglove:[
+      '............3',
+      '............32',
+      '...........322',
+      '...........321',
+      '..........3221',
+      '........33221',
+      '......332221',
+      '....3322211..3',
+      '...322211...33',
+      '..2g211..3...2',
+      '.2bg2...3',
+      '...1gb.2',
+      '..2p.22',
+      '.bp',
+      'ga'
+    ],
+    prismwake:[
+      '.............32',
+      '.......33..3322',
+      '......32..32f21',
+      '.....32..32f21',
+      '.....2..32f21',
+      '.......32f21..3',
+      '.......2f21..32',
+      '......bg21..32',
+      '.....21gb..22',
+      '....32..a',
+      '...21',
+      '..32',
+      '.ga',
+      'ba',
+      'a'
+    ],
+    millstone:[
+      '.........gb',
+      '......b..ba.g',
+      '......bgggggba',
+      '....agg1atk1bg',
+      '.....gbkgbbka2g',
+      '...agaabwxbaag',
+      '....agaabgaag',
+      '...fwsgkkatgga',
+      '..wftsgbagb',
+      '.wftgbg.ba',
+      '.aba2taa',
+      '..bbga',
+      '..rkag',
+      '.ba',
+      'ga'
+    ],
+    gloaming:[
+      '..........2...3',
+      '.........2...32',
+      '........2...321',
+      '.......1...321',
+      '..........321',
+      '.....2...32t1',
+      '....2...32t1',
+      '......332t11',
+      '.....32tt11',
+      '.32.32t11',
+      '..22111..2',
+      '...bg22.2',
+      '..21..21',
+      '.21',
+      'ga'
+    ],
+    stormcall:[
+      '...........23',
+      '.........322',
+      '.......3221...',
+      '......32....3',
+      '......21...3..3',
+      '......21..33.32',
+      '......21.33.321',
+      '.....bg2333.32',
+      '....21bg3..32',
+      '...32..b3321',
+      '..21...a11',
+      '.32',
+      'gg',
+      'a',
+      ''
+    ],
+    bloodoak:[
+      '............33',
+      '...........32e',
+      '........3..2er',
+      '.......32.32rr',
+      '.......2rr2rr',
+      '....3..er2er',
+      '....2rr2erre22',
+      '....rr2erreer',
+      '..3rr2er..r',
+      '..re2rr..3..2',
+      '.gbggere2',
+      '..bragrr',
+      '..rk..a',
+      '.ba',
+      'ga'
+    ],
+    starfall:[
+      '..............3',
+      '.........2...32',
+      '.........2..32',
+      '....3....3.32',
+      '........3332',
+      '.......33g32',
+      '....2233grg3322',
+      '......23gb32',
+      '.....3b1333..3',
+      '.g..3b1..2',
+      '..bg21...2',
+      '...gbg',
+      '..1kab',
+      '.ba..g',
+      'ga'
+    ],
+    heartstring:[
+      '.........3..33',
+      '.......33233223',
+      '......322122122',
+      '......321332122',
+      '.......2111211',
+      '...ll..222211',
+      '....lp.1111..l',
+      '....lplplp.llp',
+      '.....lpgbllpp',
+      '....ba..plp',
+      '...ak...lp',
+      '..lpp...p',
+      '.bp',
+      'ba',
+      'a'
+    ],
+    eclipse:[
+      '.........3332',
+      '.......332xx22',
+      '......32xxxxx22',
+      '.....32xxxxxxx2',
+      '.....2xxxxxxx32',
+      '....22xxxxxx321',
+      '...3222xxxx321',
+      '..321.2222321',
+      '.321...11221',
+      '.21...1121',
+      '.32.11221',
+      '..23g21',
+      '..1k22',
+      '.ba..3',
+      'ga'
+    ]
+  };
+  function stamp(item,index){
+    const inks=index<6?[[steel,frost,edge],['#237b78','#5ad9c1','#caffeb'],
+      ['#413956','#9987c1','#e6def7'],moss,ice,solar][index]:item.inks;
+    const palette={...metal,1:inks[0],2:inks[1],3:inks[2]},rows=tokens[item.id];
+    const inked=(x,y)=>palette[rows[y]?.[x]];
+    const spans=[];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      const color=inked(x,y)||((inked(x,y-1)||inked(x-1,y)||inked(x+1,y)||inked(x,y+1))&&metal.x);
+      if(!color)continue;
+      const last=spans.at(-1);
+      if(last&&last[0]===color&&last[2]===y&&last[1]+last[3]===x)last[3]++;
+      else spans.push([color,x,y,1])
     }
-    switch(i){
-      case 6:
-        ray(m,-3,3,6,-6,2);ray(l,-3,2,7,-8);
-        poly(z,d,[-7,0,-1,0,-1,6,-6,4]);
-        ray(m,-7,1,-3,5,2);ray(l,-6,0,-2,4);rect(z,edge,-5,3);break;
-      case 7:
-        poly(z,d,[-4,-4,-1,-6,7,-7,6,0,0,4,3,-3,0,-2]);
-        ray(m,-4,-4,5,-7,2);ray(m,5,-6,3,1,2);ray(l,-3,-5,6,-7);ray(l,6,-7,5,-1);
-        ray(l,5,-1,1,3);ray(gold,-4,0,0,4);break;
-      case 8:
-        poly(z,d,[-5,1,2,-7,7,-7,7,-1,-1,5]);poly(z,m,[-5,1,1,-6,6,-6,-1,2]);
-        ray(l,-5,1,2,-7);ray(l,2,-7,7,-7);ray(frost,7,-6,7,-2);
-        ray(outline,-1,2,4,-4,2);ray(gold,1,-4,4,-4);ray(gold,4,-4,4,-1);break;
-      case 9:
-        poly(z,d,[-5,1,1,-1,5,-7,6,-3,3,2,-1,4]);poly(z,m,[-4,1,1,-1,5,-7,4,-2,1,2,-1,4]);
-        ray(l,-1,4,4,0);ray(l,4,0,5,-6);
-        rect(z,'#bdff79',-1,0,2,2);rect(z,'#bdff79',2,4,1,2);break;
-      case 10:
-        poly(z,l,[-6,-3,-1,-7,-2,-3,-4,0]);poly(z,m,[1,4,3,1,7,0,4,4]);
-        poly(z,d,[-2,1,1,-5,7,-7,5,-1,1,1]);ray(m,0,0,5,-5,2);ray(l,0,-1,6,-7);break;
-      case 11:
-        poly(z,d,[-5,1,1,-6,5,-7,7,-5,7,-1,0,5]);
-        for(let j=0;j<4;j++){const a=j*2;ray(m,a-5,1-a,a-5,-2-a,2);rect(z,l,a-5,-2-a,2)}
-        ray(m,0,4,6,-2,2);ray(l,0,5,6,-1);jewel(z,3,-3,3,m,d);break;
-      case 12:
-        poly(z,'#28234d',[-5,1,1,-3,3,-7,4,-1,-2,4]);
-        ray(l,-4,1,0,-3);ray(m,0,-3,3,-7);ray(m,-2,4,4,-2);
-        ray(d,-5,-1,1,5,2);rect(z,l,1,3,2,1);rect(z,m,5,-6,1,2);break;
-      case 13:
-        ray(m,-2,1,-1,-5,2);ray(l,-1,-5,4,-7);ray(d,-1,1,4,0,2);
-        ray(m,4,0,6,-4,2);ray(l,5,0,7,-4);ray(l,0,0,3,-4);ray(l,3,-4,2,-2);ray(l,2,-2,6,-6);break;
-      case 14:
-        poly(z,d,[-5,1,-4,-3,0,-3,2,-7,7,-7,5,-2,0,5]);
-        ray(m,-4,1,6,-6,2);ray(l,-2,0,5,-5);ray(m,-1,1,-1,-4);ray(l,-1,1,3,1);
-        ray(m,2,4,5,1);rect(z,m,4,4,1,2);break;
-      case 15:
-        ray(m,-3,2,6,-7,2);ray(l,-3,1,7,-8);
-        poly(z,m,[1,-7,2,-3,7,-2,2,-1,1,4,0,-1,-5,-2,0,-3]);
-        speck(z,1,-2,3,l);rect(z,d,1,-2);rect(z,l,4,2);break;
-      case 16:
-        poly(z,'#51b382',[-5,-4,-1,-3,0,1,4,2,1,5,-3,1]);
-        for(const [x,y] of [[0,-5],[4,-4],[2,-2]]){oval(z,d,x,y,3);oval(z,m,x,y-1,2)}
-        ray(l,0,-4,2,-2);ray(l,2,-2,5,-5);rect(z,l,-1,-7,2);break;
-      case 17:
-        poly(z,d,[-5,1,1,-7,6,-7,0,-1,7,-5,7,-1,1,5]);
-        ray(m,-5,1,1,-6,2);ray(m,0,4,6,-2,2);ray(l,-4,0,1,-6);ray(l,1,4,6,-1);
-        oval(z,l,3,-3,4);oval(z,outline,3,-3,3);rect(z,m,4,-6,2);break
-    }
-    if(!pole)jewel(z,-3,2,1,m,l)
+    return spans
   }
+  const badges=gear.map(stamp);
   function mini(z,i){
-    z.save();z.translate(8,8);
-    if(i>=6)miniature(z,i);
-    else if(i===3){
-      line(z,brass,-6,6,-1,1,2);
-      poly(z,outline,[-5,3,-2,-4,3,-5,7,-8,5,-2,1,2,0,0,-2,4]);
-      poly(z,moss[0],[-4,3,-1,-3,3,-4,6,-7,4,-2,0,1,-1,0,-3,4]);
-      line(z,moss[1],-3,1,-1,-3);line(z,moss[2],-1,-3,5,-6);
-      line(z,'#80da47',-6,-1,-2,4,2);rect(z,gold,-4,1,2,2)
-    }else if(i===4){
-      line(z,ice[0],-7,5,5,-6,3);line(z,ice[2],-6,6,6,-6);
-      for(const d of [-1,1]){
-        line(z,ice[1],0,0,1+d*3,-1+d*3,2);
-        line(z,ice[2],1+d*3,-1+d*3,4+d*3,-4+d*3)
-      }
-      jewel(z,1,-1,2,ice[0],ice[1])
-    }else if(i===5){
-      line(z,brass,-6,5,-1,0,2);
-      poly(z,solar[0],[-5,0,0,-6,7,-7,6,0,0,5]);
-      line(z,solar[2],-5,0,0,-5);line(z,gold,0,-5,6,-7);line(z,solar[1],0,5,6,-1);
-      line(z,outline,-2,1,5,-6,2);rect(z,solar[2],1,-2,2,2);
-      line(z,gold,-7,-1,0,6,2);rect(z,edge,-4,2,2,2)
-    }else if(i===0){
-      line(z,outline,-4,2,4,-6,4);line(z,steel,-3,3,5,-5,2);
-      line(z,edge,-3,2,5,-6);line(z,gold,-6,5,-2,1,2);line(z,gold,-5,0,0,5,2);rect(z,'#d6432c',-3,2,2,2);
-    }else if(i===1){
-      line(z,wine,-7,6,5,-6,2);line(z,gold,-7,6,4,-5);
-      poly(z,'#52bfb7',[1,-4,7,-7,4,-1,1,-1]);line(z,edge,1,-2,6,-7);rect(z,'#ef533d',1,0,5,2);
-    }else{
-      poly(z,outline,[-6,0,1,-7,7,-7,7,-1,0,6]);
-      poly(z,'#bb8edb',[-5,0,1,-6,6,-6,6,-1,0,5]);
-      line(z,'#fff5ff',-5,0,1,-6);line(z,'#fff5ff',1,-6,6,-6);
-      line(z,'#653c84',-2,1,3,-4,2);rect(z,'#ffdefe',2,-3,2,2);
-      line(z,brass,-7,6,-3,2,2);line(z,gold,-6,-1,0,5,2);
-      rect(z,'#ffc1ff',-4,2,2,2);rect(z,sun,-7,6,2,2)
-    }
-    z.restore()
+    for(const [color,x,y,w] of badges[i])rect(z,color,x,y,w)
   }
   // All slash geometry is sampled in the same pixel grid as the keeper.
   // The leading edge follows the contact frame, then lingers after the blade.
@@ -534,7 +878,7 @@ const arms=(()=>{
     speck(z,x,y,2+4*force,inks[2]);
     z.globalAlpha=alpha
   }
-  function blade(z,x,y,angle,heavy,shine,floorY,extension=1){
+  function blade(z,x,y,angle,heavy,shine,floorY,extension=1,inlay=0,flutter=0){
     // Foreshorten the low recovery pass as the keeper brings it across the body.
     const len=heavy?44:26;
     // Only the exposed edge is limited by the floor. The hilt must still
@@ -547,56 +891,84 @@ const arms=(()=>{
       if(w>1)w*=extension;
       line(z,color,x+u*ca-v*sa-d,y+u*sa+v*ca-d,x+w*ca-b*sa-d,y+w*sa+b*ca-d,size)
     };
+    // Two tails clear the keeper's hand as the edge swings through.
+    if(extension>.35){
+      const tail=Math.min(floorY-3,y+4+flutter),bend=lerp(y,tail,.57);
+      poly(z,wine,[x,y,x-2,y+4,x-9,tail+3,x-6,bend+2,x-10,tail,x-3,y+1]);
+      line(z,'#e54e38',x-1,y+1,x-9,tail);line(z,'#be4038',x-1,y+2,x-7,tail+2)
+    }
     stroke(outline,-8,0,3,0,5);stroke(wine,-8,0,2,0,3);stroke(gold,-8,0,-7,0,3);
     if(heavy){
       stroke(outline,-12,0,-7,0,4);stroke(wine,-11,0,-5,0,3);
-      jewel(z,x-12*ca,y-12*sa,2,gold,'#d784ff');
-      poly(z,outline,[...point(0,-4),...point(32,-3),...point(45,0),...point(32,3),...point(0,4)]);
-      poly(z,'#9465bd',[...point(2,-3),...point(32,-2),...point(43,0),...point(32,2),...point(2,3)]);
-      stroke('#d6b5f6',2,-2,32,-1,2);stroke('#fff4ff',2,-3,32,-2);stroke('#fff4ff',32,-2,43,0);
-      stroke('#503269',3,0,37,0,2);stroke('#d094ed',3,2,32,2);stroke('#ad87cb',32,2,43,0);
-      for(let j=0;j<3;j++)stroke(shine>.5?edge:'#dc98ff',8+j*9,0,10+j*9,0)
+      stroke(gold,-12,-1,-12,2,2);stroke(sun,-12,-1,-12,0);
+      poly(z,outline,[...point(0,-5),...point(34,-5),...point(44,-2),...point(44,2),...point(34,5),...point(0,5)]);
+      poly(z,'#8779ab',[...point(2,-4),...point(34,-4),...point(43,-1),...point(43,1),...point(34,4),...point(2,4)]);
+      stroke('#c8b9df',2,-3,34,-3,2);stroke('#fff4ff',2,-4,34,-4);stroke('#fff4ff',34,-4,43,-1);
+      stroke('#39304c',3,0,36,0,3);stroke('#aca5cf',3,3,34,3);stroke('#baafcb',34,3,43,1);
+      // Light collects in the fuller and catches the brass pins on its way
+      // to the point. The fill follows the held charge even as time pauses.
+      const filled=3+inlay*33;
+      if(inlay>0){
+        stroke(violet[0],3,0,filled,0,2);
+        stroke(violet[1],3,0,filled,0);
+        if(inlay>.97)stroke(violet[2],3,0,filled,0)
+      }
+      for(const j of [14,26]){
+        stroke(brass,j,0,j+1,0,2);stroke(shine>.5?edge:sun,j,-1,j+1,-1);
+        if(filled>=j)speck(z,...point(j,0),2,violet[2])
+      }
     }else{
-      stroke(outline,1,0,23,0,5);stroke(steel,1,0,24,0,3);
-      stroke(frost,1,0,25,0);stroke(edge,2,-1,26,-1);
-      stroke(steel,4,2,21,2)
+      stroke(outline,1,0,22,0,6);stroke(steel,1,0,24,0,4);
+      stroke(frost,1,-1,24,-1);stroke(edge,2,-2,22,-2);stroke(edge,22,-2,26,0);
+      stroke('#34445f',4,0,20,0);
+      stroke(gold,5,0,5,0);stroke(gold,8,0,8,0)
     }
     const w=heavy?lerp(5,8,smooth(0,.33,extension)):5;
     stroke(outline,0,-w,0,w,4);stroke(brass,0,-w,0,w,3);stroke(gold,1,-w,1,w);
-    jewel(z,x,y,heavy?3:2,gold,heavy?'#dc71ff':'#d94522');
+    for(const d of [-1,1]){
+      stroke(gold,0,w*d,3,(w+1)*d,2);stroke(sun,2,w*d,3,(w+1)*d)
+    }
+    jewel(z,x,y,heavy?3:2,gold,heavy?'#aa7fda':'#d94522');
     if(shine>.03){
       let [u,v]=point(len,0);
       glow(z,u,v,heavy?33:21,heavy?'#b567ff':'#ff9b28',shine*.87);
       if(shine>.5)speck(z,u,v,shine*3,edge)
     }
   }
-  function spin(z,k,theta,reach,aerial){
+  function spin(z,k,theta,reach,aerial,floorY){
     if(k<.015)return;
-    const tilt=.041+.12*aerial;
+    const tilt=.041+.12*aerial,mid=Math.min(-28,floorY-16);
     for(let j=0;j<2;j++){
       let end=theta+j*PI;
-      const u=reach*cos(end),v=-28+10*sin(end)+tilt*u;
+      const u=reach*cos(end),v=mid+10*sin(end)+tilt*u;
       // Dim the far half of the orbit as it passes behind the shoulder.
       const lit=k*(.61+.39*smooth(-.51,.45,sin(end)));
-      crescent(z,0,-28,reach,10,end-2.97,end,tilt,22,amber,lit);
+      crescent(z,0,mid,reach,10,end-2.97,end,tilt,22,amber,lit);
       glow(z,u,v,29,'#ff7b1b',lit,14);speck(z,u,v,lit*4,sun)
     }
-    crescent(z,0,-28,reach*.85,9,theta-2.9,theta,tilt-.111,9,amber,k*.59)
+    crescent(z,0,mid,reach*.85,9,theta-2.9,theta,tilt-.111,9,amber,k*.59)
   }
-  function quake(z,age,reach,floorY){
+  function quake(z,age,reach,floorY,floorAt=null){
     if(age<0||age>.36)return;
     let k=1-smooth(.15,.355,age),front=lerp(48,reach,smooth(0,.15,age));
-    glow(z,46,floorY-3,46,'#d55dff',1-smooth(.01,.18,age),34);
-    glow(z,front,floorY-4,50,'#af57ff',k,18);
+    glow(z,46,(floorAt?floorAt(46):floorY)-3,46,'#d55dff',1-smooth(.01,.18,age),34);
+    glow(z,front,(floorAt?floorAt(front):floorY)-4,50,'#af57ff',k,18);
     const opacity=z.globalAlpha;
     z.globalAlpha*=k;
-    line(z,'#923aec',46,floorY-2,front,floorY-2,3);
-    line(z,'#ffdaff',46,floorY-2,front,floorY-2);
+    if(floorAt){
+      for(let x=46;x<=front;x++){
+        const y=floorAt(x);rect(z,'#923aec',x,y-3,1,3);rect(z,'#ffdaff',x,y-2)
+      }
+    }else{
+      line(z,'#923aec',46,floorY-2,front,floorY-2,3);
+      line(z,'#ffdaff',46,floorY-2,front,floorY-2)
+    }
     for(let j=0;j<7;j++){
       let x=lerp(47,reach-5,smooth(0,6,j)),p=(age-j*.024)/.204;
       if(p<0||p>=1)continue;
       let h=(j?19+sin(j*4)*8:41)*smooth(0,.19,p)*(1-smooth(.24,1,p));
       let u=x+7*h/24;
+      if(floorAt)floorY=floorAt(x)
       poly(z,'#7639c1',[x-8,floorY,x-4,floorY-h*.4,u,floorY-h,x+5,floorY]);
       poly(z,'#e6a3ff',[x-5,floorY,u,floorY-h,x+2,floorY]);
       line(z,edge,x-5,floorY,u,floorY-h);
@@ -674,25 +1046,50 @@ const arms=(()=>{
     line(z,gold,x-dx,y+dy,x+dx,y-dy);
     jewel(z,x,y,2,brass,tint?tint[1]:briar?moss[1]:'#f45034');
     if(tint){
-      band(tint[0],-7,-3,3);
-      for(let j=0;j<floor(type/3)-1;j++)band(tint[2],9+j*3,9+j*3,2);
-      band(tint[1],-8,-7,2)
+      band(tint[0],-7,-3,3);band(tint[1],-8,-7,2)
+    }
+    // A little of the blade's silhouette remains in the scabbard. The
+    // basket, quills and compass are readable behind a long cloak.
+    const pip=(s,d,color,n=1)=>band(color,s,s,n,d);
+    if(type===3){
+      for(const s of [8,13,18]){
+        band('#2f784f',s,s+3,2,-1);pip(s+2,-2,moss[1]);pip(s+3,-3,moss[2])
+      }
+    }else if(type===6){
+      band(gold,-6,0,2,5);band(sun,-6,0,1,5);
+      for(let j=0;j<6;j++)pip(-7,j,brass,2);
+      band(tint[2],10,18,1,0)
+    }else if(type===9){
+      for(const s of [12,18]){
+        pip(s,-1,tint[0],3);pip(s,-1,tint[2]);pip(s+2,-2,tint[1],2);pip(s+2,-3,tint[2])
+      }
+    }else if(type===12){
+      band(tint[1],10,18,1,-2);band(tint[2],14,18,1,-3)
+    }else if(type===15){
+      const star=rear?11:14;
+      band(gold,star-3,star+3);for(let q=-3;q<=3;q++)pip(star,q,tint[1]);
+      pip(star,0,wine,3);pip(star,0,edge)
+    }else{
+      for(const s of [10,14])pip(s,0,gold);
+      band(wine,3,13,2,-2);band('#ec573d',6,13,1,-3);band('#b43735',6,11,1,-4)
     }
   }
-  function shaft(z,x,y,angle,front,back,t){
+  function shaft(z,x,y,angle,front,back,t,floorY=Infinity,flutter=0){
     const ca=cos(angle),sa=sin(angle),u=x+front*ca,v=y+front*sa;
     const b=u-10*ca,d=v-10*sa;
-    line(z,outline,x-ca*back-1,y-sa*back-1,u-1,v-1,3);
-    line(z,'#be6234',x-ca*back,y-sa*back,u,v,2);line(z,gold,x-ca*back,y-sa*back,u,v);
-    for(const n of [back-1,back-5]){
+    line(z,outline,x-ca*back-1,y-sa*back-1,u-1,v-1,4);
+    line(z,'#71323a',x-ca*back-1,y-sa*back-1,u-1,v-1,2);
+    line(z,'#ce9051',x-ca*back,y-sa*back,u,v);
+    for(const n of [back-1,back-5,back-11]){
       rect(z,brass,x-n*ca-1,y-n*sa-1,3,3);rect(z,sun,x-n*ca,y-n*sa-1)
     }
-    poly(z,outline,[u+ca,v+sa,b-sa*4,d+ca*4,b-3*ca,d-3*sa,b+sa*4,d-ca*4]);
-    poly(z,'#31959c',[u,v,b-sa*3,d+ca*3,b-2*ca,d-2*sa,b+sa*3,d-ca*3]);
-    line(z,edge,b,d,u,v);line(z,'#abfff4',b+sa*2,d-ca*2,u,v);
-    const tail=d+4+round(1.5*sin(t*4));
-    poly(z,'#9c243c',[b,d-1,b-6,d+2,b-12,tail-2,b-8,tail,b-8,tail+2,b-3,d+4,b,d+3]);
-    line(z,'#ff5939',b-1,d,b-7,d+3);line(z,'#ff5939',b-7,d+3,b-11,tail-1);
+    poly(z,outline,[u+ca,v+sa,b-sa*5,d+ca*5,b-4*ca,d-4*sa,b+sa*5,d-ca*5]);
+    poly(z,'#206266',[u,v,b-sa*4,d+ca*4,b-3*ca,d-3*sa,b+sa*4,d-ca*4]);
+    line(z,edge,b,d,u,v);line(z,'#8cd3bb',b+sa*3,d-ca*3,u,v);
+    const tail=Math.min(d+5+round(1.5*sin(t*4)+flutter),floorY-4);
+    poly(z,wine,[b,d-1,b-6,d+2,b-14,tail-2,b-9,tail+1,b-12,tail+4,b-4,d+5,b,d+3]);
+    line(z,'#e55035',b-1,d,b-7,d+3,2);line(z,'#ed593a',b-7,d+3,b-13,tail-2);
+    line(z,'#bd3640',b-5,d+4,b-11,tail+3);
     rect(z,brass,b-2,d-1,4,3);rect(z,sun,b-1,d-1,2)
   }
   function gripHand(z,x,y,bracers){
@@ -756,12 +1153,29 @@ const arms=(()=>{
       stroke(brass,-2,0,-2,tip,2);stroke(gold,-3,0,-3,tip);
       stroke(sun,-3,tip-s,-4,tip+s)
     }
-    jewel(z,...at(-2,0),2,gold,tint?tint[0]:celestial?solar[0]:'#dd8bff');
-    jewel(z,...at(-15,0),2,gold,tint?tint[1]:celestial?solar[1]:'#e295ff');
-    if(tint){
-      stroke(tint[0],-12,0,-4,0,2);
-      for(let j=0;j<3;j++)stroke(tint[2],-12+j*3,-1,-11+j*3,0);
-      stroke(tint[1],-2,-4,-2,4)
+    // Put the same mark on the pommel as on the blade. It is visible
+    // above the shoulder when the rest of the case is behind the coat.
+    const pommel=at(-15,0);
+    jewel(z,...at(-2,0),2,gold,tint?tint[0]:celestial?solar[0]:'#c3aad9');
+    if(type===17){
+      oval(z,tint[2],...pommel,3);oval(z,outline,...pommel,2);
+      stroke(tint[1],-12,0,-4,0)
+    }else if(type===14){
+      stroke('#bc3040',-15,0,-4,0,3);
+      for(const side of [-1,1]){
+        stroke(tint[1],-12,0,-15,side*2,2);stroke(tint[2],-15,side*2,-16,side*2)
+      }
+    }else if(type===11||celestial){
+      oval(z,outline,...pommel,3);oval(z,celestial?solar[1]:gold,...pommel,2);
+      oval(z,celestial?edge:brass,...pommel,1);
+      if(type===11)stroke(brass,-12,0,-5,0,2)
+    }else if(type===8){
+      stroke(tint[0],-12,0,-4,0,3);stroke(tint[1],-14,-2,-14,2,2);
+      for(const t of [-2,0,2])stroke(sun,-14,t,-16,t)
+    }else{
+      stroke(brass,-15,-2,-15,2,2);stroke(sun,-15,-2,-15,1);
+      stroke(wine,-3,-5,5,-5,3);stroke('#e5533a',-3,-6,4,-6);
+      stroke('#c14035',-3,-4,6,-4)
     }
   }
   function carry(z,type,lean,bob,t,phase,speed,rear=false,bracers=null){
@@ -783,77 +1197,117 @@ const arms=(()=>{
       gripHand(z,g.x,g.y,bracers)
     }else if(index===2)backSheath(z,lean,bob,rear,true,type===5,type)
   }
-  function sweep(z,heavy,a,mounted,lean,bob,aerial,bracers){
+  // Wrist keys are relative to the shoulder seam. For each stroke, key the
+  // gather, first damaging frame and spent pose independently. The exit from
+  // the spent pose is shared by recovery and the next buffered input.
+  const cuts=[
+    [[6,-39,-1.98],[17,-34,.045],[13,-29,.69]],   // forehand
+    [[3,-30,.60],[16,-31,-.09],[9,-41,-2.03]],    // return
+    [[-3,-30,-2.96],[17,-30,-.04],[11,-28,.65]],  // backhand
+    [[-5,-34,-2.75],[17,-32,0],[11,-33,tau-.42]]  // turn
+  ];
+  const cleaves=[
+    [[-4,-39,-2.67],[17,-33,.046],[13,-29,.34]],
+    [[1,-43,-2.19],[5,-34,.34],[6,-33,.31]]
+  ];
+  function sweep(z,heavy,a,mounted,lean,bob,aerial,bracers,lift){
     const {stage,age,move:{windup,active,cycle,reach,behind,backhand}}=a;
     const type=heavy?2:0,grip=startGrip(a,type,mounted,lean);
-    const to=handoff(type,stage,mounted,age,a.move),floorY=mounted?-1:-13+bob+8*aerial;
+    const to=handoff(type,stage,mounted,age,a.move);
     const pose=a.move.pose??stage;
     const rising=pose===1,last=pose===2,slam=heavy&&last,orbit=!heavy&&last;
-    const dt=age-windup,prep=Math.min(heavy?.104:.062,windup*.62);
-    const load=smooth(0,windup-prep,age),release=smooth(-prep,.002,dt);
-    const follow=smooth(0,active*(orbit?.93:.74),dt);
-    const back=smooth(windup+active*.86,a.move.link??cycle,age);
-    const energy=smooth(-prep,.002,dt)*(1-smooth(active*.49,active*1.42,dt));
-    const pull=load*(1-release),push=release*(1-.14*follow);
-    const lift=(1-(grip.extension??1))*sin(PI*load);
-    const baseX=lerp(grip.x,8,load)-4*pull+8*push-6*lift+lean*load*.56;
-    // Draw higher, then drive down through the contact pose. The return
-    // cut starts low and lifts, so a midair link retains its direction.
-    const arc=aerial*((rising?3:-4)*pull+(rising?-2:2)*push);
-    const baseY=lerp(grip.y-12,-32,load)+(rising?5:slam?-11:backhand?2:-6)*pull+(rising?-6:slam?4:backhand?2:-1)*push-11*lift+arc;
-    const x=lerp(baseX,to.x,back),y=lerp(baseY,to.y-12,back);
-    const low=Math.asin(clamp((floorY-y-1)/(heavy?44:26),0,1));
-    const start=rising?low:orbit||backhand?-2.89:(slam?-2.02:heavy?-1.98:-1.65)-.28*aerial;
-    const meet=slam?low:rising?-.12-.22*aerial:.045+(heavy?.28:.36)*aerial;
-    const end=orbit?tau-.58:backhand?.39:slam?low:rising?-1.81:low;
-    let theta=turn(grip.angle,start,load);
-    // The final sword sweep turns all the way through. Project that rotation
-    // into a shallow ellipse, shortening the edge when it points toward us.
-    if(load===1)theta=lerp(lerp(start,meet,release),end,follow);
+    const dive=a.aerial==='dive',up=a.aerial==='lift',plunge=dive&&a.plunging;
+    const [set,meet,pass]=heavy?cleaves[slam?1:0]:cuts[stage];
+    const dt=age-windup,force=a.charge||0,shock=a.recoil||0;
+    // Keep the edge behind the head through the charge catch. Only the
+    // last third of a heavy windup throws its weight into the swing.
+    const load=smooth(0,windup*(heavy?.53:.43),age);
+    const throwAt=windup*(slam?.67:heavy?.59:.46);
+    const release=smooth(throwAt,windup,age);
+    const follow=smooth(orbit?0:.009,active*(orbit?.97:heavy?.59:.78),dt);
+    const back=smooth(windup+active*(slam?1.06:.86),a.move.link??cycle,age);
+    const pull=load*(1-release),drive=release*(1-back);
+    const energy=release**2*(1-smooth(active*.52,active*1.29,dt));
+    const draw=(1-(grip.extension??1))*sin(PI*load);
+    const track=(from,i,p=0,q=0)=>lerp(lerp(from,set[i]+p,load),lerp(meet[i]+q,pass[i],follow),release);
+    const baseX=track(grip.x,0,-force*3,dive?-5:0)+lean*load*.59-6*draw;
+    const baseY=track(grip.y-12,1,(rising?3:-3)*aerial-2*force,dive?4:aerial*2)-12*draw;
+    // The turn pivots the sword hand across the waist. Pull the hilt in
+    // just after the hit freezes, then straighten out for the handoff.
+    const kick=4*shock*(1-shock);
+    const pivot=orbit?12*(cos(pass[2]*follow)-1)*release:0;
+    const x=lerp(baseX+pivot-kick*(heavy?3:1.5),to.x,back);
+    const y=lerp(baseY+kick*(rising?1:-1.4),to.y-12,back);
+    const len=heavy?44:26,inks=heavy?violet:amber;
+    const floorY=mounted?-1:-13+bob+Math.min(lift,(dive?30:10)*aerial);
+    const low=Math.asin(clamp((floorY-y-(heavy?3:2))/len,0,1));
+    const start=rising?Math.min(low,set[2]+.28*aerial):set[2]-.20*force;
+    // During a plunge the blade leads the fall. The low cut opens only on
+    // landing, when run.js advances the contact clock past the windup.
+    const plungeAngle=lerp(.12,1.18,smooth(0,32,lift)*aerial);
+    const contact=slam?low:dive?plungeAngle:rising?meet[2]-(up?.16:.03):
+      (orbit||backhand?0:.36*aerial)+meet[2];
+    const end=up?-2.45:pass[2];
+    let theta=lerp(turn(start,grip.angle,1-load),lerp(contact,end,follow),release);
     let extension=lerp(grip.extension??1,1,load);
     if(orbit||backhand){
-      if(orbit)spin(z,energy,theta,reach,aerial);
+      // Shorten the blade toward the viewer without sliding either hand.
+      const tilt=orbit?.041+.12*aerial:.17*aerial-.07;
+      const dx=cos(theta),dy=(orbit?.33:.24)*sin(theta)+tilt*dx;
+      if(orbit)spin(z,energy,theta,reach,aerial,floorY);
       else if(energy>.01){
-        // A low, flat return stroke across the waist, swept from behind.
-        const cx=(reach-behind)*.5,r=reach-cx,tilt=.17*aerial-.07;
-        const tail=lerp(start,theta,.83*smooth(0,active,dt));
-        const tx=cx+r*cos(theta),ty=-30+sin(theta)*12+(tx-cx)*tilt;
-        crescent(z,cx,-30,r,12,tail,theta,tilt,10,amber,energy);
-        glow(z,tx,ty,33,amber[1],energy*.75,10);
+        const cx=(reach-behind)*.5,r=reach-cx;
+        const tail=lerp(start,theta,.87*smooth(active*.20,active*1.31,dt));
+        const tx=cx+r*dx,ty=-30+sin(theta)*12+(tx-cx)*tilt;
+        crescent(z,cx,-30,r,12,tail,theta,tilt,11,amber,energy);
+        glow(z,tx,ty,29,amber[1],energy*.72,10);
         speck(z,tx,ty,4*energy,amber[2])
       }
-      const orbitMix=(orbit?release:load)*(1-back),dx=cos(theta);
-      const dy=orbit?.33*sin(theta)+.12*aerial*dx:.24*sin(theta)+(.17*aerial-.07)*dx;
+      const orbitMix=load*(1-back);
       extension*=lerp(1,Math.hypot(dx,dy),orbitMix);
       theta=turn(theta,Math.atan2(dy,dx),orbitMix)
     }
     theta=turn(theta,to.angle,back);
-    const inks=heavy?violet:amber,len=heavy?44:26;
-    if(a.move.finish&&dt<0)windupLight(z,x+cos(theta)*len,y+sin(theta)*len,a,inks);
-    if(!orbit&&!backhand&&energy>.01){
-      // Both traces terminate on the leading edge. A slim highlight bridges
-      // the metal tip and the outer arc while the trailing edge catches up.
-      const tip=theta,tail=lerp(start,tip,smooth(active*.27,active*1.44,dt)*.89);
-      const radius=lerp(len+2,slam?48:reach-x,energy);
-      const lower=Math.min(radius,(floorY-y-1)/Math.max(.01,sin(tip),sin(tail)));
-      glow(z,reach*.58,-32,43,inks[0],energy*.42,31);
-      crescent(z,x,y,radius,radius,tail,tip,0,heavy?17:13,inks,energy,lower);
-      crescent(z,x,y,radius*.81,radius*.81,lerp(tail,tip,.20),tip,0,6,inks,energy*.67,lower*.81);
+    if(!orbit&&cos(theta)>0&&sin(theta)>sin(low))theta=low;
+    if(last&&dt<0){
+      const opacity=z.globalAlpha;
+      z.globalAlpha*=load*(1-smooth(.73,.9,age/windup));
+      windupLight(z,x+cos(theta)*len*extension,Math.min(y+sin(theta)*len*extension,floorY-23),a,inks);
+      z.globalAlpha=opacity
+    }
+    if(plunge){
+      // Narrow wake along the spine, kept inside the brief pre-hit pose.
+      for(const offset of [-5,5]){
+        const tx=x+len*cos(theta)*.78+offset,ty=y+len*sin(theta)*.78;
+        line(z,inks[0],tx,ty,tx-5,ty-34,2);
+        line(z,inks[2],tx,ty,tx-2,ty-22)
+      }
+    }else if(!orbit&&!backhand&&energy>.01&&(!dive||dt>=-1e-8)){
+      const tail=lerp(up?1.19:start,theta,smooth(active*.26,active*1.35,dt)*.95);
+      // Metal, afterimage and the damaging rim meet at a single point.
+      // On a slam the edge plants at the origin of the travelling quake.
+      const radius=lerp(len,slam?len:reach-x,energy);
+      const lower=Math.min(radius,(floorY-y-1)/Math.max(.01,sin(theta),sin(tail)));
+      glow(z,reach*.5,-32,44,inks[0],energy*.32,30);
+      crescent(z,x,y,radius,radius,tail,theta,0,heavy?19+3*force:up?17:12,inks,energy,lower);
+      crescent(z,x,y,radius*.81,radius*.81,lerp(tail,theta,.24),theta,0,heavy?7:4,inks,energy*.62,lower*.81);
       const opacity=z.globalAlpha;z.globalAlpha*=energy;
-      const tx=x+radius*cos(tip),ty=y+(sin(tip)>0?lower:radius)*sin(tip);
-      const u=x+(len-2)*cos(tip),v=y+(len-2)*sin(tip);
-      poly(z,inks[1],[u,v,tx,ty,u+3*sin(tip),v-3*cos(tip)]);
+      const tx=x+radius*cos(theta),ty=y+(sin(theta)>0?lower:radius)*sin(theta);
+      const u=x+(len-2)*cos(theta),v=y+(len-2)*sin(theta);
+      poly(z,inks[1],[u,v,tx,ty,u+3*sin(theta),v-3*cos(theta)]);
       line(z,inks[2],u,v,tx,ty);
       z.globalAlpha=opacity;
-      wake(z,a,reach,-32,dt,inks)
+      wake(z,a,slam?tx:reach,ty,dt,inks)
     }
-    const hands=brace(z,heavy?2:0,lean,x,y,theta,load*(1-back),bracers);
-    blade(z,x,y,theta,heavy,Math.max(.48*pull,energy),floorY,extension);
+    const hands=brace(z,type,lean,x,y,theta,pull+drive,bracers);
+    const flutter=plunge?-12:(rising?5:heavy?-8:-6)*drive*(1-1.52*follow);
+    blade(z,x,y,theta,heavy,Math.max(.42*pull,plunge?.6:energy),floorY,extension,force*(1-smooth(0,.18,dt)),flutter);
     grasp(z,hands)
   }
-  function comet(z,x,y,end,tilt,k,last,age){
+  function comet(z,x,y,end,tilt,k,last,age,floorY=Infinity){
     if(k<.01)return;
-    const opacity=z.globalAlpha,h=last?10:5,ey=y+(end-x)*tilt;
+    const opacity=z.globalAlpha,ey=y+(end-x)*tilt;
+    const h=Math.min(last?10:5,Math.max(2,floorY-ey+23*tilt));
     z.globalAlpha*=k;
     glow(z,(end+x)/2,(ey+y)/2,Math.max(13,end-x),'#35cce5',.66,h*2.4);
     for(let side of [-1,1]){
@@ -861,7 +1315,7 @@ const arms=(()=>{
       poly(z,'#89fff3',[x,y,end-18,ey+h*.56*side-18*tilt,end,ey]);
       line(z,'#92ffff',x+7,y+h*side,end-19,ey+h*.16*side-19*tilt);
       if(last){
-        let off=side*(h+6+age*30);
+        let off=side<0?-(h+6+age*30):Math.min(h+6+age*30,floorY-y-1);
         line(z,'#4ef5f9',x-6,y+off,end-28,ey+off*.48);
         line(z,'#c5feff',end-28,ey+off*.48,end-8,ey+off*.48-3*side);
       }
@@ -874,7 +1328,7 @@ const arms=(()=>{
         if(center>end-18)continue;
         let at=y+(center-x)*tilt;
         for(let q=-1.44;q<=1.45;q+=.079){
-          let rx=7+j*3,ry=17+age*39;
+          let rx=7+j*3,ry=Math.min(17+age*39,floorY-at-2);
           rect(z,j?'#affff9':'#58dffb',center+rx*cos(q),at+ry*sin(q),2,2)
         }
       }
@@ -884,7 +1338,13 @@ const arms=(()=>{
   // A short sweep through both sides of the stance. Project shaft and
   // hands on the same ellipse so the far grip never slips off the pole.
   const tide=['#13829c','#4ee1e9','#e2fffa'];
-  function shaftSweep(z,a,t,mounted,lean,aerial,bracers){
+  function shaftClearance(y,angle,front,length,floorY){
+    // Lift the grip when the ferrule turns under the wrist. Rotating the
+    // hand instead would steer the head away from the collision line.
+    const s=sin(angle),drop=s*(s>0?front:front-length);
+    return Math.min(y,floorY-drop-2)
+  }
+  function shaftSweep(z,a,t,mounted,lean,aerial,bracers,floorY){
     const {age,stage,move:{windup,active,link,reach,behind}}=a;
     const g=startGrip(a,1,mounted,lean),to=handoff(1,stage,mounted,age,a.move);
     const dt=age-windup,draw=smooth(0,windup*.72,age);
@@ -896,48 +1356,96 @@ const arms=(()=>{
     const length=58*lerp(1,Math.hypot(u,v),load);
     const front=length*lerp(lerp(g.front,36,draw),to.front,back)/58;
     const x=lerp(lerp(g.x,4+lean*.55+u*8,draw),to.x,back);
-    const y=lerp(lerp(g.y,-21+v*9,draw),to.y,back)-12;
-    const mid=.5*(reach-behind),radius=reach-mid;
+    const y=shaftClearance(lerp(lerp(g.y,-21+v*9,draw),to.y,back)-12,angle,front,length,floorY);
+    const mid=.5*(reach-behind),radius=reach-mid,plane=Math.min(-32,floorY-18);
     if(k>.01)for(const side of [0,PI]){
       const end=theta+side;
-      const tx=mid+cos(end)*radius,ty=-32+sin(end)*13+tilt*(tx-mid);
-      crescent(z,mid,-32,radius,13,end-3.07,end,tilt,side?10:14,tide,k);
+      const tx=mid+cos(end)*radius,ty=plane+sin(end)*13+tilt*(tx-mid);
+      crescent(z,mid,plane,radius,13,end-3.07,end,tilt,side?10:14,tide,k);
       glow(z,tx,ty,23,tide[1],k,12);speck(z,tx,ty,3*k,tide[2])
     }
     const hands=brace(z,1,lean,x,y,angle,load,bracers,front,length);
-    shaft(z,x,y,angle,front,length-front,t);
+    shaft(z,x,y,angle,front,length-front,t,floorY,-6*u*load);
     grasp(z,hands)
   }
-  function thrust(z,a,t,mounted,lean,aerial,bracers){
-    if(a.move.sweep)return shaftSweep(z,a,t,mounted,lean,aerial,bracers);
+  // The rear hand feeds a rigid pole through the guide hand. Gather low for
+  // the second jab and the flick, then bring the butt back under the arm
+  // before the long drive. The sweep has its own two-sided orbit above.
+  // Keys: grip x, y, exposed shaft, pitch at gather and contact, recoil y.
+  const thrusts=[
+    [ 2,-37,33,-.14, .080, 3],
+    [-1,-27,31, .06,-.143,-4],
+    null,
+    [ 4,-26,35, .16, .112,-5],
+    [-5,-30,30,-.29, .018, 4]
+  ];
+  function thrust(z,a,t,mounted,lean,aerial,bracers,lift,bob){
+    const floorY=mounted?-1:-13+bob+lift*aerial;
+    if(a.move.sweep)return shaftSweep(z,a,t,mounted,lean,aerial,bracers,floorY);
     const {age,stage,move:{windup,active,link,reach,flick}}=a;
-    const pose=a.move.pose??stage;
-    const dt=age-windup,last=pose===2,high=pose===1;
+    const [gx,gy,shaftOut,gather,pitch,exit]=thrusts[stage];
+    const dt=age-windup,last=a.move.finish,vault=a.aerial==='vault';
     const grip=startGrip(a,1,mounted,lean),to=handoff(1,stage,mounted,age,a.move);
-    const load=smooth(0,windup,age),out=smooth(0,.05,dt);
-    const back=smooth(windup+active*.85,link,age);
-    const hit=out*(1-smooth(active*.62,active*1.45,dt));
-    // The two jabs keep different heights. The flick whips the point
-    // upward after the sweep, ready to pull back for the long thrust.
-    const aim=(mounted?.105:0)+aerial*(high?.215:last?.14:.17);
-    const tilt=aim+(flick?.105-.385*smooth(-.009,.065,dt):high?-.143:last?.028:.097);
-    // The pole retracts through the rear hand, then snaps from the hip.
-    // Keeping a visible butt behind the hand makes each jab read separately.
-    const angle=turn(turn(grip.angle,tilt-.05*(1-hit),load),to.angle,back);
-    const x=lerp(lerp(grip.x,3+hit*13+lean*.6,load),to.x,back);
-    const y=lerp(lerp(grip.y-12,-32+(high?4:last?0:-4)-hit*2-aerial*(5-4*hit),load),to.y-12,back);
-    const front=lerp(lerp(grip.front,31+16*hit,load),to.front,back);
-    if(last&&dt<0)charge(z,x+front*cos(angle),y+front*sin(angle),age/windup,'#54fff9');
-    const k=smooth(-.025,.004,dt)*(1-smooth(active*.57,active*1.56,dt));
-    const tip=reach*(.4+.6*out);
+    const load=smooth(0,windup*(last?.60:.64),age);
+    const back=smooth(windup+active*.84,link,age);
+    // The damaging point travels from 40% to 100% of reach in 50ms.
+    // Complete the physical push a moment earlier than the trail.
+    const out=smooth(0,.05,dt),wind=smooth(windup*.64,windup,age);
+    const dx=smooth(0,.043,dt),withdraw=smooth(active*.67,active*1.27,dt);
+    const hit=dx*(1-withdraw),snap=a.recoil||0;
+    const recoil=4*snap*(1-snap),kick=a.vaulted?1-snap:0;
+    const hitX=last?19:16;
+    const high=gy+(last?-4:0);
+    const hx=lerp(lerp(gx,last?9:5,wind),hitX,hit)+lean*.68-2*recoil-6*kick;
+    const hy=lerp(gy,high-2,hit)+exit*withdraw-3*aerial+3*kick;
+    const extension=lerp(lerp(shaftOut,last?40:35,wind),47,hit)-5*kick;
+    const x=lerp(lerp(grip.x,hx,load),to.x,back);
+    const carry=grip.angle<-.9?7*sin(PI*load):0;
+    const baseY=lerp(lerp(grip.y-12,hy,load)-carry,to.y-12,back);
+    const front=lerp(lerp(grip.front,extension,load),to.front,back);
+    // In flight, sight down toward the enemy instead of extending straight
+    // past their head. On a vault the ferrule kicks up before the wrist does.
+    const aim=(mounted?.105:0)+aerial*(vault?Math.atan((Math.min(lift,52)+6)/reach)-pitch:.17);
+    const flickAngle=flick?.425*smooth(.003,.062,dt):0;
+    const tilt=Math.min(aim+pitch-flickAngle,Math.atan((floorY-baseY-4)/(reach-x)));
+    const strike=tilt+exit*.033*withdraw+.14*kick;
+    const angle=turn(turn(grip.angle,lerp(gather,strike,wind),load),to.angle,back);
+    const y=shaftClearance(baseY,angle,front,58,floorY);
+    if(last&&dt<0)charge(z,x+front*cos(angle),Math.min(y+front*sin(angle),floorY-28),age/windup,'#54fff9');
+    const k=smooth(-.012,0,dt)*(1-smooth(active*.65,active*1.25,dt));
+    const tip=reach*(.4+.6*out),slope=Math.tan(tilt);
     if(flick&&k>.01){
       const r=Math.max(13,tip-x);
       crescent(z,x,y,r,r,.19,tilt-aim,aim,13,tide,k,Math.min(r,66))
     }
-    comet(z,x+8,y+tilt*8,tip,tilt,k,last,dt);
-    wake(z,a,tip,y+tilt*(tip-x),dt,['#239faf','#54fff9','#e4ffff']);
+    comet(z,x+8,y+slope*8,tip,slope,k,last,dt,floorY);
+    // The last section of the point is bright only while that part of
+    // the thrust is live. Use the same boundary as the vault and stagger.
+    const point=reach*spearPoint;
+    if(tip>point&&dt<=active&&k>.01){
+      const alpha=z.globalAlpha,ty=y+slope*(point-x);
+      z.globalAlpha*=k*smooth(point,point+5,tip);
+      for(const side of [-1,1]){
+        line(z,tide[1],point-5,ty+side*6-5*slope,point+2,ty+side*3+2*slope);
+        line(z,tide[2],point+2,ty+side*3+2*slope,tip,y+slope*(tip-x))
+      }
+      z.globalAlpha=alpha
+    }
+    wake(z,a,tip,y+slope*(tip-x),dt,tide);
     const hands=brace(z,1,lean,x,y,angle,load*(1-back),bracers,front);
-    shaft(z,x,y,angle,front,58-front,t);
+    shaft(z,x,y,angle,front,58-front,t,floorY,(4*withdraw-5*hit)*(1-back));
+    if(a.vaulted&&snap){
+      const alpha=z.globalAlpha;
+      z.globalAlpha*=snap;
+      const tx=x+front*cos(angle),ty=y+front*sin(angle);
+      glow(z,tx,ty,20,tide[1],.82);
+      for(const sign of [-1,1]){
+        const at=angle+sign*.37;
+        line(z,tide[1],tx,ty,tx-(9+kick*21)*cos(at),ty-(9+kick*21)*sin(at))
+      }
+      speck(z,tx,ty,4*snap,tide[2]);
+      z.globalAlpha=alpha
+    }
     grasp(z,hands)
   }
   // Each magical trail follows the same plane as its airborne weapon.
@@ -1288,8 +1796,8 @@ const arms=(()=>{
     if(!a.move)return readyHands(z,index,a.settle??a.stow,sec,mounted,lean,bracers,bob);
     if(index>=6)signatureStrike(z,index,a,mounted,lean,bob,aerial,bracers,lift);
     else if(index>=3)relicStrike(z,index,a,mounted,lean,bob,aerial,bracers);
-    else if(index===1)thrust(z,a,sec,mounted,lean,aerial,bracers);
-    else sweep(z,index===2,a,mounted,lean,bob,aerial,bracers)
+    else if(index===1)thrust(z,a,sec,mounted,lean,aerial,bracers,lift,bob);
+    else sweep(z,index===2,a,mounted,lean,bob,aerial,bracers,lift)
   }
   return {display,mini,carry,pose,held,backSheath,quake}
 })();

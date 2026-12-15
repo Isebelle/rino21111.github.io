@@ -3,10 +3,13 @@
 // warm metal shared by the clasps, sun rays and other small fittings.
 const masterySymbols=(()=>{
   const ramps=[
-    '5c1e3a aa2c40 e8412a ff7831 ffbc43 ffed93 fffbf1 d65478 ff99ab',
-    '1b3357 225b7a 188b99 30c9c2 7dede0 befff1 fcfff8 d44968 ff93a4',
-    '593039 9a4b2c c96929 ef9e31 ffce4e fff2a0 fffce1 31848b 7cedca'
+    '54232d 913233 ce4832 f47643 f8af50 ffe09c fff5d7 b94135 f5946f',
+    '153040 235769 25877e 49b9a3 89dbc7 bdf2d9 f8fcec cb4a40 ff9e7a',
+    '502931 8d4d35 b66c36 db9345 edc471 f2e1a8 fff7dc 328678 86debf'
   ].map(r=>('120e20 '+r+' 904434 f8ae43 ffe690').split(' ').map(c=>'#'+c));
+  // Locked stamps are etched into oxidized brass. Keep their shapes
+  // visible without competing with the colored enamel on usable talents.
+  const etching='07141d 223a40 33494c 485f60 5b7472 728887 899b91 a2ac98 435e5e 718e83 424b45 786d55 a69a75'.split(' ').map(c=>'#'+c);
   const designs=[
     // Vanguard · Crescendo, Kindling, Executioner, Pressure, Wildfire, Supernova
     `.............6...
@@ -401,15 +404,15 @@ const masterySymbols=(()=>{
       const color=grid[i],start=i++;
       if(!color)continue;
       while(i%24&&grid[i]===color)i++;
-      stamp.push([color,start%24,Math.floor(start/24),i-start])
+      stamp.push([color,start%24,Math.floor(start/24),i-start,etching[ramp.indexOf(color)]])
     }
     return stamp
   })
 })();
-function drawMasteryIcon(z,id){
+function drawMasteryIcon(z,id,locked=false){
   const original=z.fillStyle;
-  for(const [color,x,y,w] of masterySymbols[id]){
-    z.fillStyle=color;z.fillRect(x,y,w,1)
+  for(const [color,x,y,w,oxidized] of masterySymbols[id]){
+    z.fillStyle=locked?oxidized:color;z.fillRect(x,y,w,1)
   }
   z.fillStyle=original
 }

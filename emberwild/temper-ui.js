@@ -1,4 +1,120 @@
 'use strict';
+// Copper sight-ring used above the shop counters and behind the keeper.
+// Paint each version once. Only the object on the plinth moves.
+const counterDisplay=(()=>{
+  const lamps=['#ff985c','#72dbc3','#f2ca76','#d3634e'],cache=[];
+  function mount(kind){
+    if(cache[kind])return cache[kind];
+    const z=sheet(128,96),lamp=lamps[kind],dark='#0a1520',brass='#9f7346',
+      gold='#edbd74',bone='#ffedbd',patina='#42716f',shade='#21444a';
+    const box=(col,...coords)=>rect(z,col,...coords);
+    const ring=(r,col,step=1)=>{
+      for(let i=0;i<224;i+=step)box(col,64+cos(tau*i/224)*r,44+sin(tau*i/224)*r)
+    };
+    glow(z,64,47,71,'#287678',.27,45);
+    oval(z,'#071721',64,44,38);
+    oval(z,'#122f3a',64,44,35);
+    ring(38,'#775437');ring(37,'#d29957');ring(36,'#49362e');ring(34,'#437572');
+    ring(29,'#27515a',3);
+    // The long ticks are aligned with the eight catches on the retaining band.
+    for(let i=0;i<48;i++){
+      const a=tau*i/48,c=cos(a),s=sin(a),r=i%6===0?29:i%3===0?31:32;
+      line(z,i%6===0?gold:patina,64+33*c,44+33*s,64+r*c,44+r*s);
+      if(i%6===0){
+        oval(z,dark,64+c*37,44+s*37,2);
+        oval(z,brass,64+c*37,44+s*37,1);box(bone,64+c*37,44+s*37)
+      }
+    }
+    const cloth=[['#592936','#a03c38','#dc6250'],['#124249','#1f6c69','#4bada0'],
+      ['#714030','#a96332','#d99b44'],['#542432','#943238','#d35644']][kind];
+    for(const hand of [-1,1]){
+      z.save();
+      z.translate(64,0);z.scale(hand,1);
+      for(let d=0;d<24;d++){
+        const x=15+d,y=7+round(2.5*sin(d*PI/24));
+        box(d%2?gold:brass,x,y);if(d%3===2)box(brass,x,y+1)
+      }
+      // Waxed silk streamers. The forked hem echoes the worn-item marks.
+      box(dark,32,6,18,4);box(gold,32,7,17);box(brass,33,8,16);
+      oval(z,brass,50,7,2);box(bone,49,6,2);
+      for(let x=35;x<=45;x++){
+        const h=22+abs(40-x)+floor((x-35)/3);
+        box(x<38?cloth[0]:x<43?cloth[1]:cloth[2],x,9,1,h);
+        box(gold,x,7+h)
+      }
+      line(z,gold,40,13,37,19);line(z,gold,37,19,40,25);
+      line(z,gold,40,25,43,19);line(z,gold,43,19,40,13);
+      box(bone,40,17,1,5);
+      // Lantern glass is warm at the forge and sea green at the loom.
+      const x=47,y=41+kind*2;
+      for(let i=10;i<y;i+=2)box(i%4?brass:gold,x,i,1,2);
+      oval(z,dark,x,y+5,4,6);box(brass,x-3,y+1,7,9);
+      box('#422e2a',x-2,y+2,5,7);box(lamp,x-1,y+2,3,7);box(bone,x,y+2,1,5);
+      box(gold,x-4,y+1,9);box(gold,x-3,y+9,7);box(brass,x,y+11,1,3);
+      glow(z,x,y+5,11,lamp,.43);
+      z.restore()
+    }
+    if(kind!==3){
+      // A low brass turntable with a different number of inlaid ticks at each shop.
+      oval(z,dark,64,84,38,7);
+      box(dark,32,79,65,7);oval(z,brass,64,84,31,5);
+      oval(z,'#452e2a',64,83,31,5);oval(z,gold,64,81,32,5);
+      oval(z,shade,64,80,32,5);oval(z,patina,64,79,29,4);
+      oval(z,'#152731',64,79,27,3);oval(z,dark,64,79,19,2);
+      for(let i=-3;i<=3;i++)box(abs(i)===kind?bone:brass,63+8*i,86-floor(i*i*.22),3)
+    }
+    return cache[kind]=z.canvas
+  }
+  function inspect(stand,illustrate,run,kind,caption){
+    let item;
+    const still=(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)')).matches;
+    function select(i){
+      const chosen=treasury.piece(kind,i);
+      const {family}=chosen;
+      item={i,tint:chosen.tint};
+      if(kind===1){
+        const outfit={};
+        treasury.slots.forEach((slot,n)=>outfit[slot]=family+(n+1)*12);
+        item.clothes={armor:family,build:{outfit}};
+        caption.textContent=armors[family].name+'  ·  Set preview'
+      }else{
+        if(kind===2)item.charm=regalia.icon('charm',i);
+        caption.textContent=chosen.name
+      }
+    }
+    illustrate(stand,128,96,(z,t)=>{
+      if(!item)return;
+      if(still)t=0;
+      z.drawImage(mount(kind),0,0);
+      glow(z,64,48,36,item.tint,.26);
+      for(let j=0;j<9;j++){
+        const x=64+(j%2?1:-1)*(15+j),y=74-(23*j+t*(5+j%4))%51;
+        z.globalAlpha=smooth(22,38,y)*smooth(74,55,y);
+        rect(z,'#ffdf95',x,y,1,j%3?1:2)
+      }
+      z.globalAlpha=1;
+      const lift=round(1.4*sin(t*2.3));
+      if(kind===0)arms.display[item.i](z,64,43+lift);
+      else if(kind===1)drawHero(z,64,79,t,0,0,1,run.state.look,0,-1,null,item.clothes);
+      else{
+        const y=45+lift;
+        for(let j=0;j<6;j++){
+          const a=j*PI/3+t*.25;
+          speck(z,64+cos(a)*24,y+sin(a)*24,1,item.tint)
+        }
+        z.drawImage(item.charm,48,y-16,32,32)
+      }
+    });
+    return select
+  }
+  function portrait(){
+    const canvas=mount(3);
+    canvas.className='sightRing';canvas.setAttribute('aria-hidden','true');
+    return canvas
+  }
+  return {inspect,portrait}
+})();
+
 // The selected piece hovers over the smith's anvil. Bake the stonework and
 // metal once, leaving only the coals, item and strike particles to animate.
 const temperBench=(()=>{
@@ -26,7 +142,6 @@ const temperBench=(()=>{
     }
     poly(z,'#805048',[93,16,111,16,108,37,96,37]);
     poly(z,'#442432',[94,17,110,17,107,35,97,35]);
-    poly(z,'#ffae5b',[102,20,105,26,102,32,99,26]);
     for(const side of [-1,1]){
       const x=side<0?42:147;
       for(let j=0;j<5;j++){
@@ -103,15 +218,20 @@ const temperBench=(()=>{
   return function mount(art,illustrate,pick){
     if(!wall)workshop();
     if(!bench)anvil();
-    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still=(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)')).matches;
     let start;
     illustrate(art,w,h,(z,t)=>{
-      const {tile,color,rank,strike}=pick();
+      const {tile,weapon,color,rank,strike}=pick();
       if(start===undefined)start=t;
       const age=strike?t-start:10;
       if(still)t=0;
       z.drawImage(wall,0,0);
-      glow(z,102,27,19,'#ff6d30',.4);
+      // Long blades rise past the keystone. Keep their point distinct
+      // from the glowing crest used when working on a shorter piece.
+      if(weapon==null){
+        poly(z,'#ffae5b',[102,20,105,26,102,32,99,26]);
+        glow(z,102,27,19,'#ff6d30',.4)
+      }
       glow(z,102,105,117,'#e5501c',.57+.07*sin(5*t),86);
       for(let j=0;j<40;j++){
         const x=59+j*2.2,s=2.2*j+t*(6+j%5);
@@ -134,7 +254,8 @@ const temperBench=(()=>{
       const lift=still?0:round(2*sin(2*t)+(age<.55?sin(PI*age/.55)*6:0));
       glow(z,102,68,46,color,.4);
       glow(z,102,96,36,'#ff9432',.56,8);
-      z.drawImage(tile,86,52-lift,32,32);
+      if(weapon!=null)arms.display[weapon](z,102,57-lift);
+      else z.drawImage(tile,86,52-lift,32,32);
       if(!still&&age<.85){
         const life=1-smooth(.17,.85,age);
         glow(z,102,94,76,'#ffb54f',1-smooth(0,.38,age),53);

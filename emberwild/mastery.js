@@ -3,6 +3,34 @@
 // change. Browsing never mutates the build. Only the separate action buys.
 function masteryView({open,el,btn,illustrate}){
   const {nodes,width,height}=masteryArt,remember=new WeakMap();
+  // Show the cumulative talent bonus, independent of gear and other buffs.
+  // Single-rank effects already describe the complete unlock in the book.
+  const bonuses={
+    0:['Finisher damage',1],1:['Damage per burn pulse',1],
+    2:['Damage against foes below 30% health',1],3:['Focus on a finisher hit',3],
+    6:['Perfect counter damage',2],7:['Hearts restored per draught',1],
+    8:['Protection after taking a hit',.15,'s'],9:['Focus on a perfect dodge',5],
+    12:['Air strike damage',1],13:['Dodge recovery time',-8,'%'],
+    14:['Dash attack damage',2],15:['Cinder per seam',1]
+  };
+  const empowered=[
+    'Deal 15 damage and ignite foes within 195 steps.',
+    'Raise two shields, stagger nearby foes for 1s, heal two hearts and gain 2s of safety.',
+    'Strike up to three foes twice for 7 damage each hit. Gain 5s haste and reset your dodge.'
+  ];
+  function benefit(n,rank,enhanced){
+    const bonus=bonuses[n.id];
+    if(!bonus)return el('p','talentDesc',enhanced?empowered[n.p]:n.desc);
+    const [stat,step,unit='']=bonus;
+    const show=i=>(i&&step>0?'+':'')+Number((step*i).toFixed(2))+unit;
+    const summary=el('p','talentDesc',stat),line=el('span','talentGain');
+    if(rank<n.max){
+      line.append(el('span','gainCurrent',show(rank)),el('span','gainArrow','→'),el('span','gainNext',show(rank+1)));
+      line.setAttribute('aria-label','Current bonus '+show(rank)+'. Next rank '+show(rank+1))
+    }else line.textContent=show(rank);
+    summary.append(line);
+    return summary
+  }
   function nearest(id,code){
     const [dx,dy]={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[code];
     let best=id,weight=Infinity;
@@ -14,11 +42,12 @@ function masteryView({open,el,btn,illustrate}){
     }
     return best
   }
-  return function mastery(run){
+  return function mastery(run,showSkill){
     const g=run.state,api=run.growth;
     const [sky,side,refreshTabs]=open(run,'Mastery','mastery');
     const heads=el('div','pathNames'),board=el('div','starMap'),tip=el('span','starTip');
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced=(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
+    if(Number.isInteger(showSkill)&&nodes[showSkill])remember.set(g,showSkill);
     let selected=remember.get(g)??6*Math.max(0,g.build.art);
     let map=masteryArt.poster(g),hover=-1,burst=-1,last=0;
     const text=(s,cls)=>el('span',cls,s);
@@ -30,7 +59,9 @@ function masteryView({open,el,btn,illustrate}){
         const id=free(p);select(id);buttons[id].focus({preventScroll:true})
       },'pathName');
       button.style.setProperty('--tint',path.tint);
-      button.append(text(path.name,'pathTitle'),total);
+      const head=el('span','pathHeading');
+      head.append(text(path.name,'pathTitle'),total);
+      button.append(head,text(['Fire and finishers','Guards and counters','Speed and foraging'][p],'pathRole'));
       heads.append(button);
       return {button,total}
     });
@@ -55,9 +86,13 @@ function masteryView({open,el,btn,illustrate}){
       };
       button.onpointerenter=ev=>{
         if(ev.pointerType==='touch')return;
-        hover=id;tip.textContent=node.name;
+        hover=id;
+        const spent=api.points(node.p),needed=node.need-spent;
+        const hint=needed>0?needed+' more '+(needed===1?'rank':'ranks'):node.art?
+          (g.build.art===node.p?'Attuned':'Field art'):api.rank(id)+' / '+node.max;
+        tip.replaceChildren(text(node.name,'tipName'),text(hint,'tipStatus'));
         tip.style.left=clamp(x/width*100,14,86)+'%';
-        tip.style.top=(y+(y<39?33:-32))/height*100+'%';
+        tip.style.top=(y+(y<48?39:-39))/height*100+'%';
         tip.style.color=paths[node.p].tint;tip.hidden=false
       };
       button.onpointerleave=button.onpointercancel=()=>{
@@ -86,6 +121,7 @@ function masteryView({open,el,btn,illustrate}){
       const rank=n.art?+unlocked:api.rank(n.id),locked=total<n.need,maxed=rank===n.max;
       for(const [j,{button,total:label}] of headings.entries()){
         button.setAttribute('aria-pressed',String(p===j));
+        button.dataset.attuned=String(g.build.art===j);
         const count=api.points(j);
         label.textContent=count+' / '+cap[j];
         button.setAttribute('aria-label',paths[j].name+' · '+count+' invested'+(g.build.art===j?' · Attuned':''))
@@ -94,21 +130,23 @@ function masteryView({open,el,btn,illustrate}){
         const {id,art,p,need,max,name,desc}=skill,b=buttons[id],chosen=id===selected;
         const state=api.points(p)<need?'Needs '+need+' ranks in '+paths[p].name:
           art?(g.build.art===p?'Attuned':'Unlocked'):'Rank '+api.rank(id)+' of '+max;
-        b.setAttribute('aria-label',name+' · '+state+'. '+desc);
+        const effect=art&&api.rank(p*6+5)?empowered[p]:desc;
+        b.setAttribute('aria-label',name+' · '+state+'. '+effect);
         b.setAttribute('aria-pressed',String(chosen));
         b.tabIndex=chosen?0:-1
       }
       side.style.setProperty('--tint',title.tint);
-      const kind=n.art?'Field art':n.i===5?'Capstone':'Rank '+rank+' / '+n.max;
+      const enhanced=n.art&&api.rank(p*6+5)>0;
+      const kind=enhanced?'Enhanced art':n.art?'Field art':n.i===5?'Capstone':'Rank '+rank+' / '+n.max;
       const heading=el('div','talentHeading');
       heading.append(el('div','talentMeta',title.name+'  ·  '+kind),el('h3','talentName',n.name));
       const art=el('div','talentMedal');art.append(masteryArt.emblem(n));
-      const summary=el('p','talentDesc',n.desc);
+      const summary=benefit(n,rank,enhanced);
       info.replaceChildren(art,heading,summary);
       const missing=n.need-total;
       const gate=locked?'Invest '+missing+' more '+(missing===1?'rank':'ranks')+' in '+title.name+'.':
         n.art?(attuned?'Cast with X at full focus.':api.safe()?'One field art can be active.':'Attune at the Sanctuary.'):
-        maxed?'':g.points?'Costs 1 skill point.':'Gain a level for a skill point.';
+        maxed?'':g.points?'1 skill point':'Gain a level for 1 skill point.';
       const label=locked?'Locked':n.art?(attuned?'Attuned':'Attune'):maxed?'Max rank':rank?'Rank up':'Learn';
       const action=btn(label,()=>{
         if(selected!==n.id||g.mode!=='bag')return;
@@ -126,6 +164,12 @@ function masteryView({open,el,btn,illustrate}){
         icon.canvas.setAttribute('aria-hidden','true');
         const copy=el('span','fieldCopy');
         copy.append(text(title.art,'fieldTitle'),text(attuned?'Attuned  ·  X':unlocked?'Field art unlocked':'Field art  ·  '+total+' / 3 ranks','fieldState'));
+        if(!unlocked){
+          const marks=el('span','fieldRanks');
+          marks.setAttribute('aria-hidden','true');
+          for(let i=0;i<3;i++)marks.append(el('i',total>i?'filled':''));
+          copy.append(marks)
+        }
         link.append(icon.canvas,copy,text('→','fieldArrow'));
         link.setAttribute('aria-label','Inspect '+title.art+' field art');
         alt.replaceChildren(link)

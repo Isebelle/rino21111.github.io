@@ -5,7 +5,7 @@ const raidProps=(()=>{
   const dark='#171125',iron='#302039',slate='#4f3950',stone='#87605e',pine='#215055',
     bark='#582e33',wood='#995039',rust='#cc6d36',sun='#ffab48',brass='#ffda78',
     linen='#fff5cf',blue='#57dec3',mint='#b0ffdb',leaf='#81ad53';
-  const sides=[-1,1],cache=new Map(),motion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const sides=[-1,1],cache=new Map(),motion=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   function plate(key,w,h,bake){
     let canvas=cache.get(key);
     if(!canvas){
@@ -376,6 +376,24 @@ const raidProps=(()=>{
       }
     }
   }
+  // The people who kept their fire fly the same seal the keeper took home.
+  // The pennant stays up when provisions run out, but its lamps go dark.
+  function alliedPost(z,site,lit,time){
+    const trim=lit?brass:stone;
+    rect(z,dark,-3,-84,7,84);rect(z,wood,-1,-83,3,83);rect(z,rust,-1,-82,1,82);
+    rect(z,dark,-17,-79,35,6);rect(z,trim,-16,-78,33,2);
+    for(let i=0;i<26;i++){
+      const seam=i===1||i===24,cut=round(7*(1-abs(i-12.5)/12.5));
+      rect(z,i===0||i===25?dark:seam?trim:lit?pine:slate,i-13,-75,1,42-cut+round(2*sin(time*3+i*.22)))
+    }
+    z.drawImage(seaArt.portrait(site),-11,-72);
+    gem(z,0,-82,5,dark);gem(z,0,-82,3,trim);
+    if(lit)for(const s of sides){
+      const x=17*s;
+      rect(z,dark,x-2,-76,5,11);rect(z,sun,x-1,-73,3,6);
+      rect(z,linen,x,-72,1,4);glow(z,x,-70,13,sun,.5+.1*sin(time*4+s))
+    }
+  }
   const times=new WeakMap();
   function draw(z,cam,w,t,g,sites=[]){
     const d=g.drop,r=d?.raid;if(!r||r.defense)return;
@@ -384,11 +402,19 @@ const raidProps=(()=>{
     const landing=r.town?.landing??-2315;
     if(!r.drained&&(!r.town||r.town.lane==='street')&&near(landing,169)){
       z.save();z.translate(landing-cam,0);ship(z,clock,1,false);z.restore()
+      const bit=1<<r.site;
+      if(g.realm?.links&g.realm?.keepsakes&bit){
+        const rise=typeof terrain==='undefined'?0:round(terrain.at(g,landing+90));
+        z.save();z.translate(landing+90-cam,218-rise);
+        alliedPost(z,r.site,!(g.realm.starved&bit),clock);z.restore()
+      }
     }
     for(const p of sites){
       const {kind,x,y=0}=p;
       if(!near(x,kind==='heartfire'?96:36)||(kind!=='heartfire'&&kind!=='wood'&&kind!=='food'))continue;
-      z.save();z.translate(x-cam,218-y);
+      const rise=!y&&typeof terrain!=='undefined'?round(terrain.at(g,x)):0;
+      z.save();z.translate(x-cam,218-y-rise);
+      if(rise&&typeof townProps!=='undefined')townProps.footing(z,g,x,rise,21);
       if(kind==='heartfire'){if(!r.drained)heart(z,clock,p.locked,-1,r)}
       else store(z,kind,clock+x*.142);
       z.restore()

@@ -15,7 +15,7 @@ const shopRooms=(()=>{
   // A fixed set of five interiors. The plate stores the walls, furniture and
   // light locations only. Passing clouds and shopkeepers remain live.
   const rooms=[];
-  const motion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const motion=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   function diamond(c,x,y,d,col){
     poly(c,col,[x,y-d,x+d,y,x,y+d+1,x-d,y])
   }

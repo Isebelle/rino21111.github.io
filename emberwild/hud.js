@@ -1,114 +1,342 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const icons={
-  chart:['....g.......','.gggjggg....','.gppoggpggg.','.gpgolpppcg.','.gcgolcpcpg.','.gpcclpcppg.','.gccplgppgg.','.ggppoglglg.','.gppgojgggg.','.ggggggpppg.','....lgggggg.','......l.....'],
-  mastery:[
-    '......g......',
-    '.....gjg.....',
-    '..c...g...c..',
-    '.cjc..l..cjc.',
-    '..c.l.g.l.c..',
-    '.....gjg.....',
-    'ggllgjpjgllgg',
-    '.g...gjg...g.',
-    '..l...g...l..',
-    '...ll.l.ll...',
-    '.....cjc.....',
-    '......c......'],
-  jump:['.....p.....','....pjp....','...pjjjp...','..pppjppp..','.pp..j..pp.','.....j.....','.....g.....','.....g.....','..g.....g..','..ggggggg..'],
-  use:['.....gg.....','.....pp.....','....gjjg....','....gppg....','..ggpggpgg..','gpppg..gpppg','gpppg..gpppg','..ggpggpgg..','....gppg....','....gjjg....','.....pp.....','.....gg.....'],
-  attack:['.........ppp','........ppgp','.......ppgp.','......ppgp..','.....ppgp...','g...ppgp....','gg.ppgp.....','.ggpgp......','..ggg.......','.mg.gg......','gg...gg.....','g...........'],
-  mount:['...p..p.....','...ppppp....','..pgpppppg..','..p#ppppppg.','.ppppggpppp.','ppppgp.gpppg','ppggp..gpppp','pg....gppppp','.....gpppppg','....gpppppg.','...ggggggg..'],
-  dodge:['........g...','........gg..','...p....ggg.','..pp...gggg.','.pp...gggggg','pppppppppppp','.pp...gggggg','..pp...gggg.','...p....ggg.','........gg..','........g...'],
-  heart:[
-    '..###..###..',
-    '.#ooo##ooo#.',
-    '#ojjjooorrr#',
-    '#ojjrrrrrrr#',
-    '#orrrrrrrrb#',
-    '#rrrrrrrrbb#',
-    '.#rrrrrrbb#.',
-    '..#rrrrbb#..',
-    '...#rrbb#...',
-    '....#bb#....',
-    '.....##.....'],
-  bag:[
-    '....####....','...#gllg#...','..########..','.#lgggggll#.','#lglllllllg#','#llmmmmmmll#',
-    '#ummlgglmmu#','#umlljjllmu#','#ulu####ulu#','#mugllllgum#','.#mmmmmmmm#.','..########..'],
-  potion:[
-    '....####....','....#gl#....','...#pccp#...','....#cc#....','...#pccc#...','..#pjrrrc#..',
-    '.#pjooorrb#.','.#jooorrrb#.','.#porrrrbb#.','.#crrrbbbc#.','..#cbbbbc#..','...######...'],
-  coin:[
-    '....####....','..##jggg##..','.#jjgggggo#.','.#jggllggo#.','#jggljglggo#','#jggljglggo#',
-    '#gggljglglo#','.#gggjgglo#.','.#oggggllo#.','..##oooo##..','....####....'],
-  meal:['...r....r...','....r..r....','...o....o...','..########..','.#ggoggggo#.','#pppppppppp#',
-    '.#cddddddc#.','.#ccdddcdc#.','..#ccdddc#..','...#cccc#...','...######...'],
-  sound:[
-    '......#.....',
-    '.....#p#..#.',
-    '....#pp#..p#',
-    '.###ppp#p..p',
-    '#pppppp#.p.p',
-    '#pppppp#.p.p',
-    '#pppppp#.p.p',
-    '#gggppp#p..p',
-    '.###gpp#..p#',
-    '....#gp#..#.',
-    '.....#g#....',
-    '......#.....'],
-  full:[
-    '............',
-    '.pppp..pppp.',
-    '.pppp..pppp.',
-    '.pp##..##pp.',
-    '.pp......pp.',
-    '.##......##.',
-    '............',
-    '.pp......pp.',
-    '.pp......pp.',
-    '.pppp..pppp.',
-    '.pppp..pppp.',
-    '.####..####.'],
-  small:[
-    '............',
-    '...pp..pp...',
-    '...pp..pp...',
-    '.pppp..pppp.',
-    '.pppp..pppp.',
-    '.####..####.',
-    '............',
-    '.pppp..pppp.',
-    '.pppp..pppp.',
-    '...pp..pp...',
-    '...pp..pp...',
-    '...##..##...'],
-  pause:[
-    '............',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ppp..ppp..',
-    '..ggg..ggg..',
-    '..###..###..',
-    '............'],
-  left:['.....pp..','....ppp..','...ppp...','..ppp....','.ppp.....','..ppp....','...ppp...','....ppp..','.....pp..'],
-  fire:['.......o.......','.......oo......','......ooo......','......orro.....','...o.oorroo....','...ooorogoo....','..oooggoogo.o..','..ooggpgggooo..','.roggpppgggoo..','.roggppppggor..','..rogppppgor...','..roogppggor...','...roogggor....','....rroorr.....','......rr.......']
+// Sky dock marks. Each stamp has the same one-pixel ink cut and a single
+// light source from the upper left. Brass fittings, a jade compass and the
+// rolled red watch blanket carry through to the menu tabs.
+const iconInks={
+  '#':'#0a1120',n:'#192636',d:'#314052',s:'#667576',c:'#abb9a6',
+  t:'#225565',v:'#369383',a:'#83dcc2',i:'#dcffdb',
+  b:'#563334',l:'#94543b',o:'#c07a44',g:'#ecb867',y:'#ffdb89',p:'#fff1c4',w:'#ffffeb',
+  m:'#6e2738',r:'#bc3543',f:'#fd6050',h:'#ff9862'
 };
-icons.right=icons.left.map(s=>s.split('').reverse().join(''));
-icons.mute=icons.sound.map((s,i)=>s.slice(0,8)+(['....','....','....','p..p','.pp.','.pp.','p..p','....'][i]||'....'));
-icons.lost=icons.heart.map(s=>s.replace(/[jorb]/g,'d'));
+const icons={
+  // A waxed leather pack. Twin straps fasten the rolled watch blanket.
+  bag:[
+    '.....yggl.....',
+    '....g#..#l....',
+    '.ffgffffffgfr.',
+    'hfrpfrfrrryrrm',
+    'frrorrrrmmoomm',
+    '.mmlmmmmmmlmm.',
+    '.gygggggggogl.',
+    '.goloooooolol.',
+    'glggoyyygooolo',
+    'olloooyooolllb',
+    'gbblly#ylllbob',
+    'lbgllygglllbol',
+    '.bogllooolllb.',
+    '..bbbbbbbbbb..'
+  ],
+  // A rolled sea chart, breaking waves and a red destination cross.
+  chart:[
+    '..........yyy.',
+    '..ppppppppgywg',
+    '.pwyyyyyyygogl',
+    '.pytvvyyygybb.',
+    '.pyyyaayryry..',
+    '.pyyygyyyrgy..',
+    '.yygyyygryry..',
+    '.yyygogyyygg..',
+    '.yvylyyyvagg..',
+    '.yaayvaayygg..',
+    '.yyyyygggggg..',
+    'gyyyyyyyyyyyo.',
+    'poooooooooogo.',
+    '.llolooolllb..'
+  ],
+  // The rose of the Mastery wheel with four ivory points.
+  mastery:[
+    '.......w.......',
+    '.......p.......',
+    '..a..ggpgg..a..',
+    '...yg..y..og...',
+    '...g..wpv..o...',
+    '..g..twpvt..o..',
+    '..g.wpytypv.o..',
+    'wpppyytiwyypppw',
+    '..o.vpytygv.o..',
+    '..o..tvpgt..o..',
+    '...l..vpg..o...',
+    '...ol..y..lo...',
+    '..v..ooyoo..v..',
+    '.......g.......',
+    '.......o.......'
+  ],
+  potion:[
+    '.....yygo.....',
+    '.....goll.....',
+    '....wipayy....',
+    '.....atvt.....',
+    '....ggyggg....',
+    '...pwyattfr...',
+    '..piaatttfrt..',
+    '.wiihhhffmmtv.',
+    '.wphfffrfrfma.',
+    '.ihrfffffrrmt.',
+    '.affffrrrmmmt.',
+    '..vfrrrmmrrv..',
+    '...atrrrmvt...',
+    '....vaaatv....'
+  ],
+  heart:[
+    '.hhh..hff.',
+    'hwwffhfffr',
+    'fwpffffrrr',
+    'hfffffrrrm',
+    'fffffrrrrm',
+    '.ffrrrmmm.',
+    '..frrrmm..',
+    '...rrmm...',
+    '....mm....'
+  ],
+  lost:[
+    '.sss..sss.',
+    'sdddsdddds',
+    'sdnnndnnnd',
+    'sdnnnnnnnd',
+    'sdnnnnnnnd',
+    '.sdnnnnnd.',
+    '..sdnnnd..',
+    '...sdnd...',
+    '....sd....'
+  ],
+  coin:[
+    '...pyyg...',
+    '.pwyggggl.',
+    '.yglgglog.',
+    'pyggllgool',
+    'pggl##lgol',
+    'yggl##ygol',
+    'ggogyyggol',
+    '.oggggyyo.',
+    '.loooogol.',
+    '...lll....'
+  ],
+  guide:[
+    '..ggyyyyyyygo.',
+    '.oypappppppyb.',
+    '.oovvvvvvvvto.',
+    '.gytttaigttto.',
+    '.oyvtypypyvtl.',
+    '.oyvtgttppvtl.',
+    '.oyvtttygtttl.',
+    '.oyvttypvtttl.',
+    '.gyvttttttttl.',
+    '.oyvttypvtttl.',
+    '.oytttttttttl.',
+    '.gpyyygyggggb.',
+    '.oppppprrpgyo.',
+    '..llloofroll..'
+  ],
+  meal:[
+    '....p....p....',
+    '...y....g.....',
+    '....y....g....',
+    '...........lg.',
+    '....ggg..opy..',
+    '..yvofyolpyo..',
+    '.gioggvgplool.',
+    'pwppppppppppyg',
+    'ytavvvvvvvvvyl',
+    '.piayppypaayl.',
+    '.tvayggogvavt.',
+    '..ttaaaaavtt..',
+    '....tttttt....',
+    '....yggggl....'
+  ],
+  fire:[
+    '.......p......',
+    '......yh......',
+    '.....yhh......',
+    '.....yff..h...',
+    '...h.gff..hh..',
+    '..hgyyhhffgf..',
+    '..fhygppgfhr..',
+    '.fghgpppygfff.',
+    '.hygppwppygfr.',
+    '.hygpwwwpygf..',
+    '..fygpwpgyhr..',
+    '..rfypppyfr...',
+    '...mrggyfm....',
+    '.....rrr......'
+  ],
+  // A brass speaking trumpet and a pair of chiseled toggles.
+  sound:[
+    '.....y......',
+    '....yp...a..',
+    '...gyp..a.v.',
+    'gyggyp...a.v',
+    'pyyypw...a.v',
+    'ggggyp...a.v',
+    'lllogp..a.v.',
+    '...log...v..',
+    '....lg......',
+    '.....o......'
+  ],
+  full:[
+    'pygg..ggyp',
+    'yg......gy',
+    'gg......gg',
+    'go......og',
+    '..........',
+    '..........',
+    'go......og',
+    'gg......gg',
+    'yg......gy',
+    'pygg..ggyp'
+  ],
+  pause:[
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.pyg..pyg.',
+    '.ggg..ggg.',
+    '.ooo..ooo.'
+  ],
+  left:[
+    '......yy.',
+    '.....ypp.',
+    '....yppg.',
+    '...yppg..',
+    '..yppg...',
+    '.yppg....',
+    '.gppg....',
+    '..gppg...',
+    '...gppg..',
+    '....gppg.',
+    '.....gpp.',
+    '......gg.'
+  ],
+  jump:[
+    '......pp......',
+    '.....pyyp.....',
+    '....pyyyyp....',
+    '...pyyyyyyp...',
+    '..pyoggggoyp..',
+    '.og..gpyo..go.',
+    '.....gpyo.....',
+    '.....gpyo.....',
+    '.....gayo.....',
+    '.....vyv......',
+    '..av..a...va..',
+    '...av....va...',
+    '....vaaaav....'
+  ],
+  use:[
+    '.......p......',
+    '....pp.pypp...',
+    '....py.pygp.p.',
+    '....py.pygy.yp',
+    '....py.pygy.yp',
+    '....pygyygygyp',
+    '.pp.pyygyygyyg',
+    'pyygpyyyyygygo',
+    '.pyygyyyyyyygo',
+    '..gyyyyyyyygo.',
+    '...ogggggggo..',
+    '....ooooooo...',
+    '....aaayavv...',
+    '....vvvgvtt...'
+  ],
+  attack:[
+    '............wp',
+    '...........wpa',
+    '..........wpa.',
+    '.........wpa..',
+    '........wpa...',
+    '.p.....wpa....',
+    '.yg...wpa.....',
+    '..yg.wpa......',
+    '...ypga.......',
+    '...garo.......',
+    '..fggoyo......',
+    '.rgr..gyo.....',
+    'yg.....ol.....',
+    'gl............'
+  ],
+  mount:[
+    '....p...p.....',
+    '....yp.yp.....',
+    '...ppppyggg...',
+    '...pyyyygyyg..',
+    '..py#yyogygyg.',
+    '.pyyyyor.goyyg',
+    'pyyyyog..goygg',
+    'gygyoo...ygogg',
+    'o#goo...ygoggg',
+    'oyo....ygooygo',
+    '......ygooygoo',
+    '.....gggoygool',
+    '....ggooogoool',
+    '...ollllllllb.'
+  ],
+  dodge:[
+    '............aa',
+    '.........aaai.',
+    '......aaippaa.',
+    '.....aapppya..',
+    '.....apppga...',
+    'aa..aapgyaa...',
+    '...avpyaa.....',
+    '....ayaaa.....',
+    'aaaygaa.......',
+    '..yo..........',
+    '.yo...........',
+    'oo............'
+  ]
+};
+icons.right=icons.left.map(s=>[...s].reverse().join(''));
+icons.small=[
+  '..gy..yg..',
+  '..gy..yg..',
+  'gggy..yggg',
+  'oyyp..pyyo',
+  '..........',
+  '..........',
+  'oyyp..pyyo',
+  'gggy..yggg',
+  '..gy..yg..',
+  '..gy..yg..'
+];
+icons.mute=icons.sound.map((s,i)=>s.slice(0,7)+(['.....','.....','h...h','.f.f.','..f..','.f.f.','r...r'][i]||'.....'));
 function icon(el,name){
-  const grid=icons[name],colors={'#':'#1d1226',o:'#ff8036',g:'#ffc05a',l:'#c8753b',m:'#7b3827',u:'#542837',j:'#ffefc3',r:'#fa3c3b',b:'#aa1531',p:'#fff2c6',c:'#8edbf4',d:'#5a3748'};
-  const w=el.width=grid[0].length,h=el.height=grid.length,z=el.getContext('2d');
-  grid.forEach((s,y)=>[...s].forEach((u,x)=>{if(u!=='.')rect(z,'#251429',x,y+1)}));
-  grid.forEach((s,y)=>[...s].forEach((u,x)=>{if(u!=='.')rect(z,colors[u],x,y)}));
+  const grid=icons[name];
+  el.width=grid[0].length+2;el.height=grid.length+2;
+  const z=el.getContext('2d');
+  grid.forEach((s,y)=>[...s].forEach((u,x)=>{
+    if(u!=='.'){rect(z,iconInks['#'],x,y+1,3,1);rect(z,iconInks['#'],x+1,y,1,3)}
+  }));
+  grid.forEach((s,y)=>[...s].forEach((u,x)=>{if(u!=='.')rect(z,iconInks[u],x+1,y+1)}));
 }
 document.querySelectorAll('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+const guideMark=document.createElement('canvas');
+icon(guideMark,'guide');$('lodgeGuide').replaceChildren(guideMark);
 const ui={
+  // Ship and home stores share the same stamps and column order as the
+  // chart. Rebuild a row only on changes to that store, even during combat.
+  cargo(g,claims,stores){
+    const hold=$('emberCount'),home=$('homeStock'),d=g.drop,raid=d?.raid;
+    const manifest=(el,source,label)=>{
+      const stamp=[source.embers,source.wood,source.food].join('/');
+      if(el.dataset.stamp===stamp)return;
+      const name=document.createElement('span');name.className='cargoLabel';name.textContent=label;
+      el.replaceChildren(name,stores(source));el.dataset.stamp=stamp
+    };
+    home.hidden=!!g.floor&&!raid;
+    if(!home.hidden)manifest(home,g.realm,'Home');
+    hold.hidden=!d;
+    if(raid)manifest(hold,raid,'Hold');
+    else if(d){
+      const count=d.cinders+' Cinders  ·  '+d.pack.used+'/'+claims.space(d.kit)+(d.ward?'  ·  Ward':'');
+      if(hold.dataset.stamp!==count){
+        hold.dataset.stamp=count;hold.textContent=count
+      }
+    }
+  },
   // Coordinates are relative to the scene or lodge containing the text.
   // Cache the width while tracking the object so camera movement never
   // triggers a layout measurement on every frame.
@@ -123,9 +351,10 @@ const ui={
       if(key)el.setAttribute('aria-keyshortcuts',key);else el.removeAttribute?.('aria-keyshortcuts')
       el.viewWidth=width;el.viewHeight=innerHeight;
       el.halfWidth=round((el.offsetWidth||0)/2);
+      el.topMargin=(el.offsetHeight||0)+4;
       el.margin=Math.min(width/2,el.halfWidth+8)
     }
-    const left=(round(clamp(x,el.margin,width-el.margin))-el.halfWidth)+'px',top=round(y)+'px';
+    const left=(round(clamp(x,el.margin,width-el.margin))-el.halfWidth)+'px',top=round(Math.max(el.topMargin,y))+'px';
     if(el.style.left!==left)el.style.left=left;
     if(el.style.top!==top)el.style.top=top
   },
@@ -145,13 +374,14 @@ const ui={
     $('rewards').append(item);
     this.rewards.push({item,x,age:0})
   },
-  floatRewards(dt,cam){
+  floatRewards(dt,cam,g){
     if(!this.rewards.length)return;
     for(let i=this.rewards.length-1;i>=0;i--){
       const o=this.rewards[i],k=(o.age+=dt)/1.24;
       if(k>=1){o.item.remove?.();this.rewards.splice(i,1);continue}
       const x=(.5+(o.x-cam)/W)*innerWidth;
-      const y=(offset+159-19*k-i*10)/H*innerHeight;
+      const lift=g&&typeof terrain!=='undefined'?terrain.at(g,o.x):0;
+      const y=(offset+159-lift-19*k-i*10)/H*innerHeight;
       o.item.style.transform='translate('+round(x)+'px,'+round(y)+'px)';
       o.item.style.opacity=String(Math.min(1,4*(1-k)))
     }
@@ -167,6 +397,7 @@ const ui={
       if(el.dataset.health!==name){icon(el,name);el.dataset.health=name}
     }
     hearts.lastHP=hp;
+    hearts.dataset.critical=String(hp>0&&hp<=Math.max(1,Math.floor(max*.2)));
     hearts.setAttribute('aria-label','Player health '+hp+' of '+max);
   },
   menu(title,description,options){
@@ -179,6 +410,8 @@ const ui={
       if(hint){let p=document.createElement('small');p.textContent=hint;b.append(p)}
       b.onclick=action;box.append(b)
     }
+    $('overlay').scrollTop=0;
+    if(typeof insignia!=='undefined')insignia.menu(title,box);
     box.firstElementChild.focus({preventScroll:true})
   },
   label(id,text,image){

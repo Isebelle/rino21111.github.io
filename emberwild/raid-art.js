@@ -2,25 +2,30 @@
 // The road is continuous. Painted landmarks have independent bounds. Only
 // those that intersect the camera own a sprite in the small working set.
 const raidArt=(()=>{
-  const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const calm=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const signs=[-1,1],night='#120f20',inkstone='#1f172b',brass='#d79459',flax='#ffe59c';
   const worlds=[
     {sky:['#0e122c','#37234c','#a34656','#fb9159','#ffc67a','#9c4864','#2d2442'],
-      rim:'#ffaf69',sun:'#fff0b4',fire:'#ff7727',frost:'#ffe294',lo:'#40233b',stone:'#71404a',brick:'#9e5b50',high:'#dc8961',leaf:['#3f2133','#772f37','#b85432','#e38439','#ffc466']},
+      rim:'#ffaf69',sun:'#fff0b4',fire:'#ff7727',frost:'#ffe294',lo:'#232033',stone:'#51383f',brick:'#995140',high:'#ec965e',
+      roof:['#173843','#276261','#489a89','#94dab4'],leaf:['#182236','#35303a','#6b393a','#ab5939','#ffc466']},
     {sky:['#070d28','#16284f','#215a79','#3eaba8','#8df2c9','#417284','#171d3c'],
       rim:'#78d5c4',sun:'#e8ffdd',fire:'#2bfdd7',frost:'#a4ffee',lo:'#1a223c',stone:'#273953',brick:'#39546a',high:'#5b9799',leaf:['#0c2335','#133648','#164c58','#23736d','#70d9a5']},
-    {sky:['#09071d','#33163e','#7c2450','#da3b51','#ff9b62','#852552','#230f2a'],
-      rim:'#ee6e69',sun:'#ffc888',fire:'#ff284f',frost:'#ffb473',lo:'#34142f',stone:'#552039',brick:'#8e2c43',high:'#c24b56',leaf:['#320e25','#57112a','#952135','#d2393c','#ff9659']}
+    {sky:['#100f35','#46296e','#936bb2','#dfa8de','#fff0ed','#8a76ba','#2a1f54'],
+      rim:'#ddc1ff',sun:'#e9fffc',fire:'#4fffd3',frost:'#c6fff1',lo:'#30224c',stone:'#605081',brick:'#b095bb',high:'#fbe6d9',
+      leaf:['#271844','#4a2861','#714381','#b98ffe','#75ffd9']}
   ];
   // Related settlements share a building tradition, but retain their own
   // weather, skyline and light even at a glance from the landing.
   const variants=[
-    {sky:['#051931','#313154','#85606d','#feac57','#ffec99','#b8695a','#45233b'],
-      rim:'#ffcf76',sun:'#fffaca',fire:'#ff982a',frost:'#fff3a1',lo:'#382539',stone:'#875149',brick:'#b66e44',high:'#eab265',leaf:['#3b2432','#61413c','#b16732','#e39642','#ffcd6a']},
-    {sky:['#090e2b','#1b2858','#3c5391','#6599c8','#c7e6f4','#696fa0','#191939'],
-      rim:'#adc7f3',sun:'#fffee4',fire:'#85d6ff',frost:'#d2fbff',lo:'#191d3b',stone:'#333657',brick:'#404f77',high:'#798eb2',leaf:['#162642','#262e4b','#434f69','#537399','#afd9ea']},
-    {sky:['#0c1025','#2e1740','#752161','#be558e','#ff9e87','#873d6d','#301739'],
-      rim:'#efa6d4',sun:'#ffe2c9',fire:'#f05b9a',frost:'#ffd1cb',lo:'#2c1732',stone:'#5b2449',brick:'#8f3560',high:'#cb5e74',leaf:['#260e26','#572443','#832958','#d1495f','#ffa572']}
+    {sky:['#202449','#446796','#a9b9ca','#ffdeab','#ffefbb','#b69b93','#452c49'],day:true,
+      rim:'#ffe0af',sun:'#fffbd9',fire:'#ff9b32',frost:'#fff0a9',lo:'#38354a',stone:'#796c72',brick:'#c2ad94',high:'#ffeac4',
+      roof:['#252340','#35385a','#6c728a','#c3bed0'],leaf:['#30233b','#4a293d','#8a313d','#c95143','#f7a066']},
+    {sky:['#326b8a','#6ca4b7','#b5d3be','#ffdd94','#ffeab2','#c3965b','#583844'],day:true,
+      rim:'#fff3c5',sun:'#ffffd9',fire:'#ffb950',frost:'#fffab5',lo:'#423539',stone:'#854e37',brick:'#cf8b50',high:'#ffdf91',
+      roof:['#793739','#a34234','#d56836','#ffc457'],leaf:['#24353c','#405a36','#789043','#bec452','#ffe575']},
+    {sky:['#060a24','#121239','#27236b','#544992','#9499e5','#47407b','#1d1742'],
+      rim:'#aaa8ff',sun:'#e5eaff',fire:'#ffa947',frost:'#fff5ac',lo:'#181539',stone:'#363063',brick:'#524b8d',high:'#938fc9',
+      leaf:['#160f31','#25204a','#313b72','#5868a6','#b3dbff']}
   ];
   const alternate=(id,town)=>town?.size===[2,0,1][id];
   // Symbols on the road are unique to a location. A negative distance
@@ -40,9 +45,9 @@ const raidArt=(()=>{
   // The plan stores only positions and recipes until the camera visits them.
   const districts=[
     [
-      ['orchard','mill','farm','oak','barn','hut'],
-      ['market','inn','washing','well','house','mill','market'],
-      ['tower','guild','oak','chapel','washing','tower']
+      ['market','house','kiln','washing','hut','belfry'],
+      ['kiln','inn','washing','well','house','market','kiln'],
+      ['tower','guild','kiln','chapel','washing','belfry']
     ],[
       ['wreck','canal','ruin','ship','dead','arch','wreck'],
       ['wheel','bridge','ship','wreck','canal','wheel','dead','arch'],
@@ -50,22 +55,22 @@ const raidArt=(()=>{
     ],[
       ['ribs','wreck','gut','heart','dead','ribs','organ'],
       ['basilica','gut','splice','organ','ribs','arch','heart','wreck'],
-      ['splice','heart','basilica','arch','spire','organ','gut','ribs']
+      ['splice','heart','basilica','arch','pipes','organ','gut','ribs']
     ]
   ];
   const secondRoads=[
     [
-      ['mill','farm','spire','inn','washing','market','hut'],
-      ['belfry','market','guild','well','tower','inn','chapel','oak','house'],
-      ['guild','chapel','tower','spire','belfry','washing','inn','oak']
+      ['spire','causeway','oak','house','belfry','market','tower','causeway'],
+      ['belfry','market','guild','oak','tower','inn','causeway','chapel','house'],
+      ['guild','chapel','tower','causeway','spire','belfry','oak']
     ],[
-      ['ferry','ruin','dead','bridge'],
-      ['ship','canal','arch','wheel'],
-      ['wreck','dead','spire']
+      ['farm','mill','orchard','oak','mill','hut','barn'],
+      ['farm','well','washing','mill','ferry','orchard'],
+      ['oak','mill','house','market','barn','well']
     ],[
-      ['gut','wreck','organ','spire','ribs','heart'],
-      ['pipes','heart','ribs','ruin','basilica','dead','organ'],
-      ['arch','spire','pipes','splice','ribs','gut']
+      ['oratory','wreck','arch','dead','spire','lanterns','ruin'],
+      ['lanterns','arch','ruin','oratory','wreck','dead'],
+      ['spire','lanterns','wreck','arch','oratory','ruin']
     ]
   ];
   function settle(town){
@@ -90,7 +95,7 @@ const raidArt=(()=>{
       const f=(x-west)/width,sector=f<.42?0:f<.68?1:2;
       const types=zones[sector],k=n[sector]++;
       let kind=types[(k+floor(k/types.length)*2)%types.length];
-      if(!i)kind=(state.variant?['spire','ferry','gut']:['orchard','ship','dead'])[id];
+      if(!i)kind=(state.variant?['causeway','farm','lanterns']:['market','ship','heart'])[id];
       route.push([x,kind])
     }
     state.street=terrace(state,r,size)
@@ -128,14 +133,15 @@ const raidArt=(()=>{
     z.translate(520,112);
     const stops=p.sky.map((col,i)=>[[0,.21,.32,.46,.58,.75,1][i],col]);
     rect(z,vertical(z,-112,352,stops),-520,-112,1040,464);
-    for(let i=0;i<670;i++){
+    for(let i=0;i<(p.day?0:490);i++){
       const x=r(-520,520),v=r(-112,97);
       if(i%27===0){glow(z,x,v,9,p.rim,.5);speck(z,x,v,1,p.sun)}
       else rect(z,i%3?p.sun+'73':p.rim+'56',x,v)
     }
-    glow(z,sun,y,200,p.fire,.66,154);glow(z,sun,y,radius+65,p.frost,.57);
+    const halo=id===2?p.rim:p.day?p.sun:p.fire;
+    glow(z,sun,y,200,halo,p.day?.29:.66,154);glow(z,sun,y,radius+65,id===2?p.sun:p.frost,.57);
     oval(z,p.sun,sun,y,radius);
-    if(id===1){
+    if(id===1&&!s.variant){
       for(let i=0;i<31;i++){
         const x=round(r(-22,22)),h=round(r(-19,18));
         if(x*x+h*h<450)oval(z,'#7fbebc54',sun+x,y+h,r(2,6),r(1,4))
@@ -146,24 +152,21 @@ const raidArt=(()=>{
         line(z,'#b6efde8b',x,u,x+18,u-8);
         speck(z,x,u,1,p.sun);glow(z,x,u,8,p.fire,.6)
       }
-      if(s.variant){
-        oval(z,'#334e88',sun+6,y-7,radius);
-        glow(z,sun-11,y+13,39,p.rim,.56)
-      }
+    }else if(id===2&&s.variant){
+      // A crescent hangs above Hushwell. Only the old lamps are warm.
+      oval(z,'#302866',sun+7,y-6,radius-1);
+      glow(z,sun-17,y+19,48,p.rim,.53);
+      for(let i=0;i<4;i++)speck(z,sun+12+i*8,y-1-i*6,i%2+1,p.sun)
     }else if(id===2){
-      oval(z,s.variant?'#ef679b':'#ff5056',sun+1,y-1,radius-2);
-      oval(z,'#2d0c31',sun+2,y-2,radius-3);
+      oval(z,p.fire,sun+1,y-1,radius-2);
+      oval(z,'#301e54',sun+2,y-2,radius-3);
       for(let i=0;i<58;i++){
         const a=r()*tau,b=r(radius-4,radius+2),h=r(1,13);
-        line(z,i%2?'#ff834aae':'#ffcc72aa',sun+b*cos(a),y+b*sin(a),sun+(radius+h)*cos(a+.05),y+(radius+h)*sin(a+.05))
+        line(z,i%2?'#bcfbffae':'#ecd0ffaa',sun+b*cos(a),y+b*sin(a),sun+(radius+h)*cos(a+.05),y+(radius+h)*sin(a+.05))
       }
-      glow(z,sun-19,y+37,39,s.variant?'#ef527e':'#ff5c21',.77);
-      if(s.variant){
-        for(const i of [-1,1])cable(z,'#ffacb4',sun-42,y,sun+42,y,10*i,2);
-        oval(z,p.rim,sun,y,7,10);oval(z,p.sun,sun,y,3,9)
-      }
+      glow(z,sun-19,y+37,39,p.fire,.66)
     }else{
-      for(let i=0;i<10;i++)rect(z,'#ffbc5e',sun+r(-45,0),y+7+i*2,r(32,75));
+      if(!p.day)for(let i=0;i<10;i++)rect(z,'#ffbc5e',sun+r(-45,0),y+7+i*2,r(32,75));
       for(const j of [-2,-1,1,2])poly(z,'#ffdb870e',[sun-6,y,sun+6,y,sun+96*j+21,201,sun+80*j-22,201])
     }
     s.sky=z.canvas;
@@ -198,12 +201,12 @@ const raidArt=(()=>{
       }
       if(near)oval(z,body,x,y+24,w+28,36);
       for(let j=-w;j<=w;j+=9){
-        const a=x+j,h=round(r(7,id===2?68:52)*(1-.6*abs(j)/w)),v=y-h;
+        const a=x+j,h=round(r(7,p===variants[1]?19:p===variants[2]?23:id===2?36:43)*(1-.6*abs(j)/w)),v=y-h;
         if(id!==1||j>0){
           rect(z,body,a-4,v,10,h+3);rect(z,edge+'69',a-4,v,1,h);
-          poly(z,body,[a-6,v+1,a+2,v-(id===2?h:round(h*.36)),a+7,v+1]);
+          poly(z,body,[a-6,v+1,a+2,v-round(h*(p===worlds[2] ? .65 : .36)),a+7,v+1]);
           if(id===0||r()>.67)for(let k=5;k<h;k+=8)rect(z,p.sun+'a7',a+1,v+k,2,2);
-          if(id===2)line(z,body,a-3,v+6,a-15,v-9)
+          if(p===worlds[2])line(z,body,a-3,v+6,a-15,v-9)
         }else{
           rect(z,body,a-4,v,6,h+2);
           rect(z,body,a-5,v,8,3);rect(z,edge+'99',a-5,v,8);
@@ -243,10 +246,10 @@ const raidArt=(()=>{
     const c=sheet(1024,180),dusk=ink(p.lo,p.sky[3],.18),lit=ink(p.high,p.sky[4],.28);
     const edge=ink(p.stone,p.sky[3],.26);
     for(let i=0;i<25;i++){
-      const x=i*41+15,v=round(r(88,125)-size*9-(id===2?size*10:0));
+      const x=i*41+15,v=round(r(88,125)-size*9+(id===2?15:0));
       const w=round(r(11,22)),h=round(r(12,25)+size*4);
       rect(c,dusk,x-w,v,w*2,180-v);
-      if(id===1){
+      if(p===worlds[1]){
         for(let k=-w;k<=w;k+=7)rect(c,dusk,x+k,v-r(6,24),5,24);
         for(let j=0;j<3;j++)strand(c,r,x+r(-w,w),v,32,p.leaf);
         const y=52+round(16*cos(i*.7));
@@ -260,7 +263,7 @@ const raidArt=(()=>{
           oval(c,dusk,x,v-h-14,6,5)
         }
       }else{
-        const height=id===2&&i%2===0?h+24:h;
+        const height=p===worlds[2]&&i%2===0?h+8:h;
         poly(c,dusk,[x-w-3,v+1,x,v-height,x+w+3,v+1]);
         line(c,edge,x-w-3,v+1,x,v-height);
         rect(c,dusk,x-w+5,v-height+5,4,height);
@@ -299,23 +302,25 @@ const raidArt=(()=>{
     rect(c,vertical(c,60,178,[[0,p.sky[3]+'00'],[.67,p.lo+'90'],[1,night+'db']]),0,60,1024,120);
     return c.canvas
   }
-  function distant(z,cam,w,t){
+  function distant(z,cam,w,t,foundry){
     const {sky,wisp,far,near,id,p}=state;
     z.drawImage(sky,-520-clamp(round(cam*.032),-95,95),-112);
     z.globalAlpha=.66;tile(z,wisp,w,-cam*.072+t*2.3,-86);
     z.globalAlpha=.78;tile(z,far,w,-cam*.164-56,-14);
+    if(foundry)bellwakeArt.skyline(z,cam,w,t,foundry);
     z.globalAlpha=.82;tile(z,near,w,-cam*.39+162,-14);
+    if(typeof vista!=='undefined'&&state.town)vista.draw(z,cam,w,t,state.id+(state.variant?4:1),state.p,state.town);
     if(state.town){
       const {west,gate,size}=state.town;
       const proximity=smooth(west+95,west+515,cam)*smooth(gate+114,gate-142,cam);
-      z.globalAlpha=(.45+.14*size+(id===2 ? .12 : 0))*proximity;
+      z.globalAlpha=(id===2 ? .49 : .45+.14*size)*proximity;
       if(z.globalAlpha>.002)tile(z,state.street,w,-cam*.59+473,49)
     }
     z.globalAlpha=1;
     for(let i=0;i<8;i++){
       const x=round((t*(id===1?-7:13)-cam*.21+10033+i*9)%929-465),y=round(72+sin(i*2.1)*4+i*2+cos(t*1.1));
       if(abs(x)>w/2+8)continue;
-      if(id===1){glow(z,x,y,9,p.fire,.52);rect(z,p.sun,x,y,2)}
+      if(p===worlds[1]){glow(z,x,y,9,p.fire,.52);rect(z,p.sun,x,y,2)}
       else for(const s of signs)line(z,p.lo,x,y,x+3*s,y+round(sin(t*5+i)*2))
     }
   }
@@ -357,14 +362,14 @@ const raidArt=(()=>{
     rect(z,night,x-w*.5-3,y,w+6,3);rect(z,p.brick,x-w*.5-2,y,w+4,1)
   }
   function roof(z,p,r,x,y,a,h,banner=false){
-    const tip=y-h;
+    const tip=y-h,slate=p.roof;
     poly(z,night,[x-a-4,y+2,x,y-h-3,x+a+4,y+2]);
     for(let j=0;j<h;j++){
       const w=round(a*(j/h)**1.35);
-      rect(z,j%5===0?night:j%5===1?p.brick:p.lo,x-w,tip+j,w*2+1);
+      rect(z,j%5===0?night:j%5===1?(slate?.[2]||p.brick):(slate?.[1]||p.lo),x-w,tip+j,w*2+1);
       rect(z,'#130f21a4',x+1,tip+j,w);
       rect(z,j%5?brass:flax,x-w-1,tip+j,2);
-      if(j%5===2)for(let i=-w+2;i<w-1;i+=5)rect(z,r()>.4?p.stone:p.brick,x+i,tip+j,2)
+      if(j%5===2)for(let i=-w+2;i<w-1;i+=5)rect(z,r()>.4?(slate?.[0]||p.stone):(slate?.[2]||p.brick),x+i,tip+j,2)
     }
     rect(z,night,x-a-3,y-2,2*a+7,5);rect(z,p.high,x-a-2,y-1,2*a+4);
     rect(z,brass,x,tip-5,1,7);speck(z,x,tip-4,1,flax);
@@ -443,9 +448,9 @@ const raidArt=(()=>{
       poly(z,night,[-w-12,y+1,-w+5,y-31,w-12,y-31,w+11,y+1]);
       for(let j=0;j<6;j++){
         const a=-w+5-j*3,b=w-14+j*4,k=y-30+5*j;
-        rect(z,'#843846',a,k,b-a,4);rect(z,'#d57045',a,k,b-a);
+        rect(z,p.roof[1],a,k,b-a,4);rect(z,p.roof[2],a,k,b-a);
         for(let n=a+3;n<b-3;n+=7){
-          rect(z,p.lo,n,k,1,4);rect(z,r()>.36?'#e58c49':'#a2453e',n+1,k+1,3);
+          rect(z,p.roof[0],n,k,1,4);rect(z,r()>.36?p.roof[3]:p.roof[2],n+1,k+1,3)
         }
       }
       const cx=barn?-11:town?11:3;
@@ -571,7 +576,7 @@ const raidArt=(()=>{
     const y=guild?91:119;
     blocks(z,p,r,-54,y,109,217-y);
     for(let v=y;v<174;v+=29){
-      rect(z,'#ca7451',-54,v,109,25);
+      rect(z,p.brick,-54,v,109,25);
       for(let i=-2;i<=2;i++){
         const u=i*21;
         line(z,p.lo,u-11,v+19,u+4,v,2);
@@ -654,14 +659,14 @@ const raidArt=(()=>{
       const x=round(r(-73,72)),y=round(r(192,210));
       rect(z,p.lo,x,y,round(r(9,22)),218-y);
       rect(z,p.high,x,y,11);
-      if(state.id===1&&n%2===0){
+      if(p===worlds[1]&&n%2===0){
         live.push(['spirit',x,y-45,12]);
         rect(z,p.high,x+4,y-9,2,10);oval(z,p.fire,x+5,y-10,4,2)
       }
     }
   }
   function keep(z,p,r,live,x,y,w,castle){
-    const ruins=state.id===1,choir=state.id===2;
+    const ruins=p===worlds[1]||p===variants[2],choir=p===worlds[2];
     if(ruins)y+=round(r(18,47));
     const b=y+23;
     blocks(z,p,r,x-w,y,2*w,216-y);
@@ -681,7 +686,9 @@ const raidArt=(()=>{
       roof(z,p,r,x,y,w+5,round(w*1.8),!choir);
       if(!choir)live.push(['flag',x+1,y-round(w*1.8)-23,castle?26:18])
     }
-    if(castle&&!ruins&&!choir){
+    if(p===variants[0]&&!castle){
+      live.push(['pennon',x+w+1,b+2,56])
+    }else if(castle&&!ruins&&!choir){
       for(let k=-1;k<=1;k+=2){
         const u=x+k*(w-1);
         poly(z,night,[u-6,y+29,u+7,y+29,u+7,y+76,u,y+85,u-6,y+76]);
@@ -692,7 +699,7 @@ const raidArt=(()=>{
     }
   }
   function citadel(z,p,r,live,court){
-    const ruins=state.id===1,flesh=state.id===2;
+    const ruins=p===worlds[1]||p===variants[2],flesh=p===worlds[2];
     if(court){
       for(const d of signs)keep(z,p,r,live,110*d,72+(d===1?14:0),19,true);
       keep(z,p,r,live,0,49,25,true)
@@ -762,8 +769,8 @@ const raidArt=(()=>{
     for(const d of signs)for(let i=0;i<6;i++){
       const u=x+d*(w+round(r(-6,4))),v=y-w-6+i*9;
       line(z,p.lo,u,v,u-d*w*.6,v+7,4);
-      line(z,'#d29280',u,v,u-d*w*.6,v+7,2);
-      line(z,'#ffbd84',u,v,u-d*5,v+2)
+      line(z,p.brick,u,v,u-d*w*.6,v+7,2);
+      line(z,p.high,u,v,u-d*5,v+2)
     }
     live.push(['heart',x,y,w])
   }
@@ -775,8 +782,8 @@ const raidArt=(()=>{
     oval(z,night,x,y,w,w*.66);
     for(const s of signs)for(let j=-w+3;j<w;j+=5){
       const v=y+s*round(.6*Math.sqrt(w*w-j*j)),u=x+j;
-      poly(z,'#e3b990',[u-2,v,u+3,v,u,v-s*r(4,12)]);
-      line(z,'#ab5f64',u-2,v,u,v-s*4)
+      poly(z,p.high,[u-2,v,u+3,v,u,v-s*r(4,12)]);
+      line(z,p.brick,u-2,v,u,v-s*4)
     }
     live.push(['eye',x,y,w])
   }
@@ -799,8 +806,8 @@ const raidArt=(()=>{
           const x=d*(28+i*7),y=123+i*8,h=round(r(26,51));
           cable(z,night,x,217,x-d*18,y,-11,10);
           cable(z,p.brick,x+1,217,x-d*18+1,y,-11,7);
-          cable(z,'#cd7f6a',x,214,x-d*18,y,-11,4);
-          poly(z,'#f1c99b',[x-d*18,y,x-d*12,y+9,x-d*11,y-h]);
+          cable(z,p.high,x,214,x-d*18,y,-11,3);
+          poly(z,p.high,[x-d*18,y,x-d*12,y+9,x-d*11,y-h]);
           line(z,p.lo,x-d*19,y,x-d*11,y-h)
         }
       }
@@ -890,7 +897,7 @@ const raidArt=(()=>{
         const x=20*i,y=round(128+15*cos(i*7.4));
         chain(z,x,102,y-102,p.high);
         oval(z,night,x,y,8,12);oval(z,p.brick,x,y,6,11);
-        line(z,'#f69f8b',x-3,y-6,x-5,y+3);
+        line(z,p.high,x-3,y-6,x-5,y+3);
         for(let j=0;j<3;j++)line(z,p.lo,x-2+j,y+4,x-5+j*4,y+24);
         live.push(['heart',x,y,8])
       }
@@ -902,7 +909,7 @@ const raidArt=(()=>{
       const x=j*22,y=h+59;
       windowLight(z,p,live,x,y+48,13,42,false);
       if(!state.dim){
-        arch(z,x,y+47,8,34,'#950f49');
+        arch(z,x,y+47,8,34,p.stone);
         arch(z,x,y+41,4,27,p.fire);
         rect(z,night,x-1,y+15,2,34);
         live.push(['light',x,y+23,19])
@@ -924,7 +931,7 @@ const raidArt=(()=>{
         const u=x+d*(16+j*5),y=v+20+j*9;
         cable(z,night,x,y,u,y-21,18,5);
         cable(z,p.high,x+1,y,u,y-21,16,2);
-        poly(z,'#ea9794',[u-3,y-18,u+3,y-18,u+10*d,y-41])
+        poly(z,p.high,[u-3,y-18,u+3,y-18,u+10*d,y-41])
       }
     }
     if(rose){
@@ -947,7 +954,7 @@ const raidArt=(()=>{
       for(let i=0;i<5;i++){
         const x=round(r(-60,57)),y=round(r(66,89)),d=x<0?-1:1;
         cable(z,night,0,h+23,x,y,19,6);cable(z,p.high,0,h+24,x,y,17,3);
-        poly(z,'#d68989',[x-3,y+3,x+5,y+3,x+16*d,y-29])
+        poly(z,p.high,[x-3,y+3,x+5,y+3,x+16*d,y-29])
       }
       organ(z,r,p,live,0,h+21,19)
     }
@@ -1031,13 +1038,122 @@ const raidArt=(()=>{
       cable(z,night,0,208,d*64,121,-10,7);cable(z,p.brick,0,208,d*64,121,-10,3);
       for(let i=0;i<6;i++){
         const x=10*i*d,y=170-8*i;
-        poly(z,'#fba5c6',[x-2,y+17,x+3,y+17,x-5*d,y-4])
+        poly(z,p.high,[x-2,y+17,x+3,y+17,x-5*d,y-4])
       }
     }
     maw(z,r,p,live,0,151,25)
   }
+  // Bellwake. A pair of furnace flues bracket the glow of the iron grate.
+  // Rivets on the verdigris hood face the same way as the tiled roofs.
+  function kiln(z,p,r,live){
+    for(const d of signs){
+      const x=d*37,y=round(r(39,98));
+      blocks(z,p,r,x-10,y,20,214-y);
+      for(let j=y;j<158;j+=23){
+        rect(z,night,x-12,j,25,6);rect(z,p.roof[1],x-11,j+1,23,3);rect(z,p.roof[3],x-10,j+1,12);
+        for(let u=-8;u<=8;u+=8)rect(z,brass,x+u,j+2,2,2)
+      }
+      trim(z,p,x-14,y-4,29);rect(z,night,x-10,y-5,21,2);
+      if(!state.dim){
+        rect(z,p.fire,x-8,y-5,17);live.push(['smoke',x,y-5],['light',x,y-5,17])
+      }
+      chain(z,x+15*d,122,67,p.brick);
+      line(z,night,x,119,x+18*d,119,5);line(z,brass,x,117,x+18*d,117)
+    }
+    blocks(z,p,r,-45,136,90,81);
+    for(let j=0;j<39;j++){
+      const a=15+j;
+      rect(z,night,-a-2,101+j,2*a+5);
+      rect(z,p.roof[j%7===2?2:j%7===1?0:1],-a,101+j,2*a+1);
+      rect(z,p.roof[3],-a,101+j,2);rect(z,'#10112764',7,101+j,a-6)
+    }
+    for(const d of signs){
+      line(z,night,7*d,101,19*d,139,3);line(z,brass,7*d,101,19*d,139);
+      windowLight(z,p,live,d*35,186,8,32)
+    }
+    trim(z,p,-18,99,37);trim(z,p,-53,138,106);
+    arch(z,0,215,52,68,night);arch(z,0,215,46,64,p.brick);arch(z,0,215,42,62,inkstone);
+    if(!state.dim){
+      arch(z,0,210,36,52,'#cc3a18');arch(z,0,210,32,44,p.fire);arch(z,0,210,26,34,p.frost);
+      live.push(['light',0,181,39])
+    }
+    for(let j=-15;j<=15;j+=6)rect(z,night,j-1,155,3,60);
+    for(let i=0;i<2;i++)trim(z,p,-24,175+i*20,49)
+  }
+  // The pale arches at Highcairn carry the crown's forked, gold-stitched banners.
+  function causeway(z,p,r,live){
+    const y=round(r(118,147));
+    for(let j=-47;j<=47;j++){
+      const h=Math.sqrt(47*47-j*j);
+      rect(z,night,j,y-79,1,83-h);
+      rect(z,p.brick,j,y-79,1,79-h);
+      rect(z,p.stone,j,y-h-6,1,7);rect(z,p.high,j,y-h-7,1,2)
+    }
+    for(let i=0;i<17;i++){
+      const a=PI*i/16;
+      line(z,p.stone,48*cos(a),y-48*sin(a),63*cos(a),y-63*sin(a));
+      line(z,p.high,49*cos(a)+1,y-49*sin(a),63*cos(a)+1,y-63*sin(a))
+    }
+    for(const d of signs){
+      const x=d*52;
+      column(z,p,r,x,y-78,12,false);
+      rect(z,p.brick,x-9,y-63,18,265-y);
+      for(let i=-7;i<=7;i+=4)rect(z,p.high,x+i,y-61,2,259-y);
+      trim(z,p,x-15,y-27,31);trim(z,p,x-15,197,31);
+      live.push(['pennon',x,y-27,round(r(52,71))])
+    }
+    trim(z,p,-70,y-81,140);trim(z,p,-70,y-86,140);
+    for(let i=-56;i<=56;i+=14){
+      rect(z,night,i-4,y-97,9,11);rect(z,p.brick,i-3,y-96,7,10);
+      rect(z,p.high,i-4,y-97,9,2)
+    }
+    poly(z,night,[-24,y-83,0,y-101,24,y-83]);poly(z,p.high,[-19,y-84,0,y-98,19,y-84]);
+    oval(z,p.stone,0,y-81,13);oval(z,'#841630',0,y-81,11);
+    poly(z,flax,[-7,y-85,-3,y-81,0,y-87,3,y-81,7,y-85,5,y-77,-5,y-77]);
+    rect(z,brass,-5,y-75,10)
+  }
+  // Hushwell is a silent observatory. Broken piers carry catenaries of
+  // pendants; their chains stay anchored while the weights swing below.
+  function observatory(z,p,r,live,ring){
+    const left=round(r(53,102)),right=round(r(71,121));
+    for(const d of signs){
+      const x=d*53,y=d<0?left:right;
+      column(z,p,r,x,y,10,true);
+      trim(z,p,x-15,y+12,30);
+      for(let j=y+24;j<192;j+=22){
+        rect(z,p.lo,x-5,j,11,17);rect(z,p.high,x-4,j,2,14);
+        line(z,p.high,x-4,j+7,x+3,j+2);line(z,p.brick,x-4,j+10,x+3,j+14)
+      }
+    }
+    const sag=ring?11:27;
+    cable(z,night,-53,left+14,53,right+14,sag,3);
+    cable(z,p.high,-53,left+12,53,right+12,sag);
+    if(ring){
+      const cy=round((left+right)*.5)+51;
+      chain(z,0,cy-28,17,p.high);
+      for(const [r,col] of [[37,night],[34,p.brick],[31,p.high],[30,p.lo],[23,night],[22,p.high],[20,p.lo]]){
+        oval(z,col,0,cy,r)
+      }
+      for(let i=0;i<20;i++){
+        const a=PI*i/10;
+        line(z,i%5?p.brick:p.frost,24*cos(a),cy+24*sin(a),30*cos(a),cy+30*sin(a),2)
+      }
+      oval(z,p.high,0,cy,11);oval(z,p.lo,4,cy-3,10);
+      for(const d of signs)cable(z,p.brick,d*53,cy+4,d*33,cy+2,12,2);
+      if(!state.dim)live.push(['light',-5,cy+6,23])
+    }
+    for(let j=-3;j<=3;j++){
+      if(ring&&abs(j)<3)continue;
+      const x=j*13,f=.5+x/106,y=round(lerp(left,right,f)+14+4*f*(1-f)*sag);
+      const h=round(r(9,29))+(j%2?0:12);
+      live.push(['pendant',x,y,h])
+    }
+  }
   function landmark(z,r,live,kind){
     const p=state.p;
+    if(kind==='kiln')return kiln(z,p,r,live);
+    if(kind==='causeway')return causeway(z,p,r,live);
+    if(kind==='lanterns'||kind==='oratory')return observatory(z,p,r,live,kind==='oratory');
     if(kind==='farm'||kind==='orchard'||kind==='washing')return farm(z,p,r,live,kind);
     if(kind==='belfry'||kind==='well')return bellpost(z,p,r,live,kind==='well');
     if(kind==='ferry')return ferry(z,p,r,live);
@@ -1084,6 +1200,18 @@ const raidArt=(()=>{
       oval(z,night,0,0,6);oval(z,brass,0,0,4);oval(z,inkstone,0,0,2)
     }
   }
+  // Keep one frame's visible emitters for actor lighting. Reuse records
+  // without keeping any reference to the game, a building or its cache.
+  const lights=[],sources=[];
+  function illuminate(z,x,y,r,power){
+    if(state.dim)return;
+    const color=state.p.fire;
+    glow(z,x,y,r,color,power);
+    if(y>221)return;
+    const lamp=sources[lights.length]??={};
+    lamp.x=x;lamp.y=y;lamp.r=r;lamp.color=color;lamp.power=Math.min(1,.33+power);
+    lights.push(lamp)
+  }
   function animate(z,items,x,t,w){
     const p=state.p;
     for(const item of items){
@@ -1092,7 +1220,36 @@ const raidArt=(()=>{
       const extent=type==='sparrow'?80:type==='heart'?n*1.7:type==='light'?n:Math.max(37,(n||0)+6);
       if(abs(a)>w*.5+extent)continue;
       if(type==='light'){
-        if(!state.dim)glow(z,a,y,n,p.fire,.22+.11*sin(k*4.22)+.08*cos(k*2.5))
+        illuminate(z,a,y,n,.22+.11*sin(k*4.22)+.08*cos(k*2.5))
+      }else if(type==='pennon'){
+        rect(z,night,a-13,y-1,27,4);rect(z,brass,a-12,y,25,2);
+        for(let j=0;j<n;j+=2){
+          const x=a+round(j/n*(3+4*sin(k*2-j*.081))),v=y+j+2;
+          if(j>n-12){
+            const cut=round((j-n+12)*.62);
+            rect(z,night,x-10,v,11-cut,3);rect(z,night,x+cut,v,11-cut,3);
+            rect(z,'#ac1233',x-9,v,9-cut,2);rect(z,'#ac1233',x+cut+1,v,9-cut,2)
+          }else{
+            rect(z,night,x-10,v,21,3);rect(z,'#ac1233',x-9,v,19,2)
+          }
+          rect(z,'#e63d42',x-8,v,2,2);rect(z,brass,x+8,v,1,2);
+          if(j<=n-12)rect(z,'#741731',x+4,v,3,2);
+          if(j>=8&&j<=30){
+            const h=round(6-abs(j-19)*.49);
+            rect(z,flax,x-h,v,2*h+1,2);
+            if(h>3)rect(z,'#7f1430',x-h+3,v,2*h-5,2)
+          }
+        }
+      }else if(type==='pendant'){
+        const x=a+round(.1*n*sin(t*1.75+k*.12)),v=y+n;
+        line(z,night,a,y,x,v,2);line(z,p.brick,a,y,x,v);
+        poly(z,night,[x,v-4,x+5,v+3,x,v+13,x-5,v+3]);
+        if(!state.dim){
+          poly(z,p.fire,[x,v-2,x+3,v+3,x,v+10,x-3,v+3]);
+          rect(z,p.frost,x-1,v+1,3,5);
+          illuminate(z,x,v+3,19,.52+.12*sin(k*2))
+        }
+        rect(z,brass,x-4,v,9);rect(z,p.high,x,v+12,1,4)
       }else if(type==='water'){
         for(let j=0;j<n;j+=2){
           const h=218-y,b=round((t*(64+j)+j*13)%h);
@@ -1151,22 +1308,23 @@ const raidArt=(()=>{
         speck(z,a+5,y+4,2,flax)
       }else if(type==='spirit'){
         const b=round(y+sin(k)*4);
-        glow(z,a,b,15,p.fire,.46+.13*sin(t+u));
+        illuminate(z,a,b,15,.46+.13*sin(t+u));
         oval(z,p.frost,a,b,1,2);line(z,p.fire,a,b+1,a+3*sin(t+u),b+7)
       }else if(type==='eye'){
         const b=round(sin(k*.63)*n*.25),h=round(8*smooth(.97,.75,cos(t*1.48+u)));
-        oval(z,'#a52238',a+b,y,11,h);oval(z,'#ff7144',a+b,y,7,h*.88);
+        oval(z,p.stone,a+b,y,11,h);oval(z,p.fire,a+b,y,7,h*.88);
         oval(z,night,a+b,y,2,h*.81);
-        if(h>2)speck(z,a+b-3,y-2,1,flax);
+        if(h>2)speck(z,a+b-3,y-2,1,p.frost);
         glow(z,a+b,y,23,p.fire,.34)
       }else if(type==='heart'){
         const v=(k*1.62+99)%1,s=.37+.52*Math.max(0,sin(v*tau))**4;
-        glow(z,a,y,n*1.7,p.fire,s);
+        illuminate(z,a,y,n*1.7,s);
         for(let i=0;i<4;i++)rect(z,p.frost,a+sin(i*4.2)*5,y-n*.6+i*7,1,1+3*s)
       }
     }
   }
-  function ground(z,r,live,x){
+  function ground(z,r,live,x,wharf){
+    if(wharf)return bellwakeArt.pier(z,x);
     const {p,id,town}=state,west=town?.west??-2400;
     for(let j=0;j<240;j+=12){
       const h=round(r(42,91)+14*cos((x+j)*.021));
@@ -1204,28 +1362,28 @@ const raidArt=(()=>{
       const u=round(r(1,238)),v=round(r(205,216));
       if(j%3===0)rect(z,p.leaf[1],u,v,2,217-v);
       line(z,p.leaf[j%3+1],u,216,u+cos(u)*3,v+2);
-      if(j%5===0)rect(z,id===1?p.fire:p.leaf[4],u,v,2,2);
+      if(j%5===0)rect(z,p===worlds[1]?p.fire:p.leaf[4],u,v,2,2);
       if(j%4===0)rect(z,p.frost+'98',u,217,r(1,4))
     }
     for(let i=0;i<3;i++){
       const u=round(25+i*88+r(-13,13));
       foliage(z,r,p.leaf,u,232,17,5);
-      if(id===1){
+      if(p===worlds[1]){
         rect(z,p.rim,u+3,197,1,19);oval(z,p.fire,u+3,197,5,2)
-      }else if(id===2){
+      }else if(p===worlds[2]){
         for(let j=0;j<4;j++){
           const v=u+4*j-8;
           poly(z,p.brick,[v-3,217,v+2,217,v-2,round(r(197,210))])
         }
       }
     }
-    if(!id&&(town?x>=west+240&&x<west+(town.gate-west)*.36:x>=-1920&&x<-720)){
-      // The cornfields at the western mills catch the last sunlight.
+    if(p===variants[1]&&town&&x>=west+240&&x<town.gate-240){
+      // Fields roll gently beneath the mill sails at Reed End.
       for(let j=0;j<240;j+=2){
-        const h=round(r(12,25)+4*sin((x+j)*.061)),a=round(r(1,4));
-        line(z,r()>.4?'#70403c':'#985336',j,216,j+a,217-h);
-        line(z,r()>.5?'#c67c36':'#e89745',j+a,217-h,j+a,212-h);
-        rect(z,'#ffe690',j+a,212-h)
+        const h=round(r(10,19)+4*sin((x+j)*.061)),a=round(r(1,4));
+        line(z,r()>.4?'#6a5526':'#978536',j,216,j+a,217-h);
+        line(z,r()>.5?'#c98c34':'#fbcc60',j+a,217-h,j+a,212-h);
+        rect(z,'#fff1ac',j+a,212-h)
       }
     }
     if(x>=(town?.gate??1351)||x<west+470||!id){
@@ -1258,6 +1416,7 @@ const raidArt=(()=>{
     for(const [u,h,b] of node.platforms||[])if(abs(u-anchor)<w*.5+b*.5+10)platform(z,p,u-anchor,218-h,b,u+pulse)
   }
   function draw(z,cam,w,t,g){
+    lights.length=0;
     if(calm?.matches)t=0;
     const {raid}=g.drop,id=raid.index,dim=!!(raid.extinguished??raid.drained);
     const variant=alternate(id,raid.town);
@@ -1275,10 +1434,13 @@ const raidArt=(()=>{
     z.save();
     const p=state.p,anchor=round(cam),left=anchor-floor(w/2);
     state.player=(g.x??cam)-anchor;
-    distant(z,anchor,w,t);
+    const works=raid.town?.foundry&&typeof bellwakeArt!=='undefined'?raid.town:null;
+    distant(z,anchor,w,t,works);
+    if(works&&left<-1200)bellwakeArt.waterfront(z,anchor,w,t,g);
     // Scene-anchored structures move slightly slower than the path. The
     // distant castle catches up with the road as the camera reaches its gate.
     for(const [x,kind] of town?state.route:roads[id]){
+      if(works&&x<-1300)continue;
       const u=round((x-anchor)*(town ? .94 : .86));
       if(abs(u)>w/2+124)continue;
       const view=picture(x,248,240,124,16,(c,r,live)=>landmark(c,r,live,kind),109384+x*17+id);
@@ -1291,21 +1453,28 @@ const raidArt=(()=>{
     state.shade??=vertical(z,113,281,[[0,night+'00'],[.4,night+'47'],[.63,night+'aa'],[1,night+'00']]);
     rect(z,state.shade,-floor(w/2),113,w,168);
     for(let j=Math.max(town?town.west/240:-10,floor(left/240));j<=Math.min(9,floor((left+w)/240));j++){
-      const x=j*240,bank=picture('bank'+j,240,169,0,-185,(c,r,live)=>ground(c,r,live,x),89401+x+id);
+      const x=j*240,wharf=works&&x<-1200;
+      const bank=picture((wharf?'pier':'bank')+j,240,169,0,-185,(c,r,live)=>ground(c,r,live,x,wharf),89401+x+id);
       z.drawImage(bank.canvas,x-anchor,185);animate(z,bank.live,x-anchor,t,w)
     }
-    if(dim||raid.drained)rect(z,dim?'#0e0c298f':'#0e0c292a',-floor(w/2),-112,w,464);
+    if(typeof hillArt!=='undefined')hillArt.draw(z,anchor,w,t,g);
+    if(typeof ponds!=='undefined')ponds.back(z,anchor,w,t,g);
+    if(dim||raid.drained){
+      z.globalAlpha=calm?.matches||!Number.isFinite(raid.drainedAt)?1:smooth(0,1.8,g.drop.age-raid.drainedAt);
+      rect(z,dim?'#0e0c298f':'#0e0c292a',-floor(w/2),-112,w,464);
+      z.globalAlpha=1
+    }
     if(!town)platforms(z,cam,w,t,g);
-    for(let j=0;j<103;j++){
+    for(let j=0;j<24;j++){
       const u=round((j*179+t*(id===2?12:4)-anchor*.97+4400)%968-484);
       if(abs(u)>w/2+6)continue;
       const v=round(356-(j*73+t*(id===1?4:13+j%7))%466);
       if(v>155&&v<217&&j%4)continue;
-      z.globalAlpha=.49+.37*sin(j+t*1.62);
+      z.globalAlpha=.35+.24*sin(j+t*1.62);
       if(!(j%5))glow(z,u,v,8,p.fire,.9);
       rect(z,j%3?p.rim:p.frost,u,v,1+j%2,1)
     }
     z.restore()
   }
-  return {draw,platforms}
+  return {draw,platforms,lights:()=>lights}
 })();

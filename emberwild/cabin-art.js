@@ -8,7 +8,7 @@ const cabinArt=(()=>{
   let hull,weather,stamp;
   const widths=[40,28,28,26,28,26,30,30];
   const sprites=[];
-  const reduce=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  const reduce=typeof matchMedia==='function'?(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)')):{matches:false};
   function nail(c,x,y,col=G){
     rect(c,I,x-1,y,3,2);rect(c,O,x-1,y-1,2,2);rect(c,col,x-1,y-1)
   }

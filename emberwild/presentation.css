@@ -1,0 +1,254 @@
+/* The ship, menus and chart share the same brass edge and red pennant. */
+:is(#game,#harbor,#ferryJournal) :is(button,input,select,[tabindex]){
+  scroll-margin:8px
+}
+:is(#game,#harbor,#ferryJournal) :is(button,input,select,[tabindex]):focus-visible,
+html[data-input=pad] :is(#game,#harbor,#ferryJournal) :is(button,input,select,[tabindex]):focus{
+  outline:2px solid var(--gold);outline-offset:2px
+}
+#game #options button:focus-visible,html[data-input=pad] #game #options button:focus{
+  outline-offset:-2px;color:var(--paper)
+}
+#game #options button:focus-visible:before,html[data-input=pad] #game #options button:focus:before{
+  opacity:1
+}
+:is(#game,#harbor,#ferryJournal) button:enabled:active{
+  color:var(--paper);filter:brightness(1.16)
+}
+#overlay{scroll-padding-block:12px;overflow-x:hidden}
+#overlay:not([hidden]){animation:none}
+
+/* A two-column watch list keeps Resume and the final exit easy to find.
+   The ordinary four- and five-choice scenes retain their single column. */
+#simple:has(#options button:nth-child(7)){
+  width:min(49vw,620px);margin-left:42%
+}
+#overlay[data-screen=quay]:has(#simple:not([hidden]) #options button:nth-child(7)) #horizon:after{
+  background:linear-gradient(90deg,transparent 21%,#09152037 34%,#091520ed 52%,var(--deep))
+}
+#options:has(button:nth-child(7)){
+  width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px clamp(8px,1.2vw,18px);align-items:stretch
+}
+#options:has(button:nth-child(7)):before{
+  grid-column:1/-1;height:9px;margin:0 0 2px;
+  background:var(--spark) center / 9px 9px no-repeat,var(--rule) center / 100% 1px no-repeat
+}
+#options:has(button:nth-child(7)) button{min-width:0;flex-wrap:nowrap;overflow-wrap:anywhere}
+#options:has(button:nth-child(7)) :is(button:first-child,button:last-child,button:nth-last-child(2):nth-child(even)){
+  grid-column:1/-1
+}
+#options:has(button:nth-child(7)) button:first-child{
+  background:linear-gradient(90deg,#a84d352b,#edbd740b 72%,transparent);
+  color:var(--paper);padding-inline:.44em
+}
+#options:has(button:nth-child(7)) button:last-child{
+  margin-top:6px;border-top:1px solid var(--line)
+}
+#options button[data-key=""]:after,html[data-input=pad] #options button:after{display:none}
+#options button:not([data-key=""]):after{
+  padding:0 4px;min-width:21px;text-align:center;color:#fad494;
+  box-shadow:inset 0 -2px #ae793f70;background:#c7914d18
+}
+#options button:before{
+  transition:none;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 68%,4px 68%,4px 32%,0 32%)
+}
+#options button:is(:hover,:focus-visible) .waymark,
+html[data-input=pad] #options button:focus .waymark{filter:drop-shadow(1px 2px 0 #080f1c)}
+@media(max-width:1120px),(max-height:660px){
+  #options:has(button:nth-child(7)) button{font:var(--fine);column-gap:8px;padding:.23em .48em}
+  #options:has(button:nth-child(7)) button:first-child{font:var(--copy)}
+  #options:has(button:nth-child(7)) .waymark{width:20px}
+}
+@media(max-width:940px) and (min-aspect-ratio:1/1){
+  #simple:has(#options button:nth-child(7)){width:min(61vw,490px);margin-left:29%}
+  #overlay[data-screen=quay]:has(#simple:not([hidden]) #options button:nth-child(7)) #horizon:after{
+    background:linear-gradient(90deg,transparent 12%,#091520dd 39%,var(--deep))
+  }
+}
+@media(max-height:605px){
+  #simple:has(#options button:nth-child(7)) .emblem{display:none}
+  #simple:has(#options button:nth-child(7)) h1:has(canvas){width:min(38vw,44vh,275px)}
+  #options:has(button:nth-child(7)){gap:1px 8px;margin-top:5px}
+  #options:has(button:nth-child(7)) button:last-child{margin-top:2px}
+}
+@media(max-aspect-ratio:1/1){
+  #simple:has(#options button:nth-child(7)){
+    margin:0 auto;width:min(100%,520px);padding-bottom:clamp(0px,4vh,58px)
+  }
+  #overlay[data-screen=quay]:has(#simple:not([hidden]) #options button:nth-child(7)) #horizon:after{
+    background:linear-gradient(transparent 18%,#0d1e2def 69%,#0d1e2d)
+  }
+  #options:has(button:nth-child(7)) button{min-height:44px}
+}
+@media(max-width:710px){
+  #options:has(button:nth-child(7)) button{column-gap:5px;padding-inline:5px}
+  #options:has(button:nth-child(7)) button:not(:first-child):after{display:none}
+}
+@media(max-width:370px){
+  #simple:has(#options button:nth-child(7)){padding-bottom:0}
+  #options:has(button:nth-child(7)){gap:2px 6px}
+}
+@media(max-height:410px) and (min-aspect-ratio:1/1){
+  #simple:has(#options button:nth-child(7)) h1:has(canvas){width:132px}
+  #options:has(button:nth-child(7)) button{min-height:32px}
+  #simple:has(#options button:nth-child(7)) #details{margin:2px auto}
+  #options:has(button:nth-child(7)):before{display:none}
+}
+
+/* Let the ledger grow down the page while the map stays under the pointer.
+   There is one vertical scroll surface, including on short laptops. */
+#panel:is(.seaChart,.carpentry) .panelTop{row-gap:5px}
+#panel:is(.seaChart,.carpentry) .panelTop h2{min-width:0}
+#panel:is(.seaChart,.carpentry) :is(.ledger,.folio){min-width:0}
+#panel:is(.seaChart,.carpentry) :is(.seaLinks,.cargoTotals,.cabinActions){flex-wrap:wrap}
+#panel.seaChart :is(.seaLinks,.seaRoutes) button{min-width:0}
+#panel.seaChart .seaRoutes .routeTab[aria-pressed=true]{
+  background:linear-gradient(transparent 25%,#84d8c212)
+}
+#panel.seaChart .seaRoutes .routeTab[aria-pressed=true]:after{
+  height:2px;box-shadow:0 1px 0 #050e18
+}
+#panel.carpentry .cabinArrows button{min-width:44px;min-height:44px}
+@media(min-width:741px){
+  #panel.seaChart{align-self:start;margin-top:clamp(0px,calc(8vh - 50px),72px)}
+  #panel.seaChart .spread{align-items:start}
+  #panel.seaChart .folio{position:sticky;top:10px;max-width:max(360px,calc(153vh - 278px))}
+}
+@media(min-width:801px) and (min-aspect-ratio:1/1){
+  #panel.carpentry{align-self:start;margin-top:clamp(0px,calc(12vh - 58px),108px)}
+  #panel.carpentry .spread{align-items:start}
+  #panel.carpentry .folio{
+    position:sticky;top:10px;width:100%;max-width:max(365px,calc(172vh - 250px));justify-self:center
+  }
+}
+@media(max-height:570px) and (min-width:741px){
+  #panel.seaChart .folio{max-width:max(330px,calc(158vh - 240px))}
+  #panel.seaChart .seaRoutes{gap:2px 8px}
+  #panel.seaChart .routeTab{min-height:32px}
+}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+  #panel.carpentry .folio{margin-inline:auto}
+  #panel.carpentry .cabinActions{gap:5px 14px}
+  #panel.carpentry .plan{min-height:44px}
+}
+@media(max-width:740px){
+  #panel.seaChart .folio{max-width:100%}
+  #panel.seaChart .ledger{padding-top:10px;border-top:1px solid var(--line)}
+  #panel.seaChart :is(.routeTab,.vLink,.course){min-height:42px}
+  #panel.seaChart .routeTab .charge{width:16px}
+  #panel.seaChart .seaRoutes{gap:2px 10px}
+  #panel.seaChart .seaLinks{gap:4px 14px}
+}
+@media(max-width:480px){
+  #panel.carpentry .cabinArrows{gap:.65em}
+  #panel.carpentry .plan{font:var(--fine)}
+  #panel.carpentry .purse{text-align:center}
+  #panel.carpentry .cabinActions button{white-space:normal;text-align:left}
+  #panel.seaChart .seaRoutes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #panel.seaChart .routeTab{justify-content:start;text-align:left;justify-self:stretch}
+  #panel.seaChart .seaRoutes .routeTab:only-child{grid-column:1/-1;justify-content:center}
+}
+
+/* Sky crossing and boarding alerts. Reserve space for the flag and leave
+   enough room to tap the ship controls with a long destination name. */
+#crossing{gap:8px}
+#crossing>div{min-width:0}
+#crossingTitle,#crossingInfo{overflow-wrap:anywhere;text-wrap:balance}
+#crossing button{min-height:44px}
+#skyMeter{max-width:100%}
+@media(max-width:600px){
+  #crossing{left:max(9px,env(safe-area-inset-left));right:max(9px,env(safe-area-inset-right));gap:4px}
+  #crossing>div{padding-left:21px}
+  #crossing>div:before{width:13px;height:25px}
+  #crossingTitle,#crossing button{font:var(--fine)}
+  #crossing button{padding:0 .25em;max-width:26%}
+  #crossing button:after{width:10px;height:11px;flex:none;margin-left:4px}
+}
+
+/* Controller actions use the same little swallowtail as walking prompts.
+   The original keyboard shortcut stays in the document for assistive tech. */
+#padHint{
+  pointer-events:none;position:absolute;z-index:8;bottom:max(5px,env(safe-area-inset-bottom));
+  left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  gap:clamp(10px,2.1vw,30px);width:max-content;max-width:100%;padding:5px 20px;
+  font:var(--fine);color:var(--paper);text-shadow:var(--shadow);
+  background:linear-gradient(90deg,transparent,#07141fed 10% 90%,transparent)
+}
+#padHint span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#padHint kbd{
+  font:var(--fine);color:#ffe9b5;min-width:22px;text-align:center;line-height:20px;padding:0 4px;
+  background:#71313a;border-top:2px solid var(--gold);box-shadow:0 2px #391322
+}
+/* Reserve the footer while a pad owns the menu. The controls must not
+   shift when the temporary reminder disappears. */
+html[data-input=pad] #game #overlay{
+  padding-bottom:max(44px,calc(env(safe-area-inset-bottom) + 40px))
+}
+@media(max-aspect-ratio:1/1) and (min-height:651px){
+  html[data-input=pad] #game #creator{padding-bottom:max(44px,calc(env(safe-area-inset-bottom) + 40px))}
+}
+@media(max-height:650px){
+  #game:has(#indoors:not([hidden]) #creator:not([hidden])) #padHint{display:none}
+}
+html[data-input=pad] #game :is(#context,#roomAction)[aria-keyshortcuts=E]{--pad-label:"Y"}
+html[data-input=pad] #game #context[aria-keyshortcuts=Z]{--pad-label:"RB";--pad-width:30px}
+html[data-input=pad] #game #roomAction[aria-keyshortcuts=W]{--pad-label:"A"}
+html[data-input=pad] #game #roomAction[aria-keyshortcuts=S]{--pad-label:"Down";--pad-width:48px}
+html[data-input=pad] #game :is(#context,#roomAction):is([aria-keyshortcuts=E],[aria-keyshortcuts=Z],[aria-keyshortcuts=W],[aria-keyshortcuts=S]) .sr:not(:empty){
+  font-size:0;width:var(--pad-width,22px)
+}
+html[data-input=pad] #game .prompt .sr:not(:empty):before{content:var(--pad-label,none);font:var(--fine)}
+@media(max-width:580px){
+  #padHint{gap:12px;padding-inline:10px}
+  #padHint span{gap:4px}
+  #padHint span:nth-child(n+3){display:none}
+}
+
+/* Short, single-shot flourishes. All hit areas stay in their resting place. */
+@keyframes portVeil{from{opacity:.66}to{opacity:1}}
+@keyframes portRule{from{transform:scaleX(.2);opacity:.4}to{transform:scaleX(1);opacity:1}}
+@keyframes portHoist{from{translate:0 -6px;opacity:.58}70%{translate:0 1px}to{translate:0 0;opacity:1}}
+@keyframes portWake{from{opacity:.65;translate:-5px 0}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-calm]) :is(#overlay,#harbor,#ferryJournal,#padHint):not([hidden]){
+    animation:portVeil 140ms ease-out
+  }
+  html:not([data-calm]) #options:before,
+  html:not([data-calm]) #game .panelTop:after,
+  html:not([data-calm]) #game .routeTab[aria-pressed=true]:after{
+    transform-origin:left;animation:portRule 190ms ease-out
+  }
+  html:not([data-calm]) #options:before{transform-origin:center}
+  html:not([data-calm]) :is(#game .chartMast .standard,#game #crossing:not([hidden])>div:before,#harbor .harborDesk .guildFlag){
+    animation:portHoist 225ms ease-out
+  }
+  html:not([data-calm]) #game .chartMast .seaTitle{animation:portWake 155ms ease-out}
+  html:not([data-calm]) #game #options button:before{transition:opacity 90ms ease-out}
+  html:not([data-calm]) #game #options .waymark{transition:translate 105ms ease-out}
+  html:not([data-calm]) #game #options button:is(:hover,:focus-visible) .waymark,
+  html[data-input=pad]:not([data-calm]) #game #options button:focus .waymark{translate:3px 0}
+  html:not([data-calm]) :is(#game,#harbor,#ferryJournal) button:enabled:active :is(.waymark,.charge,.glyph,.guildFlag,canvas[data-icon]){
+    translate:0 2px
+  }
+}
+
+
+/* Keep the fare and action together. Records and cargo follow the rule. */
+#panel.seaChart .chartMast + .seaRisk{border:0;margin-top:0;padding-top:0}
+#panel.seaChart .course + .seaLinks{border-top:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin:4px 0 10px}
+#panel.seaChart .seaEntry.seaLoss{font:var(--fine);margin:2px 0}
+#panel.seaChart .seaEntry.seaLoss span:last-child{color:#ffab8b}
+@media(min-width:380px) and (max-width:520px){
+  #panel.seaChart .seaRoutes{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px}
+  #panel.seaChart .routeTab{gap:3px}
+  #panel.seaChart .routeTab .charge{width:13px}
+}
+@media(min-width:741px) and (max-height:780px){
+  #panel.seaChart .chartMast{gap:2px 10px;padding-bottom:8px;margin-bottom:10px}
+  #panel.seaChart .chartMast .standard{width:46px}
+  #panel.seaChart .ledger :is(.seaLord,.seaNote,.seaLoss){font:var(--fine);margin-block:.3em}
+  #panel.seaChart .ledger .course{margin-top:.18em}
+  #panel.seaChart .ledger .seaFine{margin-block:.22em}
+}

@@ -21,6 +21,44 @@ const treasury=(()=>{
     ['Wild bloom','Finishers root and poison. Dash attacks siphon a heart every 5s.'],
     ['Eventide','Finishers pull foes inward and burst for 4 damage. Double below 25%.']
   ];
+  // Makers are descriptive, not extra crafting requirements. These marks
+  // also appear on the coat, cloak and fastenings of each family.
+  const weaponMakers=[
+    ['Sanctuary Forge','A bell guard for the keepers on foot.'],
+    ['Sanctuary Forge','Red cord flies under a leaf of sea glass.'],
+    ['Sanctuary Forge','Two brass rivets bind the quarry steel.'],
+    ['Briar Walk Smiths','The green hook curls like a new frond.'],
+    ['Lily Vault Cutters','Three tines split the ice at the waterline.'],
+    ['Highcairn Guard','The sun sits low between twin flares.'],
+    ['Starbridge Pilots','A fine point slips through a closing gap.'],
+    ['Orchard Coopers','The pruning hook still catches on the pull.'],
+    ['Bellwake Foundry','Its guard bears the shape of a gate shield.'],
+    ['Hollow Moon Guild','A venom groove follows the petal curve.'],
+    ['Lily Vault Cutters','Light forks at the tip of the crystal.'],
+    ['Reed End Millers','A saw from the mill keeps its iron teeth.'],
+    ['Hollow Moon Guild','A pale edge follows a sliver of night.'],
+    ['Starbridge Pilots','A forked rod draws lightning to the deck.'],
+    ['Orchard Coopers','Red sap runs through the heartwood.'],
+    ['Dawn Conservatory','A fallen star points the way up.'],
+    ['Briar Walk Smiths','A single rose hides a hooked thorn.'],
+    ['Hushwell Choir','Two crescents close around an empty sky.']
+  ].map(([maker,detail])=>({maker,detail}));
+  const weaponCraft=index=>weaponMakers[index];
+  const workshops=[
+    ['Orchard Coopers','Oak scales cradle a brass acorn.','#c8cd91'],
+    ['Rookery Sailmakers','A flight feather marks the split silk.','#99dcd8'],
+    ['Highcairn Guard','Sun rays flare from a hammered disk.','#f7c476'],
+    ['Bellwake Tanners','Flames lick the edges of smoked hide.','#f4906c'],
+    ['Rainwell Weavers','A single dewdrop hangs from the folds.','#c4c1ea'],
+    ['Briar Walk Smiths','Barbed iron curls around a rosebud.','#afcf95'],
+    ['Lily Vault Cutters','Slivers of skyglass form paired wings.','#a5e1e6'],
+    ['Mournfen Divers','A pearl rests inside a curling wave.','#87c7e6'],
+    ['Bellwake Foundry','A brass bell hangs from a red cord.','#ebbd7c'],
+    ['Hollow Moon Guild','A silver crescent breaks the dark bark.','#c9a3d3'],
+    ['Dawn Conservatory','An open halo crowns ivory scales.','#f5dfad'],
+    ['Starbridge Pilots','The north star guides a forked train.','#a9c5f3']
+  ].map(([maker,detail,tint])=>({craft:{maker,detail},tint}));
+  const familyCraft=family=>workshops[family]?.craft;
   const mail=[
     ['Emberhide',2,0,'#ff835a','Taking damage ignites foes within 90 steps.'],
     ['Mistveil',0,2,'#9cecda','Perfect dodges grant 0.45s more invulnerability.'],
@@ -33,6 +71,39 @@ const treasury=(()=>{
     ['Skywarden',2,2,'#b6caff','Your first lethal blow per journey leaves one heart and a shield.']
   ];
   for(const [name,hp,speed,tint,summary] of mail)armors.push({name,hp,speed,tint,summary});
+  // Island order is also the order on the chart. A coat works immediately.
+  // The other three pieces are suggestions, never an activation requirement.
+  const builds=[
+    {name:'Ringing Guard',armor:8,weapon:12,charm:8,skill:9,source:'Marshal Orra · Bellwake',
+      effect:'Every third perfect dodge staggers nearby foes for 1s.',
+      cue:'Dodge through three strikes',
+      tip:'Dodge through a hit to chill the pack. On the third toll, use Gloaming to counter while the guards stagger.'},
+    {name:'Rising Tide',armor:7,weapon:14,charm:2,skill:7,source:'The Hollow King · Mournfen',
+      effect:'Healing sends out a wave and blocks one hit for 2.5s.',
+      cue:'Heal to turn aside a hit',
+      tip:'Use a draught just before impact. Save a Bloodoak finisher for a wounded foe to bring the wave back.'},
+    {name:'Briar Snare',armor:9,weapon:9,charm:9,skill:3,source:'Mother Many · The Choir',
+      effect:'Poisoned kills root nearby foes for 1.3s.',
+      cue:'Poison one foe in a crowd',
+      tip:'Poison the weakest foe first. Its roots hold the others in reach of your next Foxglove finisher.'},
+    {name:'Falling Sky',armor:11,weapon:17,charm:0,skill:2,source:'Regent Vale · Highcairn',
+      effect:'Fall 36 steps to charge your next hit for +6 damage.',
+      cue:'Hold jump, fall, then strike',
+      tip:'Let a full jump carry you past the crest. Strike on the descent, then pull the survivors together with Eclipse.'},
+    {name:'Fire Trail',armor:3,weapon:5,charm:10,skill:1,source:'The Ferryman · Reed End',
+      effect:'After taking damage, leave burning footprints for 4s.',
+      cue:'Take a hit, then lead them back',
+      tip:'Run past a group after taking a hit. Turn and catch the pursuers with Solstice while they burn.'},
+    {name:'Second Wind',armor:6,weapon:15,charm:4,skill:12,source:'The First Voice · Hushwell',
+      effect:'Airborne kills lift you and refresh your air dash.',
+      cue:'Jump, dash, then land an air kill',
+      tip:'Dash low into the first target and strike in midair. A kill gives you lift and another dash to reach the next foe.'}
+  ];
+  const signature=i=>builds.find(build=>build.armor===i);
+  for(const build of builds){
+    const coat=armors[build.armor];
+    coat.summary=build.effect+' '+coat.summary
+  }
   // One row per silhouette. The first twelve persistent IDs are the original
   // coats. Ear studs and pendants are interchangeable between ears.
   const slots=['hat','pants','boots','gloves','shoulders','cape','leftEar','rightEar','necklace'];
@@ -59,7 +130,7 @@ const treasury=(()=>{
     for(const [key,n] of Object.entries(mods))base[key]=(base[key]||0)+n;
     return base
   }
-  armors.forEach((item,family)=>Object.assign(item,{slot:'top',family,set:sets[family]}));
+  armors.forEach((item,family)=>Object.assign(item,{slot:'top',family,set:sets[family],tint:workshops[family].tint}));
   for(const [slot,base,names] of rows){
     names.split('|').forEach((name,family)=>{
       const mods=merge({...base},affinity[family]);
@@ -129,6 +200,9 @@ const treasury=(()=>{
   const kinds=['weapon','armor','charm','material','supply'];
   const groups=[gear,armors,charms,materials,supplies];
   const piece=(k,i)=>groups[k][i];
+  // The field pack and permanent inventory show the same maker, even
+  // before a new piece has been brought home.
+  const craftMark=(k,i)=>k===0?weaponCraft(i):k===1?familyCraft(piece(k,i)?.family):null;
   const quality=['Common','Fine','Rare','Relic','Mythic'];
   const tint=['#c6babc','#a5e2ac','#89d6ff','#d1a4ff','#ffd17c'];
   // A fixed recipe is also the fallback for an unlucky expedition.
@@ -166,7 +240,7 @@ const treasury=(()=>{
     return ['Blacksmith','Armory','General Store'][k]||''
   }
   function recipe(k,i){return recipes.find(r=>r.kind===k&&r.index===i)}
-  return {slots,describe,fits,bonuses,improvement,traits,charms,materials,supplies,kinds,groups,quality,tint,recipes,piece,tier,origin,recipe}
+  return {builds,signature,familyCraft,weaponCraft,craftMark,slots,describe,fits,bonuses,improvement,traits,charms,materials,supplies,kinds,groups,quality,tint,recipes,piece,tier,origin,recipe}
 })();
 
 const paths=[

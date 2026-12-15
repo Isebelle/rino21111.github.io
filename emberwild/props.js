@@ -28,19 +28,23 @@ const props=(()=>{
       post(c,a,213,j%2?21:24,4)
     }
   }
-  function lodge(c,x,t,n){
-    for(let i=0;i<14;i++){
-      let a=(i/14+t*.22)%1;
-      c.globalAlpha=(1-a)*.27;
-      oval(c,n>.6?'#a5bad2':'#eda88d',x-25+sin(a*8+t*1.3)*4+a*a*29,122-a*55,2+a*6,2+a*4)
-    }
-    c.globalAlpha=1;
+  function lodge(c,x,t,n,smokeStrength=1,power=1){
+    villageArt.smoke(c,x-25,123,t+.45,.93,smokeStrength);
     drawLodge(c,x,214,t,n);
-    for(let [u,v,a] of [[-37,-21,32],[12,-54,27],[12,-22,25],[35,-21,24]]){
-      glow(c,x+u,214+v,a,'#ff7610',.4+.33*n+.04*sin(u+t*7));
-      glow(c,x+u,214+v,12,'#ff9624',.26+.18*n)
+    if(!power){
+      // Shutter the upstairs and kitchen. Leave one porch light burning.
+      rect(c,'#241d3cce',x-43,187,13,12);
+      rect(c,'#241d3cce',x+7,155,11,11);
+      poly(c,'#241d3cce',[x+8,155,x+12,150,x+17,155]);
+      rect(c,'#6780a5',x-42,188,1,4);
+      rect(c,'#6780a5',x+15,157,1,2)
     }
-    glow(c,x+23,213,43,'#f6711f',.43+.22*n,12)
+    for(let [u,v,a] of [[-37,-21,32],[12,-54,27],[12,-22,25],[35,-21,24]]){
+      const strength=power||(u===35?.76:u===12&&v===-22?.36:0);
+      glow(c,x+u,214+v,a,'#ff7610',strength*(.4+.33*n+.04*sin(u+t*7)));
+      glow(c,x+u,214+v,12,'#ff9624',strength*(.26+.18*n))
+    }
+    glow(c,x+23,213,43,'#f6711f',(power||.4)*(.43+.22*n),12)
   }
   function particles(c,w,cam,t,n){
     for(let [a,b,u,v] of motes){
@@ -61,22 +65,23 @@ const props=(()=>{
   // Small birds return to the same posts after the keeper has passed.
   // Use seconds on the world clock so crossing at a gallop cannot
   // accelerate their wingbeats or snap them straight back to the fence.
-  const perches=[[-103,189],[89,189],[133,189]];
+  const perches=[[-113,189],[99,189],[923,190]];
   const flocks=new WeakMap();
-  function birds(c,w,cam,t,g){
+  function birds(c,w,cam,t,g,still=false){
     let flock=flocks.get(g);
-    if(!flock){
+    if(!flock||flock.clock>t){
       flock=perches.map(()=>({start:-9,until:-9,dir:1}));flocks.set(g,flock)
     }
+    flock.clock=t;
     for(let i=0;i<perches.length;i++){
       const [x,y]=perches[i],b=flock[i],d=x-g.x;
-      if(abs(d)<(g.mounted?47:33)+(g.swing?30:0)){
+      if(!still&&abs(d)<(g.mounted?47:33)+(g.swing?30:0)){
         if(t>b.until+.85){b.start=t;b.dir=d<0?-1:1}
         if(t<=b.until)b.until=t+.98;
         else if(t===b.start)b.until=t+1.65
       }
       if(abs(x-cam)>w/2+155)continue;
-      const k=smooth(0,1.24,t-b.start)*(1-smooth(0,.85,t-b.until));
+      const k=still?0:smooth(0,1.24,t-b.start)*(1-smooth(0,.85,t-b.until));
       const away=t<=b.until;
       const face=k>.002?(away?b.dir:-b.dir):sin(t*1.83+3*i)<-.76?1:-1;
       const px=round(x-cam+b.dir*k*(104+8*sin(3*t+i)));

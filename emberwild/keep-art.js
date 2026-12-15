@@ -2,14 +2,17 @@
 // The keep is a continuous cutaway. Raise the grate to reveal the occupied
 // rooms behind the curtain wall. Only visible bays need a painted plate.
 const keepArt=(()=>{
-  const motion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const motion=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const I='#100c20',D='#21142a',bronze='#96513e',gold='#eea658',linen='#ffedb2',sides=[-1,1];
   const palettes=[
-    ['#1c1327','#352037','#563046','#914638','#c67541','#feb357','#ff6c19','#fff1be','#7f1a2b','#c73927'],
+    ['#161124','#232033','#3d2c38','#71453e','#b46b4a','#feb357','#ff6c19','#fff1be','#215258','#348e7f'],
     ['#0c1026','#162138','#1d3349','#30546c','#487d8b','#6ec6bb','#2df7d5','#d1fff0','#1b4161','#347c8b'],
-    ['#190a21','#32112c','#592038','#7c2740','#aa3640','#f26555','#ff2643','#ffcb95','#720f32','#c12237']
+    ['#120c28','#241638','#383059','#605081','#b095bb','#fbe6d9','#4fffd3','#c6fff1','#513d7f','#806ec3'],
+    ['#19152e','#302941','#534b63','#796c72','#c2ad94','#ffeac4','#ff9346','#fff2cc','#7c1031','#bd1f38'],
+    ['#21152a','#362437','#57323b','#854e37','#cf8b50','#ffdf91','#ffab39','#fff5c6','#335444','#64824d'],
+    ['#0a0921','#181539','#272450','#363063','#524b8d','#938fc9','#ffa947','#fff5ac','#38376a','#6550a6']
   ];
-  let id,p,plates;
+  let id,p,plates,sails;
   function block(z,x,y,w,h,r,c=1){
     rect(z,p[c],x,y,w,h);
     for(let j=0;j<h;j+=7){
@@ -70,6 +73,10 @@ const keepArt=(()=>{
       rect(z,k%2?p[8]:p[9],x+j,y+3,1,n);
       if(abs(j)===w-2)rect(z,gold,x+j,y+3,1,n-1);
       rect(z,id===1?p[5]:gold,x+j,y+n,1,1)
+    }
+    if(h<=40){
+      gem(z,x,y+14,6,p[1]);gem(z,x,y+14,5,gold);gem(z,x,y+14,3,p[8]);gem(z,x,y+14,1,p[7]);
+      return
     }
     gem(z,x,y+23,9,p[1]);gem(z,x,y+23,8,gold);gem(z,x,y+23,6,p[8]);gem(z,x,y+23,4,p[7]);
     for(const d of sides){
@@ -145,7 +152,7 @@ const keepArt=(()=>{
   let joints;
   function makeJoints(){
     const z=sheet(9*21,2*19);
-    const bone=['#300e26','#742139','#a43b4b','#dc7056','#ffb276'];
+    const bone=['#231439','#5d4779','#a385ab','#cdb4c9','#ffefde'];
     for(const d of sides)for(let n=0;n<=8;n++)for(let k=0;k<5;k++){
       const h=round(n*[1,.88,.69,.49,.18][k]);
       oval(z,bone[k],n*21+10+n*d*k*.17,d===1?9:28,h,h)
@@ -402,8 +409,182 @@ const keepArt=(()=>{
     }
     glow(z,0,61,120,p[6],.19)
   }
+  function crown(z,x,y,n){
+    const fan=[-1,-.55,-.63,-.2,-.45,-.76,-.21,-.33,0,-1,.21,-.33,.45,-.76,.63,-.2,1,-.55,.68,.25,-.68,.25];
+    for(const [size,col] of [[1.1,I],[1,p[5]],[.86,gold]]){
+      poly(z,col,fan.map((v,j)=>(j%2?y:x)+v*n*size))
+    }
+    const w=round(.7*n);
+    rect(z,p[5],x-w,y+n*.14,2*w+1,n*.12);
+    rect(z,p[1],x-w,y+n*.32,2*w+1,n*.07);
+    rect(z,gold,x-w,y+n*.42,2*w+1,n*.08);
+    gem(z,x,y-.15*n,n*.2,p[8])
+  }
+  function highcairn(z,r,live){
+    // The arch is cut right through the mountain. The crown hangs against
+    // the sky, with worn steps climbing above the cloud bank behind it.
+    block(z,-178,-114,356,333,r,1);
+    stoneArch(z,0,85,85);
+    const sky=vertical(z,6,147,[[0,'#526595'],[.52,'#c7c1bf'],[1,'#ffc787']]);
+    for(let u=-80;u<=80;u++){
+      const y=round(86-Math.sqrt(80*80-u*u));
+      rect(z,sky,u,y,1,205-y)
+    }
+    for(let j=0;j<37;j++){
+      const x=r(-64,64),y=r(81,154);
+      oval(z,'#ffecd787',x,y,r(6,16),r(3,6))
+    }
+    for(const d of sides){
+      for(let i=0;i<5;i++){
+        const x=d*(28+i*12),y=107+i*6;
+        rect(z,p[2],x-6,y,13,84);
+        rect(z,p[4],x-6,y,6,84);
+        rect(z,p[5],x-6,y,11,3);
+        poly(z,p[3],[x-5,y,x,y-34,x+5,y]);
+        line(z,p[5],x-5,y,x,y-34)
+      }
+      for(let j=0;j<3;j++){
+        const x=d*(99+j*35);
+        pillar(z,x,6);
+        for(let i=0;i<28;i++){
+          const a=r(-5,4)+x,b=r(20,164);
+          rect(z,p[1]+'54',a,b,r(1,4),r(1,5))
+        }
+      }
+      for(let j=0;j<2;j++){
+        const x=d*(116+j*35);
+        slit(z,x,38,7,117);
+        shaft(z,x,48,7,144,-d)
+      }
+      chain(z,d*46,-114,39);
+      chain(z,d*64,-114,75);
+      lamp(z,live,d*64,79,1.08);
+      banner(z,d*134,21,132,22,r);
+      banner(z,d*71,-103,102,17,r);
+      for(let i=0;i<5;i++){
+        const x=d*(17+i*4),y=57+i*7;
+        poly(z,p[2],[x,y,d*(72-i*3),y-32+i*3,d*(58-i*2),y-5,x-11*d,y+12]);
+        poly(z,p[4],[x,y,d*(69-i*3),y-28+i*3,d*(58-i*2),y-8,x-9*d,y+11]);
+        line(z,p[5],x,y,d*(68-i*3),y-28+i*3,2)
+      }
+    }
+    for(let i=0;i<9;i++){
+      const w=35+i*5;
+      rect(z,p[2],-w,105+i*5,w*2,6);rect(z,p[4],-w,105+i*5,w*2,2)
+    }
+    wheel(z,0,68,40);
+    oval(z,p[8],0,68,32);oval(z,p[9],0,68,30);
+    crown(z,0,74,24);
+    live.push(['gilt',0,68,36])
+  }
+  function sheaf(z,x,y,n){
+    for(let j=-1;j<=1;j++){
+      const u=x+n*j*.7,v=y-n*.82+abs(j)*n*.17;
+      line(z,gold,x,y+n*.83,u,v,2);
+      for(let i=0;i<3;i++){
+        const a=lerp(u,x,i*.13),b=v+i*n*.21;
+        for(const d of sides)line(z,d<0?linen:gold,a,b,a+d*n*.17,b-n*.12,2)
+      }
+    }
+    rect(z,p[8],x-.31*n,y+.27*n,n*.62,4);
+    rect(z,p[5],x-.31*n,y+.27*n,n*.62)
+  }
+  function reedEnd(z,r,live){
+    // The threshing hall looks out through a timber frame. The sail wheel
+    // turns outside, above the last uncut field of the season.
+    rect(z,p[1],-178,-114,356,335);
+    rect(z,vertical(z,0,130,[[0,'#528f9d'],[.5,'#c6dbc6'],[1,'#ffdf91']]),-139,-30,279,196);
+    oval(z,p[7],46,52,20);
+    glow(z,46,52,72,p[6],.34);
+    for(let i=0;i<37;i++)rect(z,'#fffcdb76',r(-138,89),r(14,110),r(13,48));
+    for(let x=-139;x<=139;x++){
+      const y=round(102+9*sin(.04*x)+11*sin(.023*x+1.1));
+      rect(z,'#7f9048',x,y,1,134-y);
+      rect(z,'#dca53f',x,y+12,1,124-y);
+      rect(z,p[5],x,y+10+r(-4,2),1,r(2,5))
+    }
+    for(let j=0;j<87;j++){
+      const x=r(-136,135),y=r(103,129);
+      line(z,'#8f6730',x,156,x+6,y);
+      rect(z,j%3?p[5]:'#f0ac44',x+6,y-8,2,9)
+    }
+    poly(z,p[2],[-26,156,-14,69,14,69,26,156]);
+    poly(z,p[3],[-23,155,-13,70,12,70,23,155]);
+    poly(z,p[4],[-23,155,-13,70,-3,70,-3,155]);
+    poly(z,p[8],[-19,71,0,43,19,71]);
+    poly(z,p[9],[-18,69,0,44,3,69]);
+    for(let j=0;j<26;j++)rect(z,p[2]+'66',r(-12,11),r(74,131),r(2,6),2);
+    bar(z,-19,74,39);bar(z,-22,110,45);bar(z,-25,125,51);
+    for(const d of sides)slit(z,d*6,93,2,11,false);
+    for(const d of sides){
+      rafter(z,0,-88,d*173,35);rafter(z,0,-27,d*146,63);
+      pillar(z,d*142,-53);pillar(z,d*164,-39);
+      banner(z,d*110,18,93,16,r);
+      chain(z,79*d,-114,59);lamp(z,live,79*d,63,1.12);
+      for(let i=0;i<4;i++){
+        const x=d*(66+i*24);
+        rect(z,p[1],x-4,128,9,26);
+        rect(z,p[4],x-3,127,6,24)
+      }
+      bar(z,d*97-49,132,99);
+      shaft(z,d*84,64,17,143,-d);
+      for(let i=0;i<6;i++){
+        const x=d*(99+19*(i%3)),y=180-23*floor(i/3);
+        oval(z,p[2],x,y,12,15);oval(z,p[3],x,y-2,11,12);
+        oval(z,p[4],x-3,y-4,6,8);rect(z,p[5],x-9,y-12,17,2);
+        rect(z,p[8],x-11,y,22,5)
+      }
+    }
+    live.push(['sails',0,69,51])
+  }
+  function pendant(z,live,x,y,n){
+    for(const [s,col] of [[1.1,p[0]],[1,p[5]],[.9,p[2]],[.75,p[6]],[.49,p[7]]]){
+      const a=n*s;
+      poly(z,col,[x,y-a,x+a*.55,y-a*.16,x+a*.36,y+a*.58,x,y+a,x-a*.36,y+a*.58,x-a*.55,y-a*.16])
+    }
+    rect(z,linen,x-1,y-n*.41,2,n*.68);
+    live.push(['lamp',x,y,n/14])
+  }
+  function hushwell(z,r,live){
+    rect(z,vertical(z,-80,184,[[0,p[0]],[.73,'#323070'],[1,'#7f6396']]),-178,-114,356,333);
+    for(let i=0;i<361;i++)rect(z,i%9?p[5]+'ad':p[7],r(-177,177),r(-112,156));
+    for(let i=-12;i<=12;i++){
+      const y=r(105,158);
+      rect(z,p[1],i*14-7,y,12,220-y);rect(z,p[3],i*14-7,y,11,3)
+    }
+    for(const d of sides){
+      for(let i=0;i<3;i++){
+        const x=d*(110+i*29);
+        pillar(z,x,round(r(-39,99)));
+        web(z,r,x-11,87,19,64)
+      }
+      for(let i=0;i<5;i++){
+        const x=d*(66+i*24),y=[19,81,46,16,79][i];
+        chain(z,x,-114,y-12);pendant(z,live,x,y,13+i%2*4)
+      }
+      chain(z,42*d,-114,28);
+      line(z,p[5],d*42,28,d*24,49);
+      for(let j=0;j<3;j++){
+        const x=d*(9+28*j);
+        chain(z,x,94-j*12,124-j*4);
+        gem(z,x,126-j*4,4,p[6]);gem(z,x,125-j*4,2,p[7])
+      }
+    }
+    for(let j=0;j<24;j++){
+      if(j===4||j===15||j===16||j===23)continue;
+      const a=j*PI/12,b=a+PI/12-.033;
+      const u=(n,k)=>[cos(k)*n,68+sin(k)*n];
+      poly(z,p[1],[...u(50,a),...u(65,a),...u(65,b),...u(50,b)]);
+      line(z,p[4],...u(64,a),...u(64,b),2);
+      line(z,p[5],...u(52,a),...u(52,b));
+      line(z,p[3],...u(52,a),...u(64,a));
+      gem(z,...u(58,(a+b)/2),2,j%3?p[4]:p[6])
+    }
+    chain(z,0,-114,30);pendant(z,live,0,63,35);
+    live.push(['orbit',0,68,43])
+  }
   function throne(z,r,live){
-    [bellwake,drowned,choir][id](z,r,live);
+    [bellwake,drowned,choir,highcairn,reedEnd,hushwell][id](z,r,live);
     // Throne, broad stairs, and a dim strip of flagstones for attack tells.
     for(const d of sides){
       rect(z,p[0],d*20-4,133,9,66);
@@ -441,11 +622,18 @@ const keepArt=(()=>{
       shaft(z,d*36,86,7,100,-d);
       if(id===1)effigy(z,d*34,132,-d);
       if(id===2)ribcage(z,r,d*56,46,123);
-      if(!id)rafter(z,65*d,89,0,20);
+      if(!id||id===4)rafter(z,65*d,89,0,20);
+      if(id===3)pillar(z,d*48,30,179);
+      if(id===5){
+        chain(z,d*37,-114,73);pendant(z,live,d*37,88,16)
+      }
       chain(z,23*d,-106,41);lamp(z,live,23*d,45)
     }
     banner(z,0,66,86,16,r);
     if(id===2)shutter(z,live,0,95,10);
+    if(id===3)crown(z,0,128,12);
+    if(id===4)sheaf(z,0,124,14);
+    if(id===5)pendant(z,live,0,122,13);
     bar(z,-51,177,103);bar(z,-44,184,89);
     for(const d of sides)candle(z,live,d*32-6,176,3);
     rect(z,vertical(z,121,217,[[0,I+'00'],[.68,I+'7f'],[1,I+'ce']]),-73,121,146,96);
@@ -464,7 +652,11 @@ const keepArt=(()=>{
     }
     if(id===2)ribcage(z,r,-56,83,91);
     else if(id===1)web(z,r,-61,73,125,90);
-    if(!id)rafter(z,-61,156,42,95);
+    if(!id||id===4)rafter(z,-61,156,42,95);
+    if(id===3)banner(z,0,76,78,14,r);
+    if(id===5){
+      chain(z,0,77,110);pendant(z,live,0,125,15)
+    }
     rect(z,vertical(z,113,217,[[0,I+'00'],[1,I+'e5']]),-73,113,146,104);
     foundation(z,r,-73,146)
   }
@@ -475,13 +667,22 @@ const keepArt=(()=>{
       block(z,x-13,19,27,38,r);
       bar(z,x-17,15,35);
       slit(z,x,31,2,9);
-      if(id===0){
+      if(id===0||id===4){
         poly(z,I,[x-19,15,x,-15,x+19,15]);
         for(let j=0;j<8;j++){
           const y=14-j*3;
           rect(z,j%2?p[8]:p[9],x-15+j*2,y-2,31-j*4,2);
           rect(z,p[5],x-15+j*2,y-2,4)
         }
+      }else if(id===3){
+        poly(z,p[4],[x-14,14,x,-14,x+14,14]);
+        line(z,p[5],x-14,14,x,-14,2);
+        rect(z,p[5],x,-32,1,32);
+        live.push(['pennon',x,-31,34])
+      }else if(id===5){
+        for(let j=-2;j<=2;j++)block(z,x+5*j-2,j*3,5,16-j*3,r);
+        rect(z,p[4],x-22,12,45,2);
+        chain(z,x+21*d,12,20);pendant(z,live,x+21*d,30,10)
       }else if(id===1){
         for(let j=-2;j<=2;j++){
           const h=round(r(3,24));
@@ -510,10 +711,16 @@ const keepArt=(()=>{
       if(id===2)rib(z,d*70,47,d,62);
       if(id===1)web(z,r,d*43-10,51,18,61);
       if(!id)rafter(z,d*71,113,d*38,64)
+      if(id===3)banner(z,d*55,61,79,13,r);
+      if(id===4)rafter(z,d*69,66,d*43,112);
+      if(id===5)web(z,r,d*52-10,56,31,79)
     }
     // Seal above the portcullis.
     for(const [n,c] of [[32,I],[30,p[4]],[29,p[2]],[25,p[5]],[23,I]])oval(z,c,0,83,n);
-    if(id===2)shutter(z,live,0,83,14);
+    if(id===3)crown(z,0,88,18);
+    else if(id===4)sheaf(z,0,84,18);
+    else if(id===5)pendant(z,live,0,83,19);
+    else if(id===2)shutter(z,live,0,83,14);
     else if(id===1){
       oval(z,p[5],0,83,17);oval(z,p[1],5,78,15);
       gem(z,2,81,4,p[7]);glow(z,0,83,36,p[6],.3)
@@ -547,12 +754,44 @@ const keepArt=(()=>{
     gem(z,0,175,14,I);gem(z,0,175,12,gold);gem(z,0,175,10,p[1]);gem(z,0,175,7,p[8]);
     gem(z,0,175,4,'#ff7049');gem(z,0,175,2,linen)
   }
+  function millSails(z,q){
+    for(let j=0;j<4;j++){
+      const a=q+j*PI*.5;
+      const u=(d,s=0)=>[cos(a)*d-sin(a)*s,sin(a)*d+cos(a)*s];
+      poly(z,'#863a24',[...u(11),...u(49),...u(49,11),...u(11,7)]);
+      poly(z,'#f6d096',[...u(12),...u(48),...u(48,10),...u(12,6)]);
+      line(z,'#352436',0,0,...u(50),3);
+      line(z,'#b46c3b',0,0,...u(50));
+      for(let k=13;k<49;k+=6)line(z,'#c1784d',...u(k,1),...u(k,5+k*.1))
+    }
+    for(const [n,col] of [[9,I],[7,bronze],[5,gold],[4,I],[2,linen]])oval(z,col,0,0,n)
+  }
   function animate(z,live,x,t,w){
     for(const [kind,u,y,n] of live){
       const a=x+u,k=t+u*.071;
       if(abs(a)>w/2+Math.max(44,n+20))continue;
       if(kind==='lamp'){
         glow(z,a,y,n*24,p[6],.43+.13*sin(k*3.6)+.12*cos(k*7))
+      }else if(kind==='gilt'){
+        for(let j=0;j<4;j++){
+          const angle=j*PI*.5+t*.22,b=round(a+n*cos(angle)),v=round(y+n*sin(angle));
+          speck(z,b,v,1,p[7]);glow(z,b,v,15,p[6],.57)
+        }
+      }else if(kind==='sails'){
+        sails??=rotatingSprite(53,4,84,millSails);
+        sails(z,a,y,t*.39)
+      }else if(kind==='orbit'){
+        for(let j=0;j<9;j++){
+          const angle=j*tau/9+t*.18,dx=round(n*cos(angle)),dy=round(n*sin(angle));
+          gem(z,a+dx,y+dy,3,p[3]);gem(z,a+dx,y+dy,1,j%3?p[5]:p[7]);
+          if(j%3===0)glow(z,a+dx,y+dy,11,p[6],.52)
+        }
+      }else if(kind==='pennon'){
+        for(let i=0;i<n;i++){
+          const v=round(y+sin(i*.17-t*3)*i*.12),h=15-floor(i*.17);
+          rect(z,i%19<10?p[9]:p[8],a+i,v,1,h);
+          rect(z,gold,a+i,v,1,1);rect(z,gold,a+i,v+h-1,1,1)
+        }
       }else if(kind==='flame'){
         glow(z,a,y-11,52,p[6],.46+.09*sin(k*5));
         for(let j=-2;j<=2;j++){
@@ -608,7 +847,9 @@ const keepArt=(()=>{
   function draw(z,cam,w,t,g){
     const a=g.drop.raid,q=a.town;
     if(!q||a.defense||cam+w*.5<q.gate-111)return;
-    if(!plates||a.index!==id){id=a.index;p=palettes[id];plates=new Map()}
+    // Sibling islands share encounters but never share a gate or court.
+    const place=a.index+(a.site>3?3:0);
+    if(!plates||place!==id){id=place;p=palettes[id];plates=new Map();sails=null}
     const time=motion?.matches?1.75:t,scroll=round(cam),gate=q.gate-scroll,boss=q.boss-scroll;
     const progress=q.breach?(motion?.matches||q.opened==null?1:smooth(0,.9,g.drop.age-q.opened)):0;
     function show(name,x,left,width,make){

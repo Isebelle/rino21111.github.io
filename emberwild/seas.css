@@ -1,37 +1,49 @@
 /* The chart is a live window onto the cloud sea. Pins, the route list,
    and the flight use identical site indices and a single camera. */
 #panel.seaChart{width:min(100%,1420px)}
-#panel.seaChart .spread{grid-template-columns:minmax(0,70fr) minmax(0,26fr);gap:4%;padding-top:clamp(12px,2.8vh,30px)}
+#panel.seaChart .spread{grid-template-columns:minmax(0,66fr) minmax(0,30fr);gap:4%;padding-top:clamp(12px,2.8vh,30px)}
 .seaChart .folio{max-width:max(500px,calc(153vh - 250px));width:100%;justify-self:center}
 .seaChart .folio:after{display:none}
 .seaChart .ledger,.seaReturn .ledger,.fireChoice .ledger{color:var(--paper);text-align:left;position:relative;min-width:0}
-#overlay:has(.seaChart:not([hidden])){background:radial-gradient(ellipse at 34% 38%,#242034e8,#0e0d1bf9 83%)}
+#overlay:has(:is(.seaChart,.raidPlan,.fireChoice,.seaReturn):not([hidden])){background:radial-gradient(ellipse at 33% 46%,#1b3944f5,#091520f7 76%)}
 #overlay .seaPaper,#overlay .seaPaper *{touch-action:none}
-.seaPaper{width:100%;aspect-ratio:17/10;overflow:hidden;position:relative;cursor:grab;box-shadow:0 0 42px #06051096;isolation:isolate}
+.seaPaper{width:100%;aspect-ratio:17/10;overflow:hidden;position:relative;cursor:grab;box-shadow:0 4px 0 #050e17,0 10px 24px #07121d9c;isolation:isolate}
 .seaPaper:active{cursor:grabbing}
 .seaPaper canvas,.skyWindow canvas{position:absolute;inset:0;width:100%;height:100%}
-.islePin{position:absolute;transform:translate(-50%,-50%);width:22%;height:34%;color:#fff1cd;filter:none}
+.islePin{position:absolute;transform:translate(-50%,-50%);width:22%;height:34%;color:var(--paper);filter:none}
 .islePin span{
-  position:absolute;top:76%;font:var(--copy);white-space:nowrap;text-shadow:var(--shadow),0 0 8px #0c0918;
-  background:radial-gradient(ellipse,#0f091fb0 24%,transparent 70%);padding:.18em .9em
+  position:absolute;top:77%;font:var(--copy);white-space:nowrap;text-shadow:var(--shadow);
+  background:#0b1a28d9;padding:.06em .8em .15em;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%,6px 50%);
 }
-.islePin[aria-pressed=true] span,.islePin:hover span{color:#ffdc86}
-.islePin[aria-pressed=true] span:before,.islePin[aria-pressed=true] span:after{content:"";display:inline-block;width:6px;height:6px;transform:rotate(45deg);background:var(--gold);margin:0 .36em .13em;box-shadow:0 0 4px #dfa84a}
+.islePin[aria-pressed=true]{z-index:1}
+.islePin[aria-pressed=true] span,.islePin:hover span{color:#fff8d5;background:#9c392e;box-shadow:inset 0 2px #ef8b5d,inset 0 -2px #672424}
 .seaRoutes,.seaLinks,.cargoTotals,.bulk{display:flex;align-items:center;gap:1em}
-.seaRoutes{justify-content:space-evenly;flex-wrap:wrap;margin-top:.6em;gap:.22em 1em}
-.routeTab,.inFog{min-height:39px;display:flex;align-items:center;font:var(--copy);color:var(--soft);position:relative}
+.seaRoutes{justify-content:center;flex-wrap:wrap;margin-top:.65em;gap:.22em 1em}
+.routeTab,.inFog{min-height:39px;display:flex;align-items:center;gap:6px;font:var(--copy);color:var(--soft);position:relative}
+.routeTab .charge{width:19px;flex:none}
+.routeTab[aria-pressed=false]:not(:hover) .charge{opacity:.68}
 .routeTab[aria-pressed=true]{color:var(--route)}
-.routeTab[aria-pressed=true]:after{content:"";position:absolute;inset:auto -4px 0;height:2px;background:linear-gradient(90deg,transparent,var(--route) 30% 70%,transparent)}
-.inFog{color:#9f91a3}
+.routeTab[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--route)}
+.inFog{color:var(--faded);font:var(--fine)}
+.chartMast{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;align-items:center;text-align:left;padding-bottom:.72em;border-bottom:1px solid var(--line);margin-bottom:.65em}
+.chartMast .standard{grid-row:1 / 3;width:58px;align-self:start}
+.chartMast .seaEyebrow,.chartMast .seaTitle{margin:0;overflow-wrap:anywhere}
+.chartMast .seaEyebrow{align-self:end;letter-spacing:1px}
+.chartMast .seaTitle{align-self:start}
+.seaEntry{font:var(--fine);display:flex;justify-content:space-between;align-items:baseline;gap:.55em;text-align:left;color:var(--soft);padding:.16em 0}
+.seaEntry span:last-child{color:var(--paper);text-align:right}
+.seaEntry.seaFare,.seaEntry.seaRisk:not(.seaRisk+.seaRisk){margin-top:.55em;padding-top:.5em;border-top:1px solid var(--line)}
+.seaEntry.seaFare span:last-child{color:var(--gold)}
+.seaChart button[data-danger=true]{color:#ffa281}
 .seaLinks{border-top:1px solid var(--line);margin-top:clamp(10px,1.8vh,24px);padding-top:.5em;justify-content:space-between;gap:6px 1em;flex-wrap:wrap}
 .seaLinks .vLink,.seaChart .ledger>.vLink,.fireChoice .vLink{color:var(--soft);font:var(--fine)}
 .seaLinks .vLink:only-child{margin-left:auto}
-.seaTitle{font:var(--lead);margin:0 auto .42em;color:#ffeac3;text-wrap:balance}
+.seaTitle{font:var(--lead);margin:0 auto .42em;color:var(--paper);text-wrap:balance}
 .seaEyebrow{font:var(--fine);color:var(--tint,var(--gold));margin:.65em 0 .4em}
 .seaNote,.fireStory,.seaLord,.seaLoss{font:var(--copy);line-height:1.36;color:var(--soft);margin:.65em 0 .75em;text-wrap:pretty}
 .seaLord{color:var(--tint);margin-bottom:.14em}
 .seaLoss{color:#ffa27c}
-.seaFine,.choiceHint{font:var(--fine);color:#c3b4b5;line-height:1.32;margin:.22em 0 .45em}
+.seaFine,.choiceHint{font:var(--fine);color:var(--soft);line-height:1.32;margin:.22em 0 .45em}
 .course{margin-top:.4em}
 .course:disabled{opacity:.55}
 .course:disabled:after{display:none}
@@ -47,18 +59,47 @@
 #homeStock .bulk:first-child{color:var(--gold)}
 .ledger .cargoTotals{margin:.6em 0}
 #clock:has(#balance[data-alert=true]) #foes{color:#ff9c7e}
-.skyWindow{width:100%;aspect-ratio:292/194;position:relative;mask-image:radial-gradient(ellipse,#000 42%,transparent 72%)}
+.skyWindow{width:100%;aspect-ratio:292/194;position:relative;filter:drop-shadow(0 4px 0 #04101ba6)}
+.skyWindow .illustration{clip-path:ellipse(45.2% 41.7% at 50% 47%)}
+.bellWindow{margin:0 auto .7em;width:100%;max-width:448px;mask-image:radial-gradient(ellipse 70% 71% at 50% 49%,#000 68%,transparent 100%)}
+.bellWindow canvas{width:100%;height:auto}
+.lampTally{color:var(--teal);font:var(--fine);margin:.66em auto 0;text-wrap:balance}
+.bellSignal{display:flex;align-items:center;text-align:left;gap:.65em}
+.bellSignal canvas{flex:none;width:24px}
+.bellSignal .seaNote{margin:.42em 0}
+.fireChoice:has(.bellWindow) .emberChoice:is(:hover,:focus-visible) .choiceName{color:#fff6cc}
+.fireChoice:has(.bellWindow) .emberChoice:is(:hover,:focus-visible) canvas{filter:drop-shadow(0 0 7px #eff7966b)}
+.holdList{border-bottom:1px solid var(--line);margin-bottom:1em}
+.holdList .bulkName{display:block}
+.holdList .cargoTotals{gap:.65em .9em}
+.holdList .bulk canvas{width:1.5em}
+.holdList .seaNote{color:var(--paper);font:var(--fine)}
+.souvenir,.keepsakes{border-top:1px solid var(--line);padding-top:.55em;margin-top:.6em}
+.souvenir{display:flex;align-items:center;gap:.65em;text-align:left}
+.seaReturn .souvenir{border-top:0;padding-top:0}
+.souvenir canvas{width:36px;flex:none}
+.seaReturn .souvenir canvas{width:46px}
+.souvenir .seaEyebrow,.keepsakes .seaEyebrow{margin:0 0 .2em}
+.souvenirName{margin:0;color:var(--gold);font:var(--fine)}
+.seaReturn .souvenirName{font:var(--copy)}
+.keepsakeSlots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;max-width:300px;margin-bottom:.3em}
+.keepsakeSlot,.emptySlot{display:grid;place-items:center;min-height:42px;min-width:0;border-bottom:2px solid transparent}
+.emptySlot:before{content:"";width:60%;max-width:26px;aspect-ratio:1;border-radius:50%;border:1px dashed var(--line);background:#07121d6b}
+.keepsakeSlot canvas{width:100%;max-width:37px}
+.keepsakeSlot[aria-pressed=true]{border-bottom-color:var(--gold);background:linear-gradient(transparent,#eeb75b1f)}
+.keepsakeSlot:is(:hover,:focus-visible) canvas{filter:drop-shadow(0 0 4px #ffb36890)}
 .fireStory{text-align:center;color:#ffdfb7;max-width:24em;margin:0 auto;text-wrap:balance}
-.emberChoice{padding:.85em 0;display:grid;grid-template-columns:1fr auto;justify-content:stretch;column-gap:1em;row-gap:.18em;width:100%;border-top:1px solid var(--line);text-align:left}
+.emberChoice{padding:.85em 0;display:grid;grid-template-columns:auto 1fr auto;justify-content:stretch;column-gap:.7em;row-gap:.18em;width:100%;border-top:1px solid var(--line);text-align:left}
+.emberChoice canvas{width:36px;grid-row:1 / 3;align-self:center}
 .choiceName{color:var(--teal);font:var(--copy)}
 .emberChoice+.emberChoice .choiceName{color:#ff9277}
 .emberChoice:enabled:hover{background:linear-gradient(90deg,transparent,#ffac4a0e,transparent)}
 .emberChoice:enabled:hover .choiceName{color:var(--paper)}
 .emberChoice .yield{font:var(--copy);color:var(--gold)}
-.emberChoice .choiceHint{grid-column:1/-1;margin:0}
+.emberChoice .choiceHint{grid-column:2/-1;margin:0}
 @media(min-width:1350px) and (min-height:760px){
   .seaChart .seaTitle{font:48px/1 var(--face)}
-  .seaRoutes{justify-content:center;gap:clamp(25px,4vw,56px)}
+  .seaRoutes{gap:4px clamp(20px,2vw,34px)}
 }
 @media(max-width:1170px),(max-height:680px){
   #panel.seaChart .spread{grid-template-columns:minmax(0,64fr) minmax(0,32fr)}
@@ -66,6 +107,9 @@
   .seaTitle,.course,.emberChoice .yield{font:var(--copy)}
   .seaChart .panelTop h2,.fireChoice .panelTop h2,.seaReturn .panelTop h2{font:var(--lead)}
   .seaChart .seaTitle{font:var(--lead)}
+  .chartMast{gap:2px 10px;padding-bottom:.5em;margin-bottom:.45em}
+  .chartMast .standard{width:43px}
+  .chartMast .seaEyebrow{letter-spacing:0}
   .seaRoutes{gap:.1em .55em}
   .seaLinks{gap:4px 1em}
 }
@@ -77,7 +121,9 @@
   .seaLinks{margin-top:.45em;padding-top:.16em}
   .seaLinks .vLink{min-height:32px}
   .course{min-height:34px}
-  .islePin[aria-pressed=true] span:before,.islePin[aria-pressed=true] span:after{display:none}
+  .emberChoice canvas{width:24px}
+  .chartMast .standard{width:35px}
+  .seaEntry{padding:.08em 0}
   .choiceName,.emberChoice .yield{font:var(--fine)}
   #hud nav{gap:0}
   #hud nav button{width:30px}
@@ -86,6 +132,10 @@
   #panel.seaChart .spread,#panel.fireChoice .spread,#panel.seaReturn .spread{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:12px}
   #panel.seaChart,#panel.fireChoice,#panel.seaReturn{max-width:560px}
   .seaChart .ledger,.seaReturn .ledger,.fireChoice .ledger{text-align:center}
+  .keepsakeSlots{margin-inline:auto}
+  .souvenir{justify-content:center}
+  .chartMast{width:fit-content;max-width:100%;margin:0 auto .35em;border:0;padding:0}
+  .seaChart .seaEntry{margin-inline:auto;max-width:21em}
   .fireChoice .folio:after,.seaReturn .folio:after{display:none}
   .seaChart .panelTop h2,.fireChoice .panelTop h2,.seaReturn .panelTop h2{font:var(--copy)}
   .seaChart .panelTop,.fireChoice .panelTop,.seaReturn .panelTop{gap:6px}
@@ -93,6 +143,7 @@
   .cargoTotals{justify-content:center;gap:.56em}
   .seaChart .ledger .cargoTotals{margin:.3em 0}
   .skyWindow{max-width:min(65%,31vh);margin:auto}
+  .bellWindow{max-width:min(94%,35vh);margin-bottom:.4em}
   .routeTab,.inFog{min-height:33px}
   .seaRoutes{gap:0 .75em}
   .seaLinks{justify-content:center}
@@ -108,16 +159,20 @@
   .panelTop .bulkName{display:inline}
   #hud nav{display:grid;grid-template-columns:repeat(4,30px);justify-content:end}
   #clock{top:72px}
-  .islePin span{padding:.14em;top:70%}
+  .islePin span{padding:.08em .58em;top:70%}
   .inFog{display:none}
   .seaRoutes{gap:0 .57em}
 }
 @media(max-width:385px){
   .panelTop .bulkName{display:none}
   .seaRoutes{letter-spacing:-.4px}
+  .emberChoice{column-gap:.36em}
+  .emberChoice .choiceHint{grid-column:1/-1}
+  .emberChoice canvas{grid-row:auto}
   .islePin span{display:none}
   .islePin[aria-pressed=true] span{display:block}
   .seaRoutes{display:grid;grid-template-columns:1fr 1fr}
+  .seaRoutes .routeTab{justify-self:center}
 }
 @media(max-height:490px) and (min-width:741px){
   .seaChart .folio{max-width:max(380px,calc(158vh - 198px))}

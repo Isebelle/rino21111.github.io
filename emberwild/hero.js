@@ -272,31 +272,37 @@
   // Lay the cloak out between its shoulder seam and a loose split hem.
   // At rest it falls nearly straight down. The leading edge accelerates
   // first, with slower, deeper waves at the two free ends.
-  function shadeCloak(z,x,bob,t,speed,lift,force,backstep,mounted,climbing,cape){
-    const wind=clamp(speed*(.84-.55*backstep)+lift*.49+force*.72+(mounted?.68:0));
+  function shadeCloak(z,x,bob,t,flow,toss,force,mounted,climbing,cape){
+    // Flow is signed in shoulder space. On a reversal the body turns first,
+    // then the trailing corners pass under the collar to the opposite side.
+    const pull=clamp(flow*.9+force*.68+(mounted?.64:0),-1,1);
+    const wind=clamp(abs(pull)+.5*abs(toss));
+    const direction=pull<0?-1:1;
     const drift=sin(t*2.6)+.46*sin(t*4.3);
-    const tail=wind*(24+3*lift+3*force)-backstep*6;
+    const tail=pull*((pull<0?31:24)+4*force)+Math.max(0,toss)*5;
     const fold=climbing?0:1.35*drift;
-    const rise=wind*(13+3*lift+5*force+(mounted?4:0));
+    const rise=clamp(abs(pull)*(14+4*force+(mounted?4:0))+toss*14-5*Math.min(0,pull),-3,22);
     // Blend two fixed frequencies so a speed change never skips a phase.
     const ripple=lerp(1.05*sin(t*3.1-1.6),3.45*sin(t*6.3-1.6),wind);
     // u runs across the cloth and v down it. Each point is shared by
     // adjacent folds, so the edges cannot pull apart during the jump.
+    const hem=cape?.drape;
+    const flare=(climbing?1:1-.52*wind)*(hem?.[4]??1);
     function point(u,v){
       const side=climbing?0:-4.9;
-      const drag=tail*(.74+.26*(1-u));
-      const flare=climbing?1:1-.52*wind;
+      const corner=(u-.5)*direction;
+      const drag=tail*(.88-.28*corner);
       const dx=lerp(-8+u*15,side+(-11+u*22)*flare-drag,v)
-        +v*v*fold-1.8*sin(v*PI)*(1-u);
-      const dy=lerp(-30,-5.5-rise+(u-.5)*wind*17,v)
+        +v*v*fold-1.8*sin(v*PI)*(1-u)+sin(v*PI)*toss*3;
+      const dy=lerp(-30,-5.5-rise+(u-.5)*pull*15,v)
         +v*v*ripple*(1-.5*u)+wind*2.6*sin(v*5.4+u-t*6.3)*v;
       return [round(x+dx),Math.min(-2,round(dy-bob))]
     }
     const a=point(0,0),b=point(.52,0),c=point(1,0);
     const l=point(0,.3),m=point(.41,.42),r=point(1,.42);
-    const h=point(0,.7),toe=point(.04,1),edge=point(.23,.92);
-    const tip=point(.32,1.05),split=point(.43,.73),back=point(.53,.91);
-    const notch=point(.73,.79),end=point(.97,.96),right=point(1,.64);
+    const h=point(0,.7),toe=point(.04,hem?.[0]??1),edge=point(.23,hem?hem[1]-.08:.92);
+    const tip=point(.32,hem?.[1]??1.05),split=point(.43,hem?.[3]??.73),back=point(.53,hem?.[1]??.91);
+    const notch=point(.73,hem?.[3]??.79),end=point(.97,hem?.[2]??.96),right=point(1,.64);
     const cloth=cape?.cloth||paint;
     const coords=[];
     function fill(color,...points){
@@ -318,10 +324,14 @@
     seam('r',point(.23,.17),point(.16,.75));
     if(cape){
       // Woven border follows the cloth all the way into the split tails.
-      const turn=point(.08,.84);
-      seam('trim',point(.08,.45),turn);seam('trim',turn,point(.23,.77));
-      seam('p',point(.23,.77),point(.30,.91));seam('trim',point(.30,.91),point(.38,.70));
-      seam('trim',point(.70,.68),point(.91,.84))
+      // Inset the trim from the real hem. A fixed line would float past
+      // shorter cuts, especially when the tails are snapping in the wind.
+      const inset=p=>[round(lerp(p[0],m[0],.18)),round(lerp(p[1],m[1],.18))];
+      const turn=inset(toe),bend=inset(edge),corner=inset(tip);
+      seam('trim',inset(l),turn);seam('trim',turn,bend);
+      seam('p',bend,corner);seam('trim',corner,inset(split));
+      seam('trim',inset(notch),inset(end));
+      if(climbing)z.drawImage(cape.patch,m[0]-2,m[1]-1)
     }
   }
   const THORN=4,ROOKIE=5,SHADE=6,style=['Hood','Short','Braid','Wild','Thornkin','Rookie','Shade'];
@@ -581,7 +591,7 @@
       Object.assign(paint,{N:'#120f20',J:'#23101b',D:'#301e29',V:'#452730',M:'#61404a',
         A:'#9bbdd0',B:'#ddf4ed',t:'#4b2525',b:'#7c3925',g:'#be6325',o:'#f5a633',i:'#ffe791'});
       // The burgundy mantle closes with a silver pin.
-      ramp('cfj',v===4?['#818399','#c8d0dd','#f1fffa']:[paint.g,paint.o,paint.i]);
+      ramp('cfj',cape?[cape.d[2],cape.d[4],cape.d[7]]:v===4?['#818399','#c8d0dd','#f1fffa']:[paint.g,paint.o,paint.i]);
       eyeColor=eyes[k];
       cuffs={sleeve:paint.k,shadow:paint.L,leather:'#914428',highlight:'#e28c43',steel:paint.A,edge:paint.B};
       if(hat)ramp('rsvep',hat.cloth);
@@ -632,8 +642,8 @@
     [4,8,7,2,1],[4,7,4,2,0],[2,7,0,2,0],[1,8,-3,2,0],
     [-1,8,-6,2,0],[1,8,-5,4,-1],[4,8,-1,5,-1],[5,9,4,4,1]
   ],run=[
-    [6,8,8,2,0],[3,7,2,2,0],[0,7,-4,2,0],[-4,8,-10,3,-1],
-    [-3,9,-10,7,-2],[2,9,-4,9,-2],[7,11,2,8,-1],[8,10,8,5,1]
+    [7,8,9,2,1],[5,6,3,2,0],[3,7,-3,2,0],[-3,8,-9,4,-2],
+    [-4,9,-12,8,-3],[2,10,-6,11,-3],[8,12,1,9,-2],[10,11,8,6,1]
   ];
   const {sin,cos,round,PI}=Math;
   function dress(look,hat,cape){
@@ -658,7 +668,7 @@
       rect(z,d[6],x+1,y+4,4,2);
       rect(z,d[5],x+1,y+4,4);
       rect(z,d[8],x+2,y+5,2);
-      z.drawImage(hat.crest,x-10,y+1)
+      z.drawImage(hat.crest,x-13,y-3)
     }
     const near=facing>0?leftEar:rightEar,far=facing>0?rightEar:leftEar;
     const width=shade||s===ROOKIE?9:7,ear=y+(shade?12:s===ROOKIE?11:8);
@@ -679,9 +689,9 @@
   // The feet and the belt follow a shorter path than the upper body.
   // Each move selects its own pose or supplies a weapon-specific key.
   const keys=[
-    [[-2, 0, 3,-1, 2,-2],[-1,-2, 3,-1, 1, 1],[-3,-1, 4,-2,-1,-1]],
-    [[-2,-1, 4,-2, 2,-1],[-1,-1, 3, 0, 1, 0],[-3,-2, 5,-2, 3,-2]],
-    [[-3, 1, 4,-2, 3,-2],[-2,-3, 4,-1, 2, 1],[-3, 1, 5,-3, 4,-3]],
+    [[-2, 0, 4,-2, 2,-1],[-2,-2, 3, 1, 1, 2],[-3,-2, 4,-1,-2,-2]],
+    [[-3,-1, 5,-2, 2,-1],[-2,-2, 3, 1, 1, 0],[-4,-3, 6,-3, 3,-2]],
+    [[-4, 1, 4,-2, 4,-3],[-2,-3, 4,-1, 2, 1],[-4, 2, 5,-4, 4,-5]],
     [[-2, 0, 3,-1, 1, 0],[-2,-1, 4,-1,-2, 0],[-2,-2, 3,-1, 0,-2]],
     [[-2, 0, 4,-2, 2,-1],[-2,-1, 3,-2,-1, 0],[-3,-2, 4,-2, 2,-1]],
     [[-3, 1, 4,-2, 3,-2],[-3,-2, 3, 0, 0,-1],[-2, 1, 4,-3, 3,-2]]
@@ -698,30 +708,47 @@
     const stride=cos(phase*2-.45);
     // The lead leg tucks on the way up, then extends for the landing.
     // Tie this to height and velocity so the stance also works from rest.
-    const flight=air?.lift>0?smooth(0,11,air.lift-(air.stand||0)):0;
+    const height=air?.lift>0?Math.max(0,air.lift-(air.stand||0)):0;
+    const flight=smooth(0,10,height);
     // Unwind the aerial pose over the final few frames of descent.
     const aerial=!mounted&&flight&&attack?.variant==='air'?
-      (air.vy<0?smooth(0,23,air.lift):flight):0;
-    const fall=flight?smooth(-46,212,-air.vy):0;
-    const sink=air?.landing?sin(PI*(1-air.landing/.12)):0;
+      (air.vy<0?smooth(0,23,height):flight):0;
+    const fall=flight?smooth(-50,200,-(air.vy||0)):0;
     const backward=!mounted&&air?.v*facing<0;
-    const retreat=backward?moving:0;
     const dash=air?.dash?clamp(1-air.dash/.24):0;
     const evade=smooth(0,.22,dash)*(1-smooth(.53,1,dash));
     const side=air?.dashDir*facing<0?-1:1;
     const recoil=attack?.recoil||0;
+    const takeoff=flight*smooth(100,290,air?.vy||0)*(1-evade);
+    const land=air?.motion?.land??.44;
+    const touchdown=air?.landing?clamp(1-air.landing/.12):1;
+    // Fold rapidly at the knees on contact, then let the hips spring up.
+    // Short hops take a single step. Deep falls leave both feet planted.
+    const compress=(.39+.61*smooth(0,.24,touchdown))*(1-smooth(.29,.90,touchdown));
+    const sink=compress*(.48+1.32*land)*(1-evade);
+    const rebound=smooth(.54,.81,touchdown)*(1-smooth(.81,1,touchdown))*land;
+    const travel=(backward?-1:1)*Math.min(1,speed);
+    const trail=clamp((air?.motion?.tailX??(travel*facing))*facing,-1.22,1.22);
+    const airflow=lerp(trail,travel,.22)*(1-evade)+side*evade;
+    const toss=clamp(-(air?.motion?.tailY??0)+flight*(.22+.18*fall)-.27*sink,-.47,1.13);
     let tuck=0,cut=0,open=0;
-    let shoulder=pose*1.6,rise=-pose,plant=0,drive=0,whip=0,brace=0;
+    let shoulder=pose*1.6,rise=-pose,plant=0,drive=0,whip=0,brace=0,guard=0;
     if(attack?.move){
       const {age,move:{windup,active,cycle,beats},stage,flow,variant}=attack;
       const motion=gear[weapon]?.poseKeys||keys[weapon]||keys[family];
       const shape=attack.move.pose??stage;
       const p=attack.move.body||motion[shape],dt=age-windup;
+      // The hand runs along the spear for 50ms before reaching full
+      // extension. Stay coiled behind that hand until the point advances.
+      const point=weapon===1&&!attack.move.sweep;
+      const heavy=weapon===2;
+      const set=smooth(0,windup*.55,age);
+      const release=point?smooth(-.009,.044,dt):smooth(windup*.55,windup+.004,age);
+      const finish=smooth(point?.046:.01,active*.88,dt);
+      const relax=1-smooth(active*(heavy?1.05:.80),cycle-windup,dt);
+      const wind=set*(1-release)*(flow?.63:1);
       // The heel plants just before contact. The shoulder follows, with a
       // second pulse on each distinct hit of a relic rather than a long hold.
-      const set=smooth(0,windup*.62,age),release=smooth(windup*.54,windup+.012,age);
-      const finish=smooth(.01,active*.88,dt),relax=1-smooth(active*.80,cycle-windup,dt);
-      const wind=set*(1-release)*(flow?.63:1);
       let impulse=release*(1-finish);
       if(beats&&beats.length>1){
         for(const beat of beats){
@@ -734,11 +761,13 @@
       const extension=dashHit?1.25:1-.25*aerial;
       drive=release*relax;
       brace=set*relax;
+      guard=1-relax;
+      if(!flow&&!dashHit)guard+=(1-set)*(1-smooth(weaponReadyTime,fullyStowed,attack.restBefore??fullyStowed));
       shoulder=((dashHit?2:p[0])*wind+p[2]*impulse*extension+p[4]*(release-impulse))*relax-recoil*.75;
       rise=((dashHit?-2:p[1])*wind+p[3]*impulse+p[5]*(release-impulse))*relax-recoil*.76;
-      plant=brace;
+      plant=brace*(heavy?1.2:point?1.1:1);
       whip=smooth(-.02,.05,dt)*(1-smooth(active*.76,cycle-windup,dt));
-      if(attack.move.sweep){
+      if(attack.move.sweep||weapon===0&&attack.move.finish){
         // Pivot about the planted leg as the long shaft passes the torso.
         const arc=smooth(-.04,active,dt);
         shoulder+=brace*(3*cos(arc*tau)-1);
@@ -789,21 +818,33 @@
       if(aerial){
         tuck=aerial*brace;
         cut=tuck*release;
-        open=tuck*smooth(-.016,active*.67,dt);
-        shoulder+=cut*(family===1?2:2.6)-1.25*(tuck-cut);
-        rise+=1.4*tuck-(shape===1?1.4:family===2?3:2.4)*cut;
+        // A plunge holds at the contact frame until the boots touch ground.
+        open=attack.aerial==='dive'?cut:tuck*smooth(-.016,active*.67,dt);
+        const rising=attack.aerial==='lift',vault=attack.aerial==='vault';
+        shoulder+=cut*(vault?1.2:family===1?2:2.6)-1.25*(tuck-cut);
+        rise+=1.4*tuck+(rising?1.8:vault?.4:shape===1?-1.4:family===2?-3:-2.4)*cut;
+        if(attack.vaulted){shoulder-=2.5*open;rise+=1.6*open}
       }
       pose=shoulder*.41
     }else if(air?.dash){
       // Drive the torso into the air dash. The grounded slide stays low.
       shoulder=side*(6+2*flight)*evade;rise=(-7+4*flight)*evade;pose=side*2*evade
+    }else if(attack)guard=1-smooth(weaponReadyTime,fullyStowed,attack.stow||0);
+    if(guard&&!mounted){
+      // The drawn guard shares the stow clock with the hands. A duelist
+      // stands on the balls of the feet; the greatsword settles into a squat.
+      plant+=guard*(family===0?.36:family===1?.76:.93);
+      shoulder+=guard*(family===0?1:family===1?-.8:-1.3);
+      rise+=guard*(family===2?-2:family===1?-1:0)
     }
     const bounce=mounted?0:-sin(phase*2)*(.8+.55*fast);
     const seated=!!air?.sitting;
-    const bob=seated?-7:round(moving*bounce*(1-flight)*(1-brace*.74)+rise*(mounted?.5:1)-3*sink);
-    const strideLean=speed*(backward?-.88:1.6)*(1-.72*brace);
-    const lean=round(mounted?shoulder*.54:strideLean+shoulder+flight*(1-fall)+sink*1.6);
-    const hip=round(lean-shoulder*(mounted?.35:.55));
+    const weight=sink*(1-.58*brace);
+    const bob=seated?-7:round(moving*bounce*(1-flight)*(1-brace*.74)+rise*(mounted?.5:1)
+      -3.6*weight+1.7*rebound+takeoff*(1-brace));
+    const strideLean=(travel*(backward?1.4:2.9)+2.2*(travel-trail))*(1-.72*brace)*(1-evade);
+    const lean=round(mounted?shoulder*.54:strideLean+shoulder+flight*(1-fall)+weight*1.9);
+    const hip=round(lean-shoulder*(mounted?.35:.55)-strideLean*.55-weight*1.25);
     const hipY=bob+round(2*evade);
     const carryY=Math.max(-4,bob);
     z.save();
@@ -814,12 +855,14 @@
     function leg(near){
       const frame=step+(near?4:0),f=frame-Math.floor(frame),i=Math.floor(frame)&7,j=(i+1)&7;
       const sign=near?-1:1;
-      const rise=near?[7,12,3,6,-1]:[-2,8,-8,5,-2];
-      const reach=near?[6,8,6,2,1]:[0,9,-5,4,-1];
+      const launch=near?[10,13,4,7,-2]:[-4,8,-9,4,-3];
+      const float=near?[9,12,6,6,1]:[-1,9,-9,9,-3];
+      const reach=near?[0,8,-7,5,-2]:[7,8,8,2,1];
       function field(n,idle){
         const v=lerp(walk[i][n],walk[j][n],f),r=lerp(run[i][n],run[j][n],f);
         const base=lerp(idle,lerp(v,r,fast),moving);
-        return round(lerp(base,lerp(rise[n],reach[n],fall),flight)+(n===0?sink*3:0))
+        const midair=lerp(lerp(float[n],launch[n],takeoff),reach[n],fall);
+        return lerp(base,midair,flight)
       }
       // A moving keeper continues to step through the blow, including
       // backwards footwork. A planted keeper drives off the trailing toe.
@@ -833,6 +876,12 @@
       let ax=field(2,reachX)+leap*(near?4:-4);
       let ay=field(3,2+spread*(near?drive:0))+(near?0:leap*3);
       let tilt=field(4,near?-drive:0);
+      const plantFeet=clamp(weight*.66)*(1-.7*moving);
+      kx=lerp(kx,near?-4:10,plantFeet);
+      ky=lerp(ky,near?4:6,plantFeet);
+      ax=lerp(ax,near?-10:8,plantFeet);
+      ay=lerp(ay,near?3:2,plantFeet);
+      tilt=lerp(tilt,near?-1:0,plantFeet);
       if(tuck){
         // The far boot trails the hips while the near knee folds into
         // the coat. Only the leading leg reaches out of the silhouette.
@@ -841,11 +890,18 @@
         ax=lerp(ax,hip+(near?5:-10),tuck)+(near?6:-2)*open;
         ay=lerp(ay,hipY+(near?9:12),tuck)+(near?-5:0)*open;
         tilt=lerp(tilt,near?-2:-4,tuck)+(near?3:0)*open
+        if(attack.aerial==='lift'){
+          ax-=open*(near?4:2);ay+=open*(near?6:-4);ky+=open*(near?4:-2)
+        }else if(attack.aerial==='vault'){
+          kx-=open*(near?4:2);ax-=open*(near?6:1);ay+=open*(near?5:3)
+        }else if(attack.aerial==='dive'){
+          ax-=open*(near?5:3);ay+=open*(near?2:6);tilt-=open*2
+        }
       }
       kx=round(lerp(kx,side*(lead?9:-5),evade));
       ky=round(lerp(ky,lead?8+7*flight:4+4*flight,evade));
       ax=round(lerp(ax,sign*(lead?12-9*flight:13+2*flight),evade));
-      ay=round(lerp(ay,2+(lead?5:7)*flight,evade));
+      ay=Math.max(2,round(lerp(ay,2+(lead?5:7)*flight,evade)));
       tilt=round(lerp(tilt,lead?2-3*flight:-3*flight,evade));
         if(seated){
           kx=near?7:11;ky=near?8:9;
@@ -887,7 +943,7 @@
         rect(z,d[near?5:3],ax-1,-ay-1)
       }
     }
-    if(shade||cape)shadeCloak(z,lean,bob,t,speed,flight,Math.max(whip,evade),retreat,mounted||seated,false,cape);
+    if(shade||cape)shadeCloak(z,lean,bob,t,airflow,toss,whip,mounted||seated,false,cape);
     // Wear the case under the cape so the lower end stays behind the
     // cloth and the hilt emerges alongside the hair.
     if(family===2){
@@ -897,26 +953,16 @@
     if(!shade&&!cape){
       // Sample cloth columns from a fixed texture. At speed the trailing edge
       // streams out horizontally; the folds nearest the neck scarcely move.
-      const length=round((mounted?20:thorn?10:13)+speed*(mounted?3:7)+flight*(5-speed*3)
-        +whip*7+drive*3-retreat*5+evade*(side>0?20:-6));
+      const tail=(mounted?20:thorn?10:13)+airflow*(airflow<0?42:mounted?3:7)+flight*(5-speed*3)
+        +whip*7+drive*3+evade*(side>0?13:-4);
+      const length=clamp(round(abs(tail)),3,45);
       for(let j=length;j>=0;j--){
-        const f=j/length,sway=sin(t*(3.5+speed*2.3)-f*5.8)+.38*sin(t*6-f*9);
+        const f=j/length,sway=sin(t*4.2-f*5.8)+.38*sin(t*6-f*9);
         const flutter=whip?whip*(4+sin(f*5+attack.age*18)*1.8):0;
         const height=(thorn?29:26)+bob+f*(speed*5+(mounted?4:-1)+1.45*sway+flight*(1+fall*7)*f
-          +flutter+4*open-2*(tuck-cut)+evade*(8+2*sin(dash*8-f*6))+retreat*1.5);
+          +flutter+4*open-2*(tuck-cut)+evade*(8+2*sin(dash*8-f*6))+toss*5);
         const shift=mounted?2:0;
-        z.drawImage(mantle,20-round(20*f),0,1,18,-3-j+lean,-round(height+shift),1,18)
-      }
-      // On a backstep the cloak bunches at the shoulder while its loose
-      // end whips past the opposite side of the silhouette.
-      if(evade&&side<0){
-        const length=round(25*evade);
-        for(let j=0;j<length;j++){
-          const f=j/length,h=25+bob+f*(1+sin(f*8-dash*10)*2);
-          dot(lean+j,h,'r',1,f>.83?2:4);
-          dot(lean+j,h+1,'v',1,f>.85?1:3);
-          if(f<.7)dot(lean+j,h+1,'e')
-        }
+        z.drawImage(mantle,20-round(20*f),0,1,18,lean-3+(tail<0?j:-j),-Math.max(18,round(height+shift)),1,18)
       }
     }
     const bothHands=attack&&family>0;
@@ -933,7 +979,8 @@
     }
     if(!mounted){leg(false);leg(true)}
     // Folded back arm, then torso and belt.
-    const swing=lerp(moving*cos(phase)*(mounted?0:1),1.22-fall*.58,flight)*(1-pose);
+    const swing=lerp(moving*cos(phase)*(mounted?0:1)*(1+.42*fast),1.22-fall*.58+takeoff*.44,flight)
+      *(1-clamp(pose))*(1-evade)+.6*weight-evade*side;
     const elbowY=18+bob+round(tuck+3*cut);
     const elbowX=(thorn?-9:shade?-7:-5)+lean-round(swing*3*(1-brace))-round(pose*2+cut*1.5);
     if(!bothHands){
@@ -1010,14 +1057,16 @@
       }
     }
     // The arm passes behind the head on the way to or from the shoulder.
-    const behindHead=attack&&(attack.stow!==undefined||family>0&&
-      attack.move&&attack.age<attack.move.windup*.65&&attack.restBefore>=weaponReadyTime);
+    const overhead=attack?.move&&(
+      attack.age<attack.move.windup*.65&&(weapon===0||weapon===2||attack.move.sweep||family>0&&attack.restBefore>=weaponReadyTime)||
+      attack.aerial==='vault'||attack.aerial==='lift'&&attack.age>attack.move.windup+.046);
+    const behindHead=attack&&(attack.stow!==undefined||overhead);
     if(behindHead){
       z.save();z.translate(0,12-bob);
       arms.held(z,weapon,attack,t,mounted,lean,bob,aerial,bracers,air?.lift);z.restore()
     }
-    const headX=lean+1+round(pose*.56+evade*side);
-    const headY=41+bob+round(((1-moving)*.55*breath+moving*stride*.51)*(1-brace)-evade-.8*cut);
+    const headX=lean+1+round(pose*.56+evade*side+strideLean*.56+weight*.6);
+    const headY=41+bob+round(((1-moving)*.55*breath+moving*stride*.51)*(1-brace)-evade-.8*cut-weight*.65);
     if(s===2){
       for(let j=0;j<15;j++){
         const f=j/14;
@@ -1032,7 +1081,7 @@
       z.drawImage(cowl,lean-11,-32-bob)
     }else if(thorn){
       const h=headY+4;
-      const wind=(backward?-1:1)*(speed*.8+flight*.15)+evade*side+whip*.52;
+      const wind=airflow+flight*.15+whip*.52;
       crown(z,headX,h,t,wind,drive);
       z.drawImage(head,headX-10,-h);
       dot(headX-2,h-9,'o');dot(headX+4,h-9,drive>.5?'l':'X');
@@ -1125,7 +1174,7 @@
       if(gloves)gauntlet(z,gloves,elbow,elbowH,hand,grip)
     }
     if(shade||cape){
-      shadeCloak(z,lean,bob,t,0,0,0,0,false,true,cape)
+      shadeCloak(z,lean,bob,t,0,0,0,false,true,cape)
     }else if(thorn){
       z.drawImage(backCape,lean-11,-33-bob);
       hem(z,lean,16+bob,t,0,.1*sin(phase),.6)

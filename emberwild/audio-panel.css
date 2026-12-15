@@ -1,0 +1,66 @@
+/* Keep the harbour in view, on the same side as in the pause menu. */
+#panel.mixer{margin-left:51%;width:min(41vw,480px);text-shadow:var(--shadow)}
+.mixer .panelTop{padding-bottom:clamp(8px,2vh,20px)}
+.mixer .panelTop h2{font:48px/1 var(--face)}
+.mixer .panelTop .dismiss{width:44px;height:44px}
+.mixRow{
+  --tint:var(--gold);display:grid;align-items:center;cursor:pointer;
+  grid-template-columns:32px minmax(0,1fr) auto;column-gap:12px;
+  padding-top:clamp(12px,3.5vh,30px);font:var(--copy)
+}
+.mixRow[data-channel=world]{--tint:var(--teal)}
+.mixRow[data-channel=effects]{--tint:#ff9062}
+.mixMark{width:100%;filter:drop-shadow(0 3px 0 #06121b)}
+.mixLevel{color:var(--tint)}
+.mixRow:focus-within .mixName{color:#fff5c8}
+.mixRow input{
+  appearance:none;-webkit-appearance:none;grid-column:1/-1;
+  margin:0;padding:0;width:100%;min-width:0;height:44px;cursor:pointer;
+  border:0;background:transparent;accent-color:var(--tint);
+  --rail:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#0a1624 0 5%),
+    linear-gradient(to right,var(--tint) var(--level),#304555 var(--level));
+  --groove:0 -2px #07111f,0 2px #70817966,inset 0 -3px #0c172447;
+  --handle:linear-gradient(#ffedb2 0 18%,#c1733e 18% 32%,#ffe2a0 32% 68%,#c1733e 68% 82%,#f1be6c 82%);
+  --rim:0 0 0 2px #321e22,0 0 0 3px #fbd582,0 4px 0 3px #060f1d
+}
+.mixRow input::-webkit-slider-runnable-track{height:10px;background:var(--rail);box-shadow:var(--groove)}
+.mixRow input::-moz-range-track{height:10px;background:var(--rail);box-shadow:var(--groove)}
+.mixRow input::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:22px;margin-top:-6px;
+  border:0;border-radius:0;background:var(--handle);box-shadow:var(--rim)
+}
+.mixRow input::-moz-range-thumb{
+  width:14px;height:22px;border:0;border-radius:0;background:var(--handle);box-shadow:var(--rim)
+}
+.mixRow input:focus-visible{outline:2px dashed var(--gold);outline-offset:4px}
+.mixRow input:hover,.mixRow input:focus-visible{filter:brightness(1.14)}
+.mixActions{
+  display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--line);padding-top:10px;margin-top:clamp(8px,2vh,24px)
+}
+.mixActions button{min-height:44px;font:var(--copy);color:var(--soft);padding:0 8px}
+.mixActions .mixBack{color:var(--gold);gap:10px}
+.mixBack:before{content:"";width:18px;height:18px;background:var(--spark) center/contain no-repeat;transform:scaleX(-1)}
+@media(max-aspect-ratio:1/1){
+  #panel.mixer{align-self:safe end;margin:0 auto 5vh;width:min(96%,480px)}
+}
+@media(max-width:740px),(max-height:520px){
+  .mixer .panelTop h2{font:var(--lead)}
+  .mixer .panelTop{padding-bottom:2px}
+  .mixRow{padding-top:8px;grid-template-columns:24px minmax(0,1fr) auto;column-gap:8px}
+  .mixActions{margin-top:4px;padding-top:4px}
+}
+@media(max-width:740px){
+  .mixRow,.mixActions button{font:var(--fine)}
+}
+@media(max-width:540px),(max-height:610px) and (max-aspect-ratio:1/1){
+  #panel.mixer{width:min(95%,400px);margin:0 auto;align-self:safe end}
+  #overlay:has(#panel.mixer:not([hidden])) #horizon:after{background:linear-gradient(#09152044,#091520ed 54%)}
+}
+@media(max-height:355px){
+  .mixRow{padding-top:4px}
+  .mixRow input{height:36px}
+}
+@media(forced-colors:active){
+  .mixRow input{appearance:auto}
+}

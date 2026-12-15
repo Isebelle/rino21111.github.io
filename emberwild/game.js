@@ -1,20 +1,22 @@
 'use strict';
 (()=>{
-  let run,g,fx=[],flash=0,t=0,last=0,pending=0,hidden=false,freeze=false,muted=false;
+  let run,g,fx=[],flash=0,t=0,last=null,pending=0,hidden=false,freeze=false,muted=false;
   let noticeEnd=0,lastNotice=-1,controlStart=0,lock=0,benchmark=0,frames=0,paint=0,slowest=0,goal=null;
-  let mouseId=null,mouseX=0,hover=null,nextPickup=0;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let mouseId=null,mouseX=0,hover=null,nextPickup=0,packTapUntil=0;
+  const reduced=(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const keys=new Set(),holds=new Map(),codeList=['KeyA','KeyD','KeyE','KeyZ','KeyW','KeyS','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft','ShiftRight','KeyJ','KeyR','KeyQ','Space','KeyC','KeyX'];
   const coarseQuery=matchMedia('(pointer:coarse),(max-width:600px)');
   const coarse=()=>coarseQuery.matches;
   const key=code=>{
-    if(keys.has(code))return true;
+    if(keys.has(code)||pad.held(code))return true;
     if(holds.size)for(const value of holds.values())if(value===code)return true;
     return false
   };
-  const step=1/60;
+  const pacing=window.createFramePacing(),step=pacing.step;
   let paintedRevision=-1,hudTime=0;
   const journey=createJourney(reduced,persist,coarse);
+  const pad=window.createPad({getState:()=>({g,freeze,cinema:journey.playing}),press:handleKey});
+  const storms=['bellwake','mournfen','choir','highcairn','reedend','hushwell'];
   let guidePage=-1,guidePaused=false;
   const playing=()=>!freeze&&!journey.playing&&g.mode==='play';
   const aboard=()=>!freeze&&!journey.playing&&g.mode==='passage';
@@ -29,7 +31,8 @@
     text('notice',msg);$('notice').style.opacity='1';noticeEnd=t+seconds
   }
   function idleKeys(){
-    goal=null;hover=null;keys.clear();holds.clear();controlStart=nextPickup=0;house.clear();
+    pacing.cancel();
+    goal=null;hover=null;keys.clear();holds.clear();controlStart=nextPickup=packTapUntil=0;house.clear();
     if(g){g.buffer=0;g.moveIntent=null}
     const id=mouseId;mouseId=null;
     if(id!==null&&screenCanvas.hasPointerCapture(id))screenCanvas.releasePointerCapture(id);
@@ -41,13 +44,13 @@
       fx.push({x,y,age:0,life:.36+Math.random()*.45,vx:cos(a)*v,vy:sin(a)*v-15,gravity:32,w:Math.random()>.45?2:1,color:colors[i%colors.length],shines:true})
     }
   }
-  const saveKey='emberwild-sanctuary-v1';
-  let canSave=true;
+  const keeper=window.createKeeperSave();
+  let canSave=true,atHome=null;
   function persist(){
-    if(!canSave)return;
+    if(!canSave||g?.trial||atHome)return;
     try{
       const data=run.save();
-      if(data)localStorage.setItem(saveKey,JSON.stringify({...data,guide:journey.record()}))
+      if(data&&!keeper.write({...data,guide:journey.record()},run)){canSave=keeper.writable;notice(keeper.message,5)}
     }catch{
       if(canSave)notice('Save unavailable in this browser');
       canSave=false
@@ -61,16 +64,7 @@
     text('bottles',String(g.potions));
     $('drink').disabled=!g.potions||g.health>=g.max;
     ui.life(g.health,g.max);
-    const raid=g.drop?.raid;
-    $('emberCount').hidden=!g.drop;
-    if(raid)text('emberCount','Hold  ·  '+raid.embers+' embers  '+raid.wood+' wood  '+raid.food+' food');
-    else if(g.drop)text('emberCount',g.drop.cinders+' Cinders  ·  '+g.drop.pack.used+'/'+run.claims.space(g.drop.kit)+(g.drop.ward?'  ·  Ward':''));
-    const stores=$('homeStock');
-    stores.hidden=!!g.floor&&!raid;
-    const stamp=[g.realm.embers,g.realm.wood,g.realm.food].join('/');
-    if(stores.dataset.stamp!==stamp){
-      stores.dataset.stamp=stamp;stores.replaceChildren(panels.stores(g.realm))
-    }
+    ui.cargo(g,run.claims,panels.stores)
   }
   const dodgeButton=()=>g.floor||!g.mounted&&(g.lift>0||g.vy!==0);
   function movementButton(){
@@ -79,6 +73,8 @@
   }
   function controls(){
     movementButton();
+    $('masteryToggle').hidden=!!g.trial;
+    $('bagToggle').setAttribute('aria-label',g.trial?'Practice options (I)':'Inventory (I)');
     text('playerName',g.name);
     const el=$('weapon');
     if(el.dataset.item!==String(g.equipped)){
@@ -92,7 +88,7 @@
     $('raidMapButton').hidden=!g.drop?.raid||g.drop.raid.defense;
     stock()
   }
-  function onEvent(id,a,b,weapon){
+  function onEvent(id,a,b,weapon,direct){
     switch(id){
       case 'scene':idleKeys();$('context').hidden=true;break;
       case 'district':fx=[];flash=0;impact.reset();ui.rewards.length=0;$('rewards').replaceChildren();break;
@@ -100,7 +96,10 @@
       case 'newKeeper':start();break;
       case 'aura':aura.trigger(fx,a,b);break;
       case 'message':notice(a,b);break;
-      case 'sound':audioEngine.play(a);break;
+      case 'record':
+        notice(ferryTale.records[a].item+'  ·  '+(coarse()?'Pause for journal':'L to read'),3.6);
+        break;
+      case 'sound':audioEngine.play(a,b,weapon);break;
       case 'essence':
         burst(a,193,['#ff7f43','#ffe490','#ffffdc'],15,41);
         ui.collect(a,b.n,b.xp,true,b.parts);break;
@@ -118,7 +117,7 @@
         }
         break;
       case 'purchase':audioEngine.play('crystal');break;
-      case 'equip':controls();break;
+      case 'equip':audioEngine.play('kitChange',b||'weapon',a);controls();break;
       case 'mount':controls();audioEngine.play('mount');break;
       case 'treasure':if(!g.floor||g.floor%5)audioEngine.play('dawn');break;
       case 'clear':if(a%5)audioEngine.play('crystal');break;
@@ -127,6 +126,8 @@
         if(g.mode==='play')burst(a,199-g.lift,['#8fffb1','#ffefac'],17,36);
         break;
       case 'pickup':{
+        const itemSound=a.find(it=>it.kind==='gear')||a[0];
+        if(itemSound)audioEngine.play('kitPack',itemSound.kind,itemSound.i);
         stock();
         const n=Math.min(4,a.length);
         if(!reduced.matches)for(let i=0;i<n;i++){
@@ -140,46 +141,58 @@
         ui.collect(a,b.coins,b.xp,false,b.parts);
         break;
       case 'dodge':
-        audioEngine.play('dodge');burst(a,(g.airDashUsed?199:213)-g.lift,['#c3fff6','#8fe9ff'],9,31);
+        audioEngine.play('dodge',b,g.airDashUsed);impact.motion(fx,g,id,a,b);
+        break;
+      case 'spellcut':
+        audioEngine.play('spellcut',b);burst(a,205,['#8ffff0','#ffffff','#ffd571'],reduced.matches?4:18,50);
         break;
       case 'evade':
-        audioEngine.play('evade');burst(a,192-g.lift,['#ffdf6e','#fffdd9','#fff3ad'],16,40);
+        audioEngine.play('evade',b);impact.motion(fx,g,id,a,b);
         break;
       case 'jump':
-      case 'land':{
-        // Push a small fan of dust out from the feet, never from midair.
-        const land=id==='land',amount=(land?8:4)*(b?2:1);
-        if(g.mode==='play'&&!g.floor&&!g.mounted)movementButton();
-        audioEngine.play(id,b);
-        for(let i=0;i<amount;i++){
-          const side=i%2?1:-1;
-          fx.push({x:a+side*(b?12:3)+Math.random()*5-2,y:216-g.lift,age:0,life:.15+Math.random()*.17,
-            vx:side*(16+Math.random()*(land?46:23)),vy:-9-Math.random()*24,
-            gravity:86,w:i%3?1:2,color:i%3?'#cb895a':'#ffce79'})
+      case 'land':
+        if(id==='land'){
+          tide.touch(g,a,true);
+          const depth=terrain.water(g,a);
+          if(depth>1)audioEngine.play('wade',depth,true)
         }
-        break
-      }
-      case 'floorStep':audioEngine.play('step');break;
-      case 'step':
-        audioEngine.play('step');
-        for(let i=0;i<3;i++)fx.push({x:a-b*(3+Math.random()*10),y:217,age:0,life:.28+Math.random()*.22,vx:-b*19,vy:-Math.random()*26,gravity:31,w:1+i%2,color:i%2?'#ebaf6a':'#c47c42'});
+        if(g.mode==='play'&&!g.floor&&!g.mounted)movementButton();
+        audioEngine.play(id,b,g.motion.land,g.stand);impact.motion(fx,g,id,a,b);
         break;
-      case 'swish':audioEngine.play(a,b,weapon);break;
+      case 'floorStep':audioEngine.play('step');break;
+      case 'step':{
+        tide.touch(g,a,false);
+        const depth=terrain.water(g,a);
+        if(depth>1)audioEngine.play('wade',depth,false);
+        else audioEngine.play('step',g.mounted,g.stand);
+        impact.motion(fx,g,id,a,b);break
+      }
+      case 'swish':audioEngine.play(a,b,weapon,g.swing);break;
       case 'quake':
         impact.slam(fx,a,b);break;
       case 'spark':
         if(typeof b==='object'){
-          if(b.first)audioEngine.play('strike',b.stage,b.weapon,b.final,b.beat);
+          if(b.first)audioEngine.play('strike',b.stage,b.weapon,b.final,b.beat,b);
+          else if(b.tipCue)audioEngine.play('tip',b.dir);
           impact.hit(fx,a,b)
         }else if(abs(g.cam-a)<W*.6){audioEngine.play('impact');burst(a,195,[b,'#fff5bb'],11,40)}
         break;
-      case 'launch':if(abs(g.cam-a)<W*.59)audioEngine.play('launch');break;
+      case 'launch':if(abs(g.cam-a)<W*.59)audioEngine.play('launch',Math.tanh((a-g.x)/105)*.76);break;
       case 'banish':
-        if(abs(g.cam-a)<W*.6)burst(a,b,['#f085ff','#ffedaf','#934585'],28,50);break;
-      case 'bossDown':audioEngine.play('win');break;
+        if(abs(g.cam-a)<W*.6){
+          if(!direct&&weapon)fx.push({kind:'echo',x:a,y:218,age:0,life:weapon.boss?.62:.38,
+            drift:reduced.matches?0:-(weapon.facing||1)*4,foe:weapon});
+          burst(a,b,['#ffd980','#ffeac2','#fffcda'],reduced.matches?2:7,34)
+        }
+        break;
+      case 'bossDown':
+        if(!g.drop?.raid?.town||g.drop.raid.defense)audioEngine.play('win');
+        break;
       case 'hit':
         flash=1;audioEngine.play('hit');burst(a,203-g.lift,['#ff612e','#f73e23'],24,63);break;
       case 'mode':
+        window.audioPanel?.hide();window.gameAccess?.hide();window.harbor?.hide();
+        homeChat.hide();
         panels.dismiss?.();
         paintedRevision=-1;hudTime=0;
         idleKeys();journey.hideTip();pending=0;$('overlay').hidden=true;lock=performance.now()+200;
@@ -192,6 +205,8 @@
         }
         $('indoors').hidden=!(a==='bag'&&g.returnedFrom==='lodge');
         $('overlay').scrollTop=0;
+        if(a==='talk'){homeChat.show(run);return}
+        if(g.trial&&a==='dead'){practiceMenu(true);return}
         if(a==='passage'){
           const ship=!!g.passage.site;
           $('skipJourney').hidden=$('skyMeter').hidden=!ship;
@@ -222,10 +237,44 @@
         break
     }
   }
-  function start(saved=null){
+  function start(saved=null,demo='',prepared=null){
+    if(!prepared&&!demo&&canSave)keeper.begin();
+    const trail=demo.startsWith('trail-')?storms.indexOf(demo.slice(6))+1:0;
+    const harborPreview=demo==='trade'||demo==='onward',storm=demo.startsWith('storm-')?storms.indexOf(demo.slice(6))+1:0;
+    window.ferryBook?.hide();
+    window.audioPanel?.hide();window.gameAccess?.hide();window.harbor?.hide();
+    homeChat.hide();
     panels.dismiss?.();
     ui.rewards.length=0;$('rewards').replaceChildren();
-    idleKeys();run=newRun((Math.random()*0x7fffffff)|0,onEvent,saved,createClaims);g=run.state;
+    idleKeys();run=prepared||newRun((Math.random()*0x7fffffff)|0,onEvent,saved,createClaims);g=run.state;
+    if(demo){
+      Object.assign(g,{mode:'play',homeDemo:demo,active:true,weapons:[0],equipped:0,rooms:1});
+      g.lodge.started=true;lodgePlan.settleHall(g.lodge);
+      const x=demo==='bellwake'||harborPreview||storm||trail?0:homeLife.stage(g,demo==='ione'?'music':demo);
+      if(demo==='ione'){
+        // Six lit islands and one last record. The player can talk to both
+        // witnesses and change the epilogue with no campaign storage.
+        Object.assign(g.realm,{links:126,keepsakes:126,scouted:127,seen:127});
+        ferryTale.restore(g.realm,{found:126,told:62,last:6});
+        g.homeTime=g.realm.hearth.time=0;
+      }
+      const east=['feast','rations','repairs','ione'].includes(demo);
+      g.x=g.cam=demo==='ione'?-82:x+(east?18:-18);
+      g.facing=east?-1:1
+    }
+    run.openBook=openBook;
+    run.openHarbor=(site=0,next=false)=>{
+      if(g.mode!=='sea'||g.drop||g.floor||g.equipped<0)return;
+      idleKeys();
+      window.harbor.open(run,site,next,()=>panels.sea(run))
+    };
+    run.tryBuild=armor=>{
+      const plan=treasury.signature(armor);
+      if(!plan||g.mode!=='bag'||g.returnedFrom!=='play'||g.drop||g.floor||atHome)return false;
+      atHome={run,t,fx,flash};
+      practice(plan);return true
+    };
+    if(typeof insignia!=='undefined')insignia.keeper(g);
     journey.reset(g,saved);guidePage=-1;paintedRevision=-1;hudTime=0;
     impact.reset();freeze=false;t=0;flash=0;fx=[];noticeEnd=0;lock=0;pending=0;goal=null;
     $('notice').style.opacity='0';$('overlay').hidden=true;$('context').hidden=true;$('crossing').hidden=true;
@@ -233,11 +282,87 @@
     audioEngine.place?.(g,t);audioEngine.pause(false);audioEngine.update(0,.55,0);
     if(inside()){house.open(run);return}
     $('indoors').hidden=true;controls();render(g,t,fx,flash,hidden);
+    if(demo){
+      if(harborPreview){
+        const r=g.realm,short=demo==='trade';
+        Object.assign(r,{seen:127,scouted:127,links:126,keepsakes:126,wood:14,food:short?0:18,starved:short?64:0});
+        r.embers=24;g.haven.restored=7;
+        Object.assign(r.trade,{built:10,offers:62});
+        run.claims.world.map(true);run.openHarbor(2,!short);return
+      }
+      if(trail){
+        const w=run.claims.world;
+        Object.assign(g.realm,{seen:127,scouted:127,food:18});
+        g.realm.embers=48;
+        w.map();w.sail(trail);w.passage.land();
+        const a=g.drop.raid,town=a.town;
+        // This view uses the campaign's movement and art. Clear road patrols
+        // only in the disposable walk so it can stay open between visits.
+        a.walk=true;g.enemies=[];g.drop.arrival=0;
+        for(const p of town.posts)if(p.stage!=='court'&&p.stage!=='lord')p.done=true;
+        town.seals=town.required;
+        const pools=terrain.profile(g).ponds,pond=pools[trail===5?1:0];
+        g.x=g.cam=pond.left-38;g.camLead=0;g.facing=1;
+        controls();render(g,t,fx,0,hidden,run.claims.points());updateHUD(0);
+        notice(shores[trail-1].name+'   /   Trail walk   /   No save',2.5);return
+      }
+      if(storm){
+        const w=run.claims.world;
+        Object.assign(g.realm,{cycle:2,vows:2,seen:127,scouted:127,food:12});
+        g.realm.embers=32;g.level=16;g.healthRank=9;g.speedRank=6;g.potions=3;
+        w.map();w.sail(storm);w.passage.land();g.max=g.health=14;
+        tempest.stage(g,run.tick);controls();render(g,t,fx,0,hidden);updateHUD(0);pause();return
+      }
+      if(demo==='bellwake'){
+        const world=run.claims.world;
+        world.map();world.sail(1);world.passage.land();
+        notice('Follow the red ribbon east  ·  No save',5);return
+      }
+      updateHUD(0);
+      if(demo==='ione'){notice('The Seventh Seat  ·  Speak to Ione  ·  No save',5);return}
+      notice(coarse()?'Sanctuary preview  ·  Pause for scenes':'Sanctuary preview  ·  E to talk  ·  Esc for scenes',3.5);
+      return
+    }
     if(g.mode==='ashes'){panels.ashes(run);return}
     freeze=true;
-    ui.menu('Emberwild','<p>The Last Sanctuary  ·  '+g.haven.claims+' claims  ·  Level '+g.level+'</p>',[
+    ui.menu('Emberwild','<p>The Last Sanctuary  ·  '+g.haven.claims+' claims  ·  Level '+g.level+'</p>'+(keeper.message?'<p>'+keeper.message+'</p>':''),[
       ['Continue',pause,g.name+'  ·  '+gear[g.equipped].name],['New keeper',confirmNew]
     ])
+  }
+  // Practice never borrows an inventory, RNG, or save slot. Keep the original
+  // run suspended in its own bag, including uncommitted movement and effects.
+  function practice(plan){
+    const sim=createBuildTrial(plan,atHome?.run.state.look,onEvent);
+    if(g)idleKeys();
+    run=sim;g=run.state;
+    panels.dismiss?.();fx=[];flash=t=pending=0;last=performance.now();
+    freeze=false;audioEngine.pause(false);audioEngine.place?.(g,t);
+    if(typeof insignia!=='undefined')insignia.keeper(g);
+    impact.reset();ui.rewards.length=0;$('rewards').replaceChildren();
+    onEvent('mode','play');
+    render(g,t,fx,0,hidden);updateHUD(0);
+    notice(coarse()?'Practice  ·  Pause for options':'Practice  ·  Esc for options',2.5)
+  }
+  function leavePractice(){
+    if(!g.trial)return;
+    if(!atHome){window.location.assign(window.location.href.split('?')[0]);return}
+    idleKeys();freeze=false;audioEngine.pause(false);
+    ({run,t,fx,flash}=atHome);atHome=null;g=run.state;
+    last=performance.now();audioEngine.place?.(g,t);impact.reset();
+    if(typeof insignia!=='undefined')insignia.keeper(g);
+    controls();$('artCast').hidden=true;
+    render(g,t,fx,flash,hidden);run.resumeBuilds=true;onEvent('mode','bag')
+  }
+  function practiceMenu(fallen=false){
+    const plan=g.trial,options=[];
+    if(!fallen)options.push(['Resume',pause],['Sound mix',openSound],['Access & controls',openAccess]);
+    options.push(['Retry build',()=>practice(plan)]);
+    if(!atHome){
+      const next=treasury.builds[(treasury.builds.indexOf(plan)+1)%treasury.builds.length];
+      options.push(['Try '+armors[next.armor].name,()=>practice(next)])
+    }
+    options.push([atHome?'Back to builds':'Open Emberwild',leavePractice]);
+    ui.menu(armors[plan.armor].name,'<p>'+plan.effect+'</p><p>'+plan.tip+'</p><p>Practice only  ·  No progress saved</p>',options)
   }
   function confirmNew(){
     ui.menu('A new keeper','<p>Taking a new weapon replaces this save.</p>',[
@@ -252,22 +377,74 @@
         ['Stay',pause],['Abandon',()=>{pause();run.claims.retreat()}]
       ]);return
     }
-    ui.menu('Leave the Tower?','<p>Collected rewards kept · Floor loot lost</p>',[
+    ui.menu('Leave the Tower?','<p>All Tower rewards are already yours.</p>',[
       ['Keep climbing',pause],['Return to town',()=>{pause();run.town()}]
     ])
   }
   function pause(){
     if(g.mode!=='play')return;
     freeze=!freeze;idleKeys();audioEngine.pause(freeze);
-    if(!freeze){$('overlay').hidden=true;audioEngine.start();last=performance.now();return}
+    if(!freeze){window.audioPanel?.hide();window.gameAccess?.hide();window.harbor?.hide();$('overlay').hidden=true;audioEngine.start();last=performance.now();return}
     pauseMenu()
   }
+  function openBook(site=0){
+    if(!g.realm?.ferry||g.trial||journey.playing||guidePage>=0)return;
+    const paused=freeze,fromGame=playing()&&g.floor;
+    idleKeys();freeze=true;pending=0;journey.hideTip();
+    if(fromGame)audioEngine.pause(true);
+    else if(!paused)audioEngine.start();
+    if(!site&&!paused&&!fromGame&&ferryTale.ending(g.realm)!=='open')
+      audioEngine.play('crossing',ferryTale.ending(g.realm));
+    window.ferryBook.open({g,site,close(){
+      idleKeys();last=performance.now();freeze=paused;
+      if(!paused&&!document.hidden)audioEngine.pause(false)
+    }})
+  }
+  const mixKey='emberwild-mix-v1';
+  function openSound(){
+    window.audioPanel.open({engine:audioEngine,close:pauseMenu,changed(levels){
+      if(g.trial||g.homeDemo||!canSave)return;
+      try{localStorage.setItem(mixKey,JSON.stringify(levels))}catch{}
+    }})
+  }
+  function openAccess(){window.gameAccess.open({close:pauseMenu})}
   function pauseMenu(){
+    if(g.trial){practiceMenu();return}
     const options=[['Resume',pause]];
+    if(g.homeDemo?.startsWith?.('trail-')){
+      const id=storms.indexOf(g.homeDemo.slice(6)),next=(id+1)%storms.length;
+      options.push(['Next   /   '+shores[next].name,()=>start(null,'trail-'+storms[next])],
+        ['Restart walk',()=>start(null,g.homeDemo)],['Sound mix',openSound],['Access & controls',openAccess],
+        ['Open Emberwild',()=>window.location.assign(window.location.href.split('?')[0])]);
+      ui.menu(shores[id].name,'<p>Trail walk   /   No road patrols or saves</p>',options);return
+    }
+    if(['trade','onward'].includes(g.homeDemo)||g.homeDemo?.startsWith?.('storm-')){
+      const id=storms.indexOf(g.homeDemo.slice(6));
+      options.push(['Retry',()=>start(null,g.homeDemo)]);
+      if(id>=0)options.push(['Next ruler',()=>start(null,'storm-'+storms[(id+1)%storms.length])]);
+      else if(!g.floor)options.push(['Harbor',()=>{pause();run.claims.world.map(true);run.openHarbor()}]);
+      options.push(['Sound mix',openSound],['Access & controls',openAccess],['Open Emberwild',()=>window.location.assign(window.location.href.split('?')[0])]);
+      ui.menu(id>=0?shores[id].lord:'Harbor',id>=0?'<p>'+shores[id].name+'   /   Phase III   /   No save</p>':'<p>Preview only. Progress stays here.</p>',options);return
+    }
+    if((g.homeDemo==='ione'||g.homeDemo==='bellwake')&&!g.floor){
+      options.push(['Access & controls',openAccess],['The Seventh Seat',()=>openBook()],['Start this scene again',()=>start(null,g.homeDemo)],
+        ['Open Emberwild',()=>window.location.assign(window.location.href.split('?')[0])]);
+      ui.menu('The Seventh Seat','<p>Story preview · No progress saved</p>',options);return
+    }
+    if(g.homeDemo&&!g.floor){
+      const labels={feast:'Feast',rations:'Rations',repairs:'Gate repairs',allies:'Allies',refugees:'Arrivals',music:'Lantern dance'};
+      const scenes=Object.keys(labels),next=scenes[(scenes.indexOf(g.homeDemo)+1)%scenes.length];
+      options.push(['Sound mix',openSound],['Access & controls',openAccess]);
+      options.push(['Next  ·  '+labels[next],()=>start(null,next)],['Open Emberwild',()=>window.location.assign(window.location.href.split('?')[0])]);
+      ui.menu(labels[g.homeDemo],'<p>Sanctuary preview  ·  No progress saved</p>',options);return
+    }
     options.push(['Inventory',()=>{pause();run.inventory()}]);
     options.push(['Mastery',()=>{pause();run.inventory('mastery')}]);
     options.push(['Field guide',()=>openGuide()]);
+    if(!g.floor||g.drop?.raid)options.push(['Journal',()=>openBook(g.drop?.raid?.site||0)]);
+    options.push(['Sound mix',openSound],['Access & controls',openAccess]);
     if(!g.floor||g.drop?.raid)options.push(['World map',()=>{pause();run.claims.world.map()}]);
+    if(!g.floor&&g.equipped>=0)options.push(['Harbor',()=>{pause();run.claims.world.map(true);run.openHarbor()}]);
     if(g.drop?.raid&&!g.drop.raid.defense)options.push(['Raid map',()=>{pause();run.claims.world.atlas()}]);
     if(g.drop)options.push(['Backpack',()=>{pause();run.claims.openPack()}]);
     if(g.drop&&!g.drop.raid)options.push(['Field chart',()=>{pause();run.claims.chart()}]);
@@ -327,7 +504,7 @@
     const near=run.action(W);
     if(near)act(useCode(near))
   };
-  $('bagToggle').onclick=()=>{if(playing())run.inventory()};
+  $('bagToggle').onclick=()=>{if(playing())g.trial?pause():run.inventory()};
   $('skipJourney').onclick=()=>{if(aboard())run.claims.world.passage.land()};
   $('leaveRoom').onclick=()=>{if(aboard())run.claims.world.passage.leave()};
   $('masteryToggle').onclick=()=>{if(playing())run.inventory('mastery')};
@@ -341,25 +518,30 @@
     ui.label('full',isFull?'Exit fullscreen (F)':'Fullscreen (F)',isFull?'small':'full')
   });
   function direction(){return (key('KeyD')||key('ArrowRight')?1:0)-(key('KeyA')||key('ArrowLeft')?1:0)}
-  function pickUp(){
+  function pickUp(keyboardTap=false){
     nextPickup=t+.1;
-    run.pickup()
+    // Collect immediately. Only a short release can open the pack, so
+    // holding Z through gaps between piles never interrupts movement.
+    const picked=run.pickup();
+    if(picked&&!g.packFocus)packTapUntil=0;
+    else if(keyboardTap&&g.drop&&run.canPickup())packTapUntil=performance.now()+250
   }
-  function act(code){
+  function act(code,keyboard=false){
     if(aboard()){
       if(code==='KeyE'){goal=null;run.interact(W)}
       if(code==='KeyW')run.claims.world.passage.jump();
       return
     }
     if(!playing())return;
+    if(code!=='KeyA'&&code!=='KeyD'&&code!=='ArrowLeft'&&code!=='ArrowRight')pacing.press(performance.now());
     audioEngine.start();run.begin();
     if(code==='KeyE'){
       // Never activate a different object behind a distant preview.
       const over=hovered();
       hover=null;
-      if(g.drop||!over||over.x===run.action(W)?.x)run.interact(W)
+      if(g.drop||!over||over.x===run.action(W)?.x)run.interact(W,!keyboard)
     }
-    if(code==='KeyZ')pickUp();
+    if(code==='KeyZ')pickUp(keyboard);
     if(code==='KeyW')run.pressMove('jump');
     if(code==='KeyS'||code==='ArrowDown')run.descend();
     if(code==='KeyJ')run.attack(direction());
@@ -367,11 +549,15 @@
     if(code==='Space'){goal=null;run.pressMove('dodge',direction())}
     if(code==='KeyX')run.growth.invoke();
     if(code==='KeyC')run.drink();
-    if(code==='KeyQ')confirmReturn()
+    if(code==='KeyQ')g.trial?leavePractice():g.homeDemo&&!g.floor?pause():confirmReturn()
   }
-  addEventListener('keydown',ev=>{
+  function handleKey(ev){
+    if(ev.gamepad){hover=null;goal=null}
     let code=ev.code;
     if(ev.altKey||ev.ctrlKey||ev.metaKey)return;
+    if(window.harbor?.key(ev)||window.gameAccess?.key(ev))return;
+    if(window.ferryBook?.key(ev))return;
+    if(window.audioPanel?.key(ev))return;
     if(journey.playing){
       ev.preventDefault();
       if(!ev.repeat){
@@ -380,11 +566,15 @@
       }
       return
     }
+    if(g.mode==='talk'&&homeChat.key(ev))return;
     if(g.mode==='carpentry'&&cabinMenu.key?.(ev)){ev.preventDefault();return}
     if(g.mode==='pack'||g.mode==='extract'){
-      if(code==='KeyE'){ev.preventDefault();if(!ev.repeat)run.close();return}
+      if(code==='KeyZ'||(g.mode==='extract'&&code==='KeyE')){
+        ev.preventDefault();if(!ev.repeat)run.close();return
+      }
       if(packView.key?.(ev)){ev.preventDefault();return}
     }
+    if(!$('overlay').hidden&&!$('simple').hidden&&typeof insignia!=='undefined'&&insignia.navigate(ev))return;
     if(code==='Tab'&&!$('overlay').hidden){
       const scope=$('panel').hidden?$('options'):$('panel');
       const choices=[...scope.querySelectorAll('button')].filter(el=>!el.disabled&&!el.hidden&&!el.closest?.('[hidden]')&&el.tabIndex!==-1);
@@ -409,6 +599,19 @@
       return
     }
     if(!ev.repeat){
+      if(g.trial&&['KeyI','KeyB','KeyK','KeyM','KeyV','Slash','KeyQ','Escape'].includes(code)){
+        ev.preventDefault();
+        if(code==='KeyQ'||g.mode==='dead')leavePractice();
+        else pause();
+        return
+      }
+      if(code==='KeyT'&&!g.trial&&!freeze&&!g.drop&&!g.floor&&g.equipped>=0&&(playing()||g.mode==='sea')){
+        ev.preventDefault();if(playing())run.claims.world.map(true);run.openHarbor(g.chartSite);return
+      }
+      if(code==='KeyL'&&!g.trial&&!freeze&&g.equipped>=0&&
+          (playing()||['report','ashes','sea','heartfire'].includes(g.mode))){
+        ev.preventDefault();openBook(g.drop?.raid?.site||0);return
+      }
       if(code==='Slash'&&(playing()||g.mode==='lodge')){ev.preventDefault();openGuide();return}
       if(code==='KeyF'){full();return}
       if(code==='KeyN'){mute();return}
@@ -444,7 +647,7 @@
     }
     if(inside()){
       if(['Enter','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyA','KeyD','KeyW','KeyS','KeyE','Digit1','Digit2','Digit3'].includes(code)){
-        ev.preventDefault();if(!ev.repeat){keys.add(code);house.key(code)}
+        ev.preventDefault();if(!ev.repeat){if(!ev.gamepad)keys.add(code);house.key(code)}
       }
       return
     }
@@ -452,7 +655,7 @@
       ev.preventDefault();
       if(ev.repeat)return;
       if(code==='Enter'&&g.passage.site){run.claims.world.passage.land();return}
-      keys.add(code);act(code);return
+      if(!ev.gamepad)keys.add(code);act(code);return
     }
     if(!ev.repeat){
       if(code==='KeyP'||code==='Escape'){pause();ev.preventDefault();return}
@@ -462,10 +665,17 @@
     if(!playing()){if((ev.repeat||performance.now()<lock)&&(code==='Space'||code==='Enter'))ev.preventDefault();return}
     if(!codeList.includes(code))return;
     ev.preventDefault();if(ev.repeat)return;
-    keys.add(code);
-    if(!code.startsWith('Shift'))act(code)
+    if(!ev.gamepad)keys.add(code);
+    if(!code.startsWith('Shift'))act(code,!ev.gamepad)
+  }
+  addEventListener('keydown',handleKey);
+  addEventListener('keyup',ev=>{
+    keys.delete(ev.code);
+    if(ev.code!=='KeyZ'||!packTapUntil)return;
+    const tap=performance.now()<=packTapUntil;
+    packTapUntil=0;
+    if(tap&&playing()&&g.drop&&run.canPickup())run.claims.openPack()
   });
-  addEventListener('keyup',ev=>{keys.delete(ev.code)});
   addEventListener('blur',()=>{idleKeys();if(g.active&&playing())pause()});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){idleKeys();if(g.active&&playing())pause();audioEngine.pause(true)}
@@ -518,6 +728,7 @@
       return
     }
     if(!playing()||(ev.button!==0&&ev.button!==2))return;
+    if(ev.button===0)pacing.press(performance.now());
     ev.preventDefault();hover=null;audioEngine.start();run.begin();
     if(ev.pointerType!=='touch'&&ev.button===0){
       mouseId=ev.pointerId;mouseX=ev.clientX;
@@ -542,11 +753,13 @@
   function hovered(sites){
     if(!hover)return null;
     if(abs(hover.cam-g.cam)>3){hover=null;return null}
-    const x=round(g.cam)+hover.x*W/innerWidth-floor(W/2),y=hover.y*H/innerHeight-offset;
+    const x=round(g.cam)+hover.x*W/innerWidth-floor(W/2),y=hover.y*H/innerHeight-offset-round(g.drop?.raid?.town?.foundry?.rise||0);
     const a=run.actionAt(W,x,true,sites);
-    if(!a||y>218-(a.y||0))return null;
-    const height=a.kind==='entry'?144:a.kind==='shop'?106:84;
-    return y>218-(a.y||0)-height?a:null
+    if(!a)return null;
+    const base=218-(a.y||0)-streetHeight(g,a.x);
+    if(y>base)return null;
+    const height=a.kind==='entry'?144:a.kind==='shop'?106:a.kind==='talk'?37:84;
+    return y>base-height?a:null
   }
   function updateHUD(delta,sites){
     const art=g.floor&&run.growth.art(),button=$('artCast');
@@ -561,7 +774,16 @@
     if(g.floor){
       const e=g.enemies[0],boss=e?.boss;
       if(g.drop?.raid){
-        const a=g.drop.raid,bar=$('balance'),city=a.town,at=clamp((g.x-city.landing)/(city.heart-city.landing));
+        const a=g.drop.raid,bar=$('balance'),city=a.town;
+        const position=city.lane==='spire'?city.gate:city.lane==='vault'?-130:g.x;
+        // The foundry folds back over the city. Keep progress anchored
+        // to the casting sequence while walking back to the great bell.
+        const castRoom=city.foundry?.cast;
+        const at=!castRoom?clamp((position-city.landing)/(city.heart-city.landing)):
+          city.lane==='spire'?.57+.09*clamp(g.lift/372):
+          city.lane==='forge'?.66+(castRoom.rung?.18:castRoom.cooled?.12:castRoom.poured?.06:0):
+          city.breach&&position>=city.gate-50?.86+.14*clamp((position-city.gate)/(city.heart-city.gate)):
+          .57*clamp((position-city.landing)/(city.gate-city.landing));
         if(!a.defense){
           const waypoint=raidAtlas.bearing(g);
           const map=$('raidMapButton'),hideMap=city.duel||g.drop.arrival>0;
@@ -569,15 +791,25 @@
           text('raidMapButton',waypoint||(coarse()?'Raid map':'Raid map  ·  V'));
           map.classList.toggle('active',!!waypoint)
         }
-        text('floorTitle',a.defense?g.drop.node.name:districts.zone(city,g.x));
-        text('foes',a.alarm?'Raid at home  ·  M  ·  '+Math.ceil(a.alarm)+'s':
-          a.defense?run.claims.world.defenseText():boss?city.royal?.title||e.name:
-          a.drained?'Blimp at the castle':a.defeated?'Take the fire to the east':districts.objective(city,g.x));
-        const width=round(a.alarm?100*a.alarm/a.warning:100*at)+'%';
+        const duel=boss&&e.lordSite&&!a.defense;
+        const cast=duel&&(e.cast||e.dash),combo=duel&&e.sequence;
+        const opening=duel&&e.exposed>0;
+        const move=city.royal?.title||cast?.title||(combo&&e.lastSpell);
+        const beat=combo?'  ·  '+(combo.beat+1)+'/'+combo.moves.length:'';
+        const label=!duel?'':opening?(e.openHit?'Open  ·  Strike now':'Recovering'):move?move+beat:e.finale?'Phase III':e.hp<=e.max/2?'Frenzy':'Guard up';
+        text('floorTitle',a.defense?g.drop.node.name:duel?e.name:districts.zone(city,g.x));
+        const prize=a.defeated&&!a.defense&&g.drop.loose.find(item=>item.prize&&!item.discarded&&item.room===g.drop.room);
+        const prompt=prize&&(abs(prize.wx-g.x)<=46?(coarse()?'Use':'Z')+'  ·  Pack '+prize.name:
+          prize.wx<g.x?'←  '+prize.name:prize.name+'  →');
+        text('foes',a.defense?run.claims.world.defenseText():duel?label:boss?city.royal?.title||e.name:
+          prompt||(a.drained?'Blimp at the castle':a.defeated?'Take the fire to the east':watchTactics.cue(g)||districts.objective(city,g.x)));
+        const charge=!duel?0:opening?e.exposed/e.openSpan:city.royal?city.royal.age/city.royal.time:
+          e.cast?1-e.cast.left/e.cast.time:combo?1:0;
+        const width=round(duel?100*clamp(charge):100*at)+'%';
         if(bar.style.width!==width)bar.style.width=width;
-        const alert=a.alarm>0;
-        if(bar.dataset.alert!==String(alert)){
-          bar.dataset.alert=String(alert);bar.style.background=alert?'#ff7360':'#ffcf83'
+        const meter=duel?opening?'open':'cast':'road';
+        if(bar.dataset.alert!==meter){
+          bar.dataset.alert=meter;bar.style.background=meter==='open'?'#88ffda':meter==='road'?'#ffcf83':'#ff7360'
         }
         if($('strain').hidden!==!!a.defense)$('strain').hidden=!!a.defense
       }else if(g.drop){
@@ -592,11 +824,16 @@
           delete bar.dataset.alert;
           bar.style.width=w;bar.style.background=s<=20?'#ff7463':s<=50?'#f9b05f':'#8ce6df'
         }
+      }else if(g.trial){
+        text('floorTitle',armors[g.armor].name+'  ·  Practice '+g.trialRound);
+        text('foes',g.cleared?'Next wave':g.trial.cue)
       }else{
         text('floorTitle','Floor '+g.floor+'  ·  '+spireArt.names[g.floor-1]);
         text('foes',g.cleared?(g.floor===topFloor?'Summit':'Cleared'):boss?encounters.names[e.tier-1]:'')
       }
       if($('bossBar').hidden!==!boss)$('bossBar').hidden=!boss;
+      const lord=String(e?.lordSite||'');
+      if($('clock').dataset.lord!==lord)$('clock').dataset.lord=lord;
       if(boss){
         const width=100*e.hp/e.max+'%';
         if($('bossFill').style.width!==width)$('bossFill').style.width=width
@@ -605,7 +842,7 @@
       if($('dodgeFill').style.width!==fraction)$('dodgeFill').style.width=fraction
     }
     const near=run.action(W,sites),over=g.drop&&near?null:hovered(sites);
-    if(!hidden)journey.hints(g,delta,near);
+    if(!hidden&&!g.trial&&!g.homeDemo)journey.hints(g,delta,near);
     const use=$('buildTouch'),kind=near?.kind||'none';
     const label=kind==='loot'?'Pick up':near?.text||(g.drop?'Backpack':'Interact');
     if(use.dataset.kind!==kind||use.disabled!==(!near&&!g.drop)||use.getAttribute('aria-label')!==label){
@@ -615,7 +852,8 @@
     const a=g.swing?null:g.drop?near||over:over||near;
     if(a){
       const sx=(floor(W/2)+a.x-round(g.cam))*innerWidth/W;
-      const y=a.kind==='shop'?134:a.kind==='dock'?100:a.kind==='loot'?164-(a.y||0):g.drop?Math.max(42,150-(a.y||0)):g.floor?124:131;
+      const screenLift=(a.y||0)+streetHeight(g,a.x)-round(g.drop?.raid?.town?.foundry?.rise||0);
+      const y=a.kind==='shop'?134:a.kind==='dock'?100:a.kind==='talk'?157:a.kind==='loot'?164-screenLift:g.drop?Math.max(42,150-screenLift):g.floor?124:131;
       ui.prompt('context',a.text,near?.x===a.x&&!coarse()?useCode(a).slice(3):'',sx,(offset+y)*innerHeight/H,innerWidth,near?.x===a.x)
     }else ui.prompt('context','');
     if(noticeEnd&&t>noticeEnd){$('notice').style.opacity='0';noticeEnd=0}
@@ -629,18 +867,22 @@
       let d=goal-g.x;
       if(abs(d)<4+g.v*g.v/2300)goal=null;else{dir=Math.sign(d);fast=abs(d)>95}
     }
-    impact.tick(dt);
-    run.tick(dt,dir,fast,mouseId!==null||key('KeyJ'),mouseId!==null?mouseAim():0);
+    const stopped=g.hitStop>0;
+    run.tick(dt,dir,fast,mouseId!==null||key('KeyJ'),mouseId!==null?mouseAim():0,key('KeyW'),window.gameAccess.repeat);
+    if(g.trial&&playing()&&!stopped)run.afterTick(dt);
+    impact.tick(dt,g,fx);
     if(!playing())return;
     // Repeat on simulation time, independent of keyboard auto-repeat and rendering.
     if(g.floor&&key('KeyZ')&&t>=nextPickup-1e-8)pickUp();
     flash=Math.max(0,flash-dt*2.6);
     for(let i=fx.length-1;i>=0;i--){
-      let o=fx[i];o.age+=dt;
+      let o=fx[i];
+      if(stopped&&o.kind==='aura'&&o.id==='undertide')continue;
+      o.age+=dt;
       if(o.age>o.life){fx.splice(i,1);continue}
       if(o.vx!=null){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=o.gravity*dt}
     }
-    ui.floatRewards(dt,g.cam);
+    ui.floatRewards(dt,g.cam,g);
     audioEngine.update(g.floor ? .9 : g.light,g.floor?0:clamp(1-abs(g.x-226)/110),abs(g.v)/183)
   }
   function passageFrame(delta){
@@ -677,8 +919,10 @@
     if(noticeEnd&&t>noticeEnd){$('notice').style.opacity='0';noticeEnd=0}
   }
   function frame(now){
-    let delta=last?clamp((now-last)*.001,0,aboard()?1:.099):0;last=now;
+    if(!document.hidden)pad.poll(now);
+    let delta=pacing.elapsed(now,last,aboard());last=now;
     const before=performance.now();
+    if(!document.hidden&&!reduced.matches&&!$('overlay').hidden&&!$('simple').hidden)insignia.paint(now);
     if(journey.playing){
       if(!document.hidden)journey.paint(delta)
     }else if(!document.hidden&&guidePage>=0)panels.paint(delta);
@@ -688,7 +932,7 @@
       // New scenes and resizes still get their first frame immediately.
       if(playing()){
         pending+=delta;hudTime+=delta;
-        if(pending+1e-9<step&&paintedRevision===viewportRevision){
+        if(!pacing.due(pending,paintedRevision!==viewportRevision)){
           benchmark+=delta;requestAnimationFrame(frame);return
         }
       }
@@ -698,6 +942,9 @@
         if(!hidden&&g.mode==='lodge')journey.hints(g,delta)
       }
       else if(aboard())passageFrame(delta);
+      else if(g.mode==='talk'){
+        if(paintedRevision!==viewportRevision){render(g,t,fx,0,hidden);paintedRevision=viewportRevision}
+      }
       else if(playing()){
         while(pending+1e-9>=step&&playing()){pending=Math.max(0,pending-step);update(step)}
         if(playing()){
@@ -705,19 +952,46 @@
           // events between frames always query live state for their actions.
           const sites=g.drop?run.claims.points():undefined;
           render(g,t,fx,flash,hidden,sites);updateHUD(hudTime,sites);
+          pacing.painted();
           paintedRevision=viewportRevision;hudTime=0
         }
-      }else panels.paint(delta);
+      }else if(window.harbor.visible)window.harbor.advance(delta);
+      else panels.paint(delta);
       let cost=performance.now()-before;
       paint+=cost;slowest=Math.max(slowest,cost);frames++;benchmark+=delta;
       if(benchmark>=1){
-        if(!$('stats').hidden)$('stats').textContent=round(frames/benchmark)+' fps · '+(paint/frames).toFixed(1)+' ms avg · '+slowest.toFixed(1)+' ms peak';
+        if(!$('stats').hidden)$('stats').textContent=round(frames/benchmark)+' fps · '+(paint/frames).toFixed(1)+' ms avg · '+slowest.toFixed(1)+' ms peak'+pacing.metric();
         benchmark=0;paint=0;slowest=0;frames=0
       }
     }
     requestAnimationFrame(frame)
   }
-  let saved=null;
-  try{saved=JSON.parse(localStorage.getItem(saveKey)||localStorage.getItem('emberwild-tower-v1')||'null')}catch{}
-  start(saved);requestAnimationFrame(frame)
+  // Opening an isolated demonstration also skips reading the keeper's save.
+  const exhibit=window.location?.search?.match(/^\?(harbor|storm|trail)=([a-z]+)$/i);
+  if(exhibit&&(exhibit[1]==='harbor'?['trade','onward'].includes(exhibit[2]):storms.includes(exhibit[2]))){
+    canSave=false;start(null,(exhibit[1]==='harbor'?'':exhibit[1]+'-')+exhibit[2]);requestAnimationFrame(frame);return
+  }
+  const story=window.location?.search?.match(/^\?story=(ione|bellwake)$/)?.[1];
+  if(story){
+    canSave=false;start(null,story);requestAnimationFrame(frame);return
+  }
+  const street=window.location?.search?.match(/^\?home=([a-z]+)$/i)?.[1].toLowerCase();
+  if(street&&Object.hasOwn(homeLife.stations,street)){
+    canSave=false;start(null,street);requestAnimationFrame(frame);return
+  }
+  const sample=window.location?.search?.match(/^\?practice=([a-z]+)$/i)?.[1].toLowerCase();
+  const preview=sample&&treasury.builds.find(b=>armors[b.armor].name.toLowerCase()===sample);
+  if(preview){
+    canSave=false;practice(preview);requestAnimationFrame(frame);return
+  }
+  window.gameAccess.init(true);
+  try{
+    const mix=JSON.parse(localStorage.getItem(mixKey)||'null');
+    if(mix)for(const key of ['music','world','effects'])audioEngine.level(key,mix[key])
+  }catch{}
+  const seed=(Math.random()*0x7fffffff)|0;
+  const loaded=keeper.load(saved=>newRun(seed,onEvent,saved,createClaims));
+  canSave=keeper.writable;start(loaded.saved,'',loaded.run);
+  if(keeper.message)notice(keeper.message,5);
+  requestAnimationFrame(frame)
 })();

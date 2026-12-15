@@ -1,8 +1,16 @@
 // All sounds are synthesized locally. The game supplies location, pace and light.
 (() => {
   'use strict';
-  let ctx, master, voices, music, reflections, noise, reed, harp, wind, brook, hearth, impacts;
+  let ctx, master, voices, scenery, music, reflections, noise, reed, harp, wind, brook, hearth, impacts;
   let muted = false, paused = false, unavailable = false;
+  // All three stems share the same master mute, pause clock and limiter.
+  // The dry impact stays out of the valley reverb and follows Effects.
+  const levels={music:100,world:100,effects:100};
+  const amplitude=n=>Math.pow(n/100,1.65);
+  let dry, orchestra, worldMix, roomGate, background, current, director, islandScore, sanctuary;
+  let duckUntil=0,duckLevel=1;
+  let steps, warnings, environment, ferry, scenePhase=null, preview, lastEnding=-Infinity;
+  let meterChannels, early, roomKey, breathing=true;
   let night = 0, fire = 0, speed = 0;
   let timer, sleepTimer, nextBar = 0, bar = 0, nextBird = 0, nextCricket = 0;
   let nextPop = 0, nextBurb = 0, step = 0;
@@ -32,6 +40,7 @@
   let area = town, mixed, nextDetail = 0, hammerBeat = -1;
   let distanceToFire = 0, hearthItem, localFire = 0;
   let home, drop, listener = 0, strain = 0, localMusic = false;
+  let street, nextPick = 0, pick = 0;
   let nextSong = 0, nextBell = 0, nextWheel = 0, nextGroan = 0, verse = 0;
   const near = (x, reach) => clamp(1 - Math.abs(x - listener) / reach);
   const bearing = x => Math.max(-.77, Math.min(.77, (x - listener) / 318));
@@ -71,6 +80,18 @@
     reflections = gain(master, area.wet);
     reverb.connect(reflections);
     voices.connect(reverb);
+    scenery.connect(reverb);
+    if(ctx.createDelay){
+      // Early masonry reflections are separate from the long air tail.
+      // A fixed pair of taps avoids pitch sweeps at a doorway.
+      early=[.043,.096].map((delay,i)=>{
+        const d=ctx.createDelay(.12);
+        d.delayTime.value=delay;
+        const tap=gain(panTo(master,i?.52:-.42),0);
+        voices.connect(d);filter(d,'lowpass',i?2100:3400).connect(tap);
+        return tap.gain
+      })
+    }
   }
 
   function filter(input, kind, cutoff, q = .7) {
@@ -83,7 +104,7 @@
   }
 
   function air(low, high, rate, position) {
-    const g = gain(panTo(master, position), 0);
+    const g = gain(panTo(background, position), 0);
     const src = ctx.createBufferSource();
     src.buffer = noise;
     src.loop = true;
@@ -106,9 +127,18 @@
     guard.release.value = .22;
     guard.connect(ctx.destination);
     master = gain(guard, 0);
-    voices = gain(master, 1);
-    music = gain(voices, home || drop ? 0 : area.score);
-    for (const room of [town, lodge, deck, roots, glass, solar, ...islands]) room.bus = gain(voices, 0);
+    voices = gain(master,amplitude(levels.effects));
+    dry = gain(master,amplitude(levels.effects));
+    // A perfect dodge can briefly pull the score back. Hostile tells, the
+    // dry contacts and the master mute remain independent of that envelope.
+    scenery = gain(master, 1);
+    orchestra=gain(scenery,amplitude(levels.music));
+    worldMix=gain(scenery,amplitude(levels.world));
+    roomGate=gain(worldMix,preview||current?.mode==='ashes'?0:1);
+    background=gain(roomGate,1);
+    breathing=!(preview||current?.mode==='ashes');
+    music = gain(orchestra, home || drop ? 0 : area.score);
+    for (const room of [town, lodge, deck, roots, glass, solar, ...islands]) room.bus = gain(background, 0);
     valley();
     const wave = harmonics => ctx.createPeriodicWave(
       new Float32Array(harmonics.length), Float32Array.from(harmonics));
@@ -121,6 +151,23 @@
     wind = air(63, 402, .82, -.23);
     brook = air(490, 1830, 1.13, .34);
     hearth = air(87, 880, .95, -.12);
+    const kit={tone,rustle,pluck,hz,random,harp,reed,gain,panTo,ctx,voices,filter,noise,
+      scenery:orchestra,strings,rulerNote,themes};
+    director=window.createMusicDirector?.();
+    islandScore=window.createIslandScore?.(kit);
+    sanctuary=window.createHearthSong?.(kit);
+    ferry=window.createFerryMusic?.(kit);
+    steps=window.createSurfaces?.(kit);
+    warnings=window.createEarshot?.(kit);
+    environment=window.createSoundscape?.({...kit,scenery:background});
+    if(preview&&ctx.createChannelSplitter&&ctx.createAnalyser){
+      const pair=ctx.createChannelSplitter(2);guard.connect(pair);
+      meterChannels=[0,1].map(index=>{
+        const ear=ctx.createAnalyser();ear.fftSize=1024;
+        pair.connect(ear,index);
+        return {ear,data:new Float32Array(ear.fftSize)}
+      })
+    }
     return true;
   }
 
@@ -169,8 +216,8 @@
     point:2, rise:3, rake:-2, cut:0, wheel:1, bash:-4, crush:-3, lunge:1,
     split:3, shock:-3, bloom:2, storm:-1, harvest:-2, meteor:2, eclipse:-4
   };
-  function stroke(stage, weapon, beat, final) {
-    const move = gear[weapon]?.moves[stage];
+  function stroke(stage, weapon, beat, final, swing) {
+    const move = swing?.move || gear[weapon]?.moves[stage];
     const motion = move?.sweep ? 'wheel' : move?.beats?.[beat]?.motion;
     const end = final ?? (move?.finish && beat === (move.beats?.length || 1) - 1);
     const up = motion ? motion === 'rise' : move?.pose === 1;
@@ -178,34 +225,49 @@
     const step = intervals[motion] ?? (up ? 2 : 0);
     const semitones = end ? -3 : step + Math.min(3, stage + beat) * (light ? 1 : .42);
     const pitch = 2 ** (semitones / 12) * random(.98, 1.02);
-    const pan = up || (stage + beat) % 2 ? -.12 : .12;
+    const pan = (up || (stage + beat) % 2 ? -.12 : .12) * (swing?.dir || 1);
     return {motion, end, light, up, pitch, pan};
   }
 
-  function swish(t, name, stage, weapon) {
-    const {motion, end:lastCut, light, up, pitch:p, pan} = stroke(stage, weapon, 0);
+  function swish(t, name, stage, weapon, swing) {
+    const {motion, end:lastCut, light, up, pitch, pan} = stroke(stage, weapon, 0, undefined, swing);
+    const air = swing?.variant === 'air', side = swing?.dir || 1;
+    const p = pitch * (air ? 1.14 : swing?.dashOpener ? 1.08 : 1);
     // Short attacks leave a dry pocket for the following beat.
     if (motion === 'bash') {
       rush(t, 510, 830, 180, .24, .011, .14, pan);
+    } else if (motion === 'wheel') {
+      // The rear of the arc passes through center before it reaches the tip.
+      rush(t, 340, 1920 * p, 390, .23, .018, .25, -.24 * side);
+      rush(t + .019, 1570 * p, 1120, 215, .21, .026, .31, .24 * side);
+    } else if (weapon === 1) {
+      // A narrow, forward hiss with a little flex in the shaft. The short
+      // flick and the long lunge have the same color at opposite speeds.
+      rush(t, 730, 3730 * p, 751, .152, light ? .009 : .016, light ? .109 : .179, .18 * side);
+      tone(t, reed, 325 * p, .045, .008, light ? .107 : .169, -.08 * side, 128);
+      if (lastCut) rush(t + .016, 1130, 2310, 252, .21, .021, .34, .24 * side);
+    } else if (weapon === 0 && swing?.move?.backhand) {
+      rush(t, 3210, 1580 * p, 384, .17, .008, .18, -.19 * side);
+    } else if (swing?.aerial === 'dive') {
+      // The blade can still be high over the target. Let the whistle fall
+      // into the landing sound without predicting a time of contact.
+      rush(t, 2840, 1420 * p, 214, .22, .033, .58, pan);
+      tone(t, reed, 302 * p, .056, .036, .41, -pan, 79);
     } else if (light) {
       const heavy = name === 'greatsword';
       rush(t, heavy ? 246 : 620, (heavy ? 1480 : 2810) * p,
         up ? 2670 : 305, heavy ? .26 : .18, .014, .16, pan);
-    } else if (motion === 'wheel') {
-      // A side-to-side arc instead of the straight crest of a thrust.
-      rush(t, 340, 1920 * p, 390, .23, .018, .25, -.24);
-      rush(t + .019, 1570 * p, 1120, 215, .21, .026, .31, .24);
     } else if (name === 'sword') {
       rush(t, 510, 2600 * p, up ? 3550 : 490, .19, .021, .22, pan);
       rush(t + .006, 175, 680 * p, up ? 1130 : 190, .22, .022, .25, -pan);
-      if (lastCut) rush(t + .053, 920, 2960, 320, .20, .023, .32, -.25);
+      if (lastCut) rush(t + .053, 920, 2960, 320, .20, .023, .32, -.25 * side);
     } else if (name === 'spear') {
       rush(t, 770, 3860 * p, 810, .15, .015, .16, -pan);
       rush(t + .007, 1060 * p, 610, 185, .25, .013, .21, pan);
       if (lastCut) rush(t + .021, 2200, 1430, 250, .21, .024, .38, pan);
     } else {
       rush(t, 215, 1340 * p, up ? 1960 : 180, .29, .031, .33, pan);
-      tone(t, reed, 191 * p, .076, .024, .29, 0, up ? 316 : 52);
+      tone(t, reed, 191 * p, .076 + .033 * clamp(swing?.charge), .024, .29, 0, up ? 316 : 52);
       if (lastCut) rush(t + .016, 2050, 620, 92, .34, .037, .46, -pan);
     }
     // Flurry hits are voiced at actual contact. No delayed notes should
@@ -319,45 +381,146 @@
     return buffer;
   }
 
-  function strike(t, stage, weapon, gap, final, beat) {
-    const {end, light, pitch, pan} = stroke(stage, weapon, beat, final);
+  // A thrust can pierce a nearby target before its tip reaches a second
+  // one. Only the bright interval belongs to that later point of contact.
+  function tip(t, dir, level = 1, counter = false) {
+    const pan = .24 * (dir || 1);
+    tone(t, 'sine', hz(88), .052 * level, .002, .39, pan);
+    if (!counter) tone(t + .008, 'sine', hz(81), .042 * level, .002, .29, -pan);
+  }
+
+  function strike(t, stage, weapon, gap, final, beat, hit) {
+    const {end, light, pitch} = stroke(stage, weapon, beat, final);
     const heavy = gear[weapon]?.family === 2;
-    const accent = end ? .44 : heavy ? .38 : .33;
+    const side = hit?.dir || 1, pan = side * (hit?.tip ? .24 : .12);
+    const force = hit?.dive ? 1 : clamp(hit?.charge);
+    const accent = hit?.counter ? .45 : end ? .44 : heavy ? .38 : .33;
     const timbre = accents[weapon - 6];
     const sample = timbre?.sample ?? weapon, rate = timbre?.rate ?? 1;
     const src = ctx.createBufferSource();
     src.buffer = impacts[sample] || impacts[0];
-    src.playbackRate.value = rate * pitch;
+    src.playbackRate.value = rate * pitch * (hit?.tip ? 1.15 : 1 - .14 * force);
     // Reduce overlapping tails, keeping the closer distinct at high haste.
     const level = end ? (gap < .085 ? .86 : 1) :
       (light ? .89 : 1) * (gap < .09 ? .7 : gap < .145 ? .85 : 1);
-    src.connect(gain(master, accent * level));
+    // The dry buffer is mono. Equal-power panning would otherwise drop
+    // its level by 3 dB compared with direct playback through the master.
+    const body = panTo(dry, pan * .6);
+    src.connect(gain(body, accent * level * (body === dry ? 1 : Math.SQRT2)));
     src.start(t);
     // Only the brighter material texture goes to the valley reverb.
     const edge = rate * (materials[sample] || materials[0])[1];
     rustle(t, 780 + edge * 1.65 * pitch, (end ? .23 : .17) * level, .001, light ? .065 : .112, pan);
+    // A counter answers the dodge's open interval, even on a fast flurry.
+    // Keep the little metallic reply separate from elemental aftersounds.
+    if (hit?.counter) {
+      tone(t, harp, hz(74), .081, .002, .35, pan);
+      tone(t + .017, 'sine', hz(86), .045, .003, .49, -pan);
+    }
+    if (hit?.tip) tip(t, side, level, hit.counter);
     if (!end && gap < .095) return;
     if (timbre) timbre.contact(t, level, pan);
+    if (weapon === 0 && !hit?.counter) {
+      // A short steel edge with a longer release when the last guard falls.
+      tone(t + .006, 'sine', 930 * pitch, .036 * level, .002, hit?.defeated ? .33 : .16, -pan, 868 * pitch);
+    }
+    if (weapon === 2 && (end || force)) {
+      // Let the steel land before the lower stone sound. The second pulse
+      // follows the actual release weight rather than the length of the hold.
+      tone(t + .021, harp, 172, (.081 + force * .065) * level, .004, .28 + force * .25, pan, 51);
+      if (force > .5) rustle(t + .049, 393, .18 * level, .012, .32, -pan);
+    }
     if (weapon === 3) rustle(t + .023, 810, .22 * level, .002, .14, -.14);
     if (weapon === 4) rush(t + .011, 1870, 3190, 1960, .12 * level, .005, .19, .2);
     if (weapon === 5) rush(t + .018, 240, 940, 142, .23 * level, .011, .48, -.14);
-    if (end) rush(t + .032, 850, heavy ? 456 : 1050, 130, .26 * level, .014, .43, .12);
+    if (end) rush(t + .032, 850, heavy ? 456 : 1050, 130, .26 * level, .014, .43, pan);
   }
 
-  function dodge(t) {
+  function dodge(t, dir, airborne) {
     const p = random(.93, 1.07);
-    // Cloth across the stereo field, followed by a soft heel skid.
-    rush(t, 190, 850 * p, 105, .33, .022, .39, -.27);
-    rush(t + .035, 580, 1930 * p, 240, .15, .032, .37, .27);
-    rustle(t + .172, 620 * p, .16, .007, .25);
+    const side = .28 * (dir || 1);
+    // Mirror the cloth wake. No phantom heel skid when dashing in the air.
+    rush(t, 190, 850 * p, 105, .33, .022, .39, -side);
+    rush(t + .027, 580, (airborne ? 2740 : 1930) * p, airborne ? 1390 : 240,
+      .15, .032, .33, side);
+    if (airborne) tone(t + .022, 'sine', 314 * p, .032, .024, .26, side, 616);
+    else rustle(t + .116, 620 * p, .134, .007, .21, side);
   }
 
-  function evade(t) {
-    // A short rising fourth resolves in the same key as the ambient score.
-    rush(t, 890, 2360, 3950, .076, .012, .23, .08);
-    tone(t, reed, hz(81), .044, .005, .34, -.11);
-    tone(t + .044, 'sine', hz(86), .053, .006, .56, .13);
-    tone(t + .046, 'sine', hz(98), .012, .008, .36, -.13);
+  function evade(t, dir, cut) {
+    const side = .18 * (dir || 1);
+    if (cut) {
+      rush(t, 840, 3960, 530, .151, .006, .21, -side);
+    } else {
+      if (dir) {
+        // Leave a short breath under the perfect dodge only. A passive
+        // shield emits the same interval without stealing the foreground.
+        scenery.gain.setTargetAtTime(.4, t, .012);
+        scenery.gain.setTargetAtTime(1, t + .085, .084);
+        tone(t, harp, hz(69), .066, .003, .29, side, hz(57));
+      }
+      rush(t, 890, 2360, 3950, .076, .012, .23, side);
+    }
+    // A compact rising fourth means a reply is available.
+    tone(t, reed, hz(81), .05, .003, .31, -side);
+    tone(t + .039, 'sine', hz(86), .065, .004, cut ? .33 : .55, side);
+    tone(t + .041, 'sine', hz(98), .012, .007, .32, -side);
+  }
+
+  function brass(stand) {
+    return stand > 0 && drop?.raid?.town?.foundry && !drop.raid.defense;
+  }
+
+  function jump(t, mounted, stand) {
+    rush(t, mounted ? 380 : 612, mounted ? 992 : 1450, 1950, .079, .013, .16, 0);
+    tone(t, reed, mounted ? 118 : 155, .046, .004, .112, 0, mounted ? 85 : 107);
+    if (brass(stand)) tone(t, 'sine', 592, .019, .003, .18, -.09, 579);
+  }
+
+  function footstep(t, mounted, stand) {
+    const pan = (++step % 2 ? .1 : -.1);
+    const v = random(.052, .071) + speed * .016;
+    // Same heel/toe timing on timber, the town path and dressed stone.
+    if (mounted) {
+      tone(t, harp, random(162, 193), v * 1.14, .002, .13, pan, 87);
+      tone(t + .051, harp, random(202, 221), v * .75, .002, .1, -pan, 123);
+      rustle(t, 1100, v * .79, .003, .17, pan);
+    } else if (brass(stand)) {
+      tone(t, reed, random(153, 173), v, .003, .14, pan, 75);
+      rustle(t, 1910, v * .82, .004, .116, pan);
+      tone(t + .005, 'sine', random(580, 596), v * .23, .003, .17, -pan, 572);
+    } else if (area === lodge || area === deck) {
+      tone(t, harp, random(116, 138), v * .74, .004, .19, pan, 87);
+      rustle(t, random(440, 780), v * .55, .005, .14, pan);
+      tone(t + random(.038, .074), reed, random(205, 228), v * .32, .003, .12, -pan, 163);
+    } else {
+      const stone = area !== town && area !== islands[0];
+      tone(t, reed, random(141, 176), v, .004, .144, pan, 59);
+      rustle(t, stone ? random(1290, 1880) : random(720, 1330), v * .88, .005, stone ? .13 : .19, pan);
+      tone(t + random(.038, .074), reed, random(206, 268), v * .43, .003, .084, -pan, 129);
+    }
+  }
+
+  function landing(t, mounted, strength, stand) {
+    // A short hop is almost all sole. Greater falls add a lower body note
+    // and a delayed settling sound, with no second impact on a flat step.
+    const load = clamp(strength), plate = brass(stand);
+    const dirt = area === town || area === islands[0];
+    const pitch = (mounted ? 155 : 193) - load * 55;
+    tone(t, reed, pitch, .043 + .077 * load, .003, .122 + .15 * load, 0, 68 - load * 19);
+    rustle(t, dirt ? 838 : 1480, .046 + load * .085, .003, .15 + .1 * load);
+    if (plate) tone(t + .005, 'sine', 585, .021 + load * .022, .003, .34, .1, 574);
+    if (mounted) tone(t + .046, harp, 155, .065, .004, .14, -.12, 67);
+    else if (load > .6) rustle(t + .041, 628, .102 * load, .009, .26, -.12);
+  }
+
+  function pottery(t, dir) {
+    // A dry clay snap, then two small chips after the main strike.
+    const pitch = random(.91, 1.08), pan = .14 * (dir || 1);
+    rustle(t + .013, 2670 * pitch, .103, .002, .117, pan);
+    tone(t + .016, harp, 732 * pitch, .053, .002, .145, pan, 481 * pitch);
+    tone(t + .069, harp, 1118 * pitch, .031, .002, .127, pan * 1.4, 931 * pitch);
+    tone(t + .137, harp, 1522 * pitch, .018, .002, .113, pan * 2, 1290 * pitch);
   }
 
   function pluck(t, note, volume, pan = 0, length = 2.8, dest = voices) {
@@ -413,12 +576,41 @@
     nextBar = t + 8 * beat;
   }
 
+  // Shape only the room beds and incidental sounds. Keep the Environment
+  // fader, the score, and the perfect dodge envelope independent. A close
+  // boss or release cue gets up to 3.9 dB of space, a lone onset up to 1.5.
+  function duckRoom(t,emphasis){
+    if(!emphasis||!levels.effects||!levels.world)return;
+    const level=1-.36*emphasis*levels.effects/100;
+    duckLevel=t<duckUntil?Math.min(level,duckLevel):level;
+    duckUntil=t+.12;
+    // Replace the pending release without stepping the gain back to unity.
+    // Targets pick up from the running curve even during a second attack.
+    const fader=background.gain;
+    fader.cancelScheduledValues?.(t);
+    fader.setTargetAtTime(duckLevel,t,.008);
+    fader.setTargetAtTime(1,duckUntil,.105)
+  }
+  function restoreRoom(){
+    if(!duckUntil)return;
+    const t=ctx.currentTime;
+    background.gain.cancelScheduledValues?.(t);
+    background.gain.setTargetAtTime(1,t,.035);
+    duckUntil=0;duckLevel=1
+  }
+
   // Only the smith follows the render clock. His sparks start at phase .65.
   // A skipped swing or a muted frame never generates a catch-up clang.
   function place(g, clock = g.elapsed || 0) {
+    current=g;
+    if(awake()&&!preview){
+      const t=ctx.currentTime;
+      duckRoom(t,warnings?.scan(g,t))
+    }
     const mode = g.mode === 'bag' ? g.returnedFrom : g.mode;
     listener = g.x || 0;
     drop = g.drop;
+    street = null;
     home = !g.floor && !drop ? g.haven : null;
     if(g.passage){
       const s=g.passage;
@@ -454,12 +646,13 @@
     area = town;
     distanceToFire = (home ? 135 : 226) - listener;
     if (home) {
+      if (g.realm && (mode === 'play' || mode === 'talk')) street = g;
       localFire = near(135, 205) * (home.forge ? 1 : home.cinders ? .52 : .035);
     }
     const beat = Math.floor(clock * .78 + .35);
     const strike = beat === hammerBeat + 1 && beat > 0;
     hammerBeat = beat;
-    if (!strike || mode !== 'play' || (home && !home.forge) || !awake()) return;
+    if (preview || !strike || mode !== 'play' || (home && !home.forge) || !awake()) return;
     const dx = 297 - listener, strength = near(297, 183);
     if (!strength) return;
     const t = ctx.currentTime + .004, pan = dx / 211;
@@ -475,7 +668,7 @@
     mixed = area;
     mixed.bus.gain.setTargetAtTime(1, t, .32);
     wind.cutoff.setTargetAtTime(area.cutoff, t, .56);
-    reflections.gain.setTargetAtTime(area.wet, t, .48);
+    roomKey=null;
     localMusic = !!(home || drop);
     music.gain.setTargetAtTime(localMusic ? 0 : area.score, t, localMusic ? .28 : .76);
     nextDetail = t + random(2.1, 5.8);
@@ -486,6 +679,8 @@
       nextBell = t + random(7, 16);
     }
     if (area === town) {
+      nextPick = t + .36;
+      pick = 0;
       nextBird = t + random(1.6, 5.1);
       nextCricket = t + random(1, 3);
     }
@@ -537,6 +732,260 @@
     rustle(t, 1450, v * .73, .002, .09, pan, dest);
   }
 
+  // The shift signal climbs A, C, D. Each lantern picks out one note
+  // an octave higher. Only the newly cast bell carries the full bass.
+  const shiftNotes = [57, 60, 62];
+  function shiftCall(t, cue) {
+    const full = cue === 'firstPeal', dark = cue === 'lastLight';
+    const notes = dark ? [57, 53, 50] : shiftNotes;
+    const pan = full ? -.08 : dark ? .04 : .39;
+    for (let i = 0; i < 3; i++) {
+      const at = t + [0, .43, .68][i] * (dark ? 1.28 : 1);
+      const f = hz(notes[i]);
+      if (full && i === 2) {
+        peal(at, f, .089, pan);
+        // A wooden clapper, the hum below the gallery, and the slightly
+        // detuned far rim beating against the bell's upper partial.
+        tone(at, harp, 131, .072, .004, .22, pan, 57);
+        tone(at + .022, 'sine', f / 4, .046, .065, 4);
+        tone(at + .054, 'sine', f * 2.014, .021, .04, 2.9, .24);
+        continue;
+      }
+      const v = full ? .055 : dark ? .036 - i * .01 : .032;
+      const length = i === 2 ? 3.7 : 2.15;
+      tone(at, 'sine', f, v, full ? .008 : .058, length, pan);
+      tone(at, 'sine', f * 2.008, v * (full ? .5 : .27), .013, length * .61, pan);
+      tone(at, 'sine', f * 1.198, v * .28, .025, 1.16, -pan * .5);
+      rustle(at, full ? 1440 : 620, v * .98, .004, .134, pan);
+    }
+    if (dark) rush(t, 840, 1680, 190, .071, .084, 1.42, .12);
+  }
+
+  function waylamp(t, index) {
+    const f = hz(shiftNotes[index] + 12);
+    // Wick catches, then the tiny glass chimney rings in its brass seat.
+    rustle(t, 2430, .072, .002, .088, -.08);
+    rush(t + .015, 840, 1380, 360, .065, .077, .38, .09);
+    tone(t + .047, 'sine', f, .056, .007, 1.42, .04);
+    tone(t + .047, 'sine', f * 2.008, .019, .004, .61, -.12);
+    tone(t + .054, 'sine', f * 2.74, .007, .003, .24, .15);
+  }
+
+  // Keep the shape and rhythm of each entrance audible in the faster
+  // second movement and in the slow, reversed phrase when the hall falls.
+  // Roots also supply the low note of the corresponding counter cue.
+  const themes = [null,
+    {root:50, notes:shiftNotes,        times:[0, .27, .43]},       // Bronze, A C D
+    {root:41, notes:[53, 48, 51, 53], times:[0, .23, .32, .49]},  // Undertow
+    {root:43, notes:[67, 63, 62, 55], times:[0, .21, .34, .41]},  // Closing jaws
+    {root:57, notes:[57, 64, 69, 73], times:[0, .11, .22, .4]},   // Crown
+    {root:45, notes:[76, 73, 69],     times:[0, .31, .46]},       // Ferry whistle
+    {root:53, notes:[65, 60, 68],     times:[0, .17, .4]}         // Echo
+  ];
+  let phraseBus;
+  function rulerNote(t, site, f, v, span, pan, bus) {
+    const note = (wave, pitch, level, attack, decay, end = pitch, delay = 0) =>
+      tone(t + delay, wave, pitch, v * level, attack, decay * span, pan, end, bus);
+    switch (site) {
+      case 1:
+        note(harp, f, 1, .005, 1);
+        note('sine', f * 2.008, .43, .003, .82);
+        break;
+      case 2:
+        note(reed, f, 1, .065, .94);
+        note('sine', f * 1.9, .51, .079, .68, f * 2);
+        break;
+      case 3:
+        note(harp, f, 1, .004, .64);
+        note(reed, f * 1.026, .42, .017, .81, f, .024);
+        break;
+      case 4:
+        note(reed, f, 1, .012, .81);
+        note(harp, f * 2, .31, .004, .52);
+        break;
+      case 5:
+        note('sine', f, 1, .03, .91, f * .991);
+        note(harp, f * .47, .66, .004, .36, f * .24);
+        break;
+      case 6:
+        note(reed, f, .91, .054, .87);
+        note('sine', f * 2.01, .45, .034, .65, f * 2, .102);
+        break;
+    }
+  }
+
+  function rulerPhrase(t, site, cue) {
+    const theme = themes[site];
+    if (!theme) return;
+    const {root, notes, times} = theme;
+    const turn = cue === 'rulerTurn', fall = cue === 'rulerFall';
+    // A fast kill can interrupt the change of phase. Fade just the previous
+    // phrase, including its pending notes. Never silence an attack warning.
+    if (phraseBus) phraseBus.gain.setTargetAtTime(0, t, .013);
+    const bus = phraseBus = gain(orchestra, 1);
+    const pace = fall ? 1.48 : turn ? .67 : 1;
+    const span = fall ? .72 : turn ? .34 : .48;
+    const lastNote = notes.length - 1;
+    const pitch = hz(root);
+    tone(t, reed, pitch, turn ? .072 : .055, .033, span * 1.76, 0, turn ? pitch * .5 : pitch, bus);
+    for (let i = 0; i <= lastNote; i++) {
+      const step = fall ? lastNote - i : i;
+      const at = t + pace * (fall ? times[lastNote] - times[step] : times[step]);
+      const f = hz(notes[step] + (turn && i === lastNote ? 12 : 0));
+      const v = fall ? .058 - .006 * i : turn ? .069 : .061;
+      const pan = .36 * (step / lastNote - .5);
+      rulerNote(at, site, f, v, span, pan, bus);
+    }
+    if (turn) {
+      // The warning remains audible with the score turned all the way down.
+      rustle(t, 810, .094, .007, .23, 0, voices);
+      tone(t + .39, harp, pitch * 2, .063, .005, .36, 0, pitch, bus);
+    }
+    if (fall) {
+      tone(t + .81, 'sine', pitch, .054, .057, .73, 0, pitch, bus);
+      tone(t + .81, reed, pitch * 1.5, .027, .06, .63, .09, pitch * 1.5, bus);
+    }
+    nextSong = t + 5.6;
+  }
+
+  // The breath ends well before the signal resolves. Only a completed
+  // call or arriving reserve plays the answering horn.
+  function patrol(t, cue, x) {
+    const pan = Number.isFinite(x) ? bearing(x) : 0;
+    switch (cue) {
+      case 'watchCall':
+        rush(t, 670, 2160, 1190, .122, .112, .183, pan);
+        tone(t + .037, 'sine', hz(76), .048, .083, .21, pan, hz(83));
+        break;
+      case 'watchAnswer':
+        tone(t, reed, hz(55), .076, .017, .29, pan);
+        tone(t + .131, reed, hz(62), .071, .023, .4, pan);
+        tone(t + .131, harp, hz(50), .044, .006, .28, pan);
+        break;
+      case 'rally':
+        for (const beat of [0, .095]) {
+          tone(t + beat, harp, 172, .079, .004, .17, pan, 83);
+        }
+        tone(t + .105, reed, hz(57), .06, .035, .31, pan, hz(60));
+        break;
+      case 'shieldCatch':
+        rustle(t, 2580, .095, .002, .083, pan);
+        tone(t, harp, 347, .068, .003, .14, pan, 171);
+        tone(t + .003, 'sine', 1145, .034, .002, .18, pan, 1108);
+        break;
+      case 'rankBreak':
+        rush(t, 1940, 4380, 250, .143, .005, .24, pan);
+        tone(t, harp, 896, .056, .004, .24, pan, 395);
+        tone(t + .051, harp, 507, .048, .005, .36, pan, 177);
+        break;
+    }
+  }
+
+  // Windup, contact and counter windows come from the simulation. Keep
+  // the warning's last note close to its onset so a cancelled spell
+  // cannot leave an unscheduled attack sounding over the next move.
+  function duel(t, site, cue) {
+    if (cue === 'unbound') {
+      // The same bright, open fifth always means the keeper can answer.
+      // Only the low, falling note beneath it belongs to the caster.
+      const root = themes[site]?.root || 50;
+      tone(t, harp, hz(root + 12), .072, .004, .28, 0, hz(root));
+      rustle(t, 2240, .085, .003, .095);
+      tone(t, reed, hz(74), .052, .004, .31, -.08);
+      tone(t + .074, 'sine', hz(81), .057, .006, .49, .08);
+      return;
+    }
+    const windup = cue === 'invoke';
+    switch (site) {
+      case 1: // Orra. Two links draw tight, then the bronze bell rings.
+        if (windup) {
+          for (const side of [-1, 1]) {
+            const at = t + (side + 1) * .075, f = hz(side < 0 ? 62 : 69);
+            rustle(at, 2190, .083, .003, .09, side * .16);
+            tone(at, harp, f, .067, .004, .35, side * .16);
+            tone(at, 'sine', f * 2.41, .027, .002, .22, -side * .11);
+          }
+        } else {
+          rustle(t, 1470, .13, .002, .12);
+          tone(t, harp, 213, .097, .005, .29, 0, 65);
+          tone(t, 'sine', hz(50), .08, .009, .92);
+          tone(t, 'sine', hz(62) * 1.198, .037, .006, .74, -.19);
+          tone(t, 'sine', hz(62) * 2.008, .033, .003, .57, .19);
+        }
+        break;
+      case 2: // Hollow King. A rising undertow breaks into spray.
+        if (windup) {
+          rush(t, 320, 1630, 520, .18, .27, .24, -.19);
+          tone(t, reed, 105, .065, .21, .28, 0, 232);
+          tone(t + .08, 'sine', 341, .038, .055, .21, .18, 768);
+          tone(t + .17, 'sine', 489, .027, .045, .18, -.18, 914);
+        } else {
+          rush(t, 670, 2610, 172, .26, .013, .67, -.23);
+          rush(t + .045, 1440, 3930, 1090, .15, .052, .65, .32);
+          tone(t, reed, 164, .105, .012, .47, 0, 57);
+        }
+        break;
+      case 3: // Mother Many. The jaws chatter faster as they close.
+        if (windup) {
+          [.0, .127, .214, .27].forEach((delay, i) => {
+            const pan = i % 2 ? .29 : -.29;
+            tone(t + delay, harp, 319 - 38 * i, .063, .003, .14, pan, 92);
+            rustle(t + delay, 1130 + 561 * i, .099, .002, .072, pan);
+          });
+          tone(t, reed, 177, .041, .23, .24, 0, 169);
+        } else {
+          rush(t, 1990, 4070, 294, .16, .005, .23, -.16);
+          rush(t + .052, 810, 1890, 112, .19, .01, .41, .16);
+          tone(t, harp, 256, .075, .004, .42, -.13, 63);
+          tone(t + .017, harp, 269, .066, .008, .36, .13, 58);
+        }
+        break;
+      case 4: // Vale. A ladder of light gives way to crossing blades.
+        if (windup) {
+          [69, 76, 81, 85].forEach((note, i) =>
+            tone(t + i * .067, reed, hz(note), .049 - .003 * i, .011, .46, i * .16 - .24));
+          rush(t, 820, 3450, 2220, .062, .21, .25, 0);
+        } else {
+          for (const side of [-1, 1]) {
+            const at = t + (side + 1) * .024;
+            rush(at, 2620, 4720, 310, .127, .016, .35, side * .4);
+            tone(at, 'sine', hz(81 + 4 * side), .043, .005, .36, side * .33, hz(57 - 4 * side));
+          }
+          tone(t, harp, 313, .071, .006, .27, 0, 97);
+        }
+        break;
+      case 5: // Ferryman. A hollow knock and a lantern whistle drifting away.
+        if (windup) {
+          tone(t, harp, 229, .077, .004, .28, 0, 111);
+          rustle(t, 787, .12, .002, .11);
+          tone(t + .041, 'sine', 738, .046, .095, .36, -.29, 554);
+          tone(t + .148, 'sine', 741, .027, .105, .31, .29, 557);
+        } else {
+          rush(t, 770, 2210, 480, .18, .015, .47, .23);
+          tone(t, reed, 313, .076, .013, .6, -.24, 107);
+          tone(t + .039, 'sine', 882, .032, .026, .65, .29, 439);
+          tone(t + .131, 'sine', 441, .024, .037, .55, -.27, 220);
+        }
+        break;
+      case 6: // First Voice. Three voices tune to one chord, then answer.
+        if (windup) {
+          [53, 60, 68].forEach((note, i) => {
+            const f = hz(note);
+            tone(t + i * .036, reed, f * (1.09 - i * .09), .043, .175, .28, (i - 1) * .26, f);
+          });
+          rush(t, 549, 1790, 770, .067, .24, .22, 0);
+        } else {
+          rustle(t, 1770, .09, .004, .12);
+          for (const [i, note] of [53, 60, 65].entries()) {
+            const f = hz(note);
+            tone(t, harp, f, .047, .01, .55, (i - 1) * .21);
+            tone(t + .147, 'sine', f * 2.01, .019, .024, .4, (1 - i) * .36);
+          }
+        }
+        break;
+    }
+  }
+
   const tunes = [[38, 69, 65, 62], [34, 65, 62, 60], [41, 60, 65, 69], [36, 67, 64, 62]];
   function song(t) {
     const [root, a, b, c] = tunes[verse++ % tunes.length];
@@ -576,8 +1025,76 @@
     nextBird = t + random(4.4, 12);
   }
 
+  // A six-eight round for paired strings. The first three notes echo the
+  // waylamps. The last two bars leave space for a reply from the market.
+  // Bass, six eighth notes, then the pipe's two dotted quarters. Zero rests.
+  const round = [
+    [50, 57, 60, 62, 69,  0, 67, 74, 77],
+    [46, 65,  0, 62, 58,  0, 60, 74, 70],
+    [41, 65, 69, 72, 69,  0, 65, 69, 72],
+    [48, 67,  0,  0, 64, 62, 60, 76, 79],
+    [50, 57, 60, 62, 65, 67, 69, 77, 74],
+    [43, 70,  0, 67, 62,  0,  0, 79, 70],
+    [48, 64, 67, 60,  0,  0,  0, 67, 72],
+    [50, 62,  0,  0,  0,  0,  0, 69, 74]
+  ];
+  function strings(t, note, v, pan, span, bus) {
+    const f = hz(note);
+    tone(t, harp, f, v, .004, span, pan, f, bus);
+    // The pick crosses the second string a little later. A few cents of
+    // tuning drift give the sustained notes a soft tremolo.
+    tone(t + .009, reed, f * 1.003, .51 * v, .006, span * .82, pan, f * 1.002, bus);
+  }
+  function streetSong(t, v) {
+    if (v.alarm || (!v.festival && (v.hour < 6 || v.hour >= 21))) return false;
+    const rest = v.poor || v.damage, hush = rest || v.scarce;
+    const dance = v.festival && !hush;
+    const close = near(190, v.bright ? 620 : 418);
+    if (!dance && !close && !rest) return false;
+    // Schedule only the next pluck. Crossing the street changes the
+    // balance without restarting the tune or buffering a whole verse.
+    if (nextPick > t + .17) return true;
+    const at = Math.max(t + .012, nextPick);
+    nextPick = at + (hush ? .39 : dance ? .24 : .3);
+    const beat = pick % 6, line = Math.floor(pick / 6) % round.length;
+    const reply = pick >= 6 * round.length;
+    pick = (pick + 1) % (12 * round.length);
+    const bar = round[line], down = beat % 3 === 0, pan = bearing(190);
+    const bus = town.bus;
+    if (rest) {
+      // Lio has set down the lute. The low notes carry on in the wind.
+      if (beat === 0) {
+        const f = hz(bar[0]);
+        tone(at, reed, f, .009, .35, 2.9, -.17, f * .995, bus);
+      }
+      return true;
+    }
+    const level = (close * close * .029 + (dance ? .012 : 0)) * (hush ? .58 : 1);
+    if (beat === 0 && !hush) {
+      const f = hz(bar[0]);
+      tone(at, reed, f, level * .63, .032, 1.82, pan * .59, f, bus);
+    }
+    if (bar[beat + 1] && (down || (!hush && (!reply || dance)))) {
+      strings(at + .016, bar[beat + 1], level * (down ? 1 : .68), pan, down ? 1.24 : .66, bus);
+    }
+    if (dance && down) {
+      // Soft footfalls on the two strong beats, and a little reed pipe
+      // across the square. The answer carries all the way to the dock.
+      const side = bearing(beat ? 350 : 570);
+      tone(at, 'sine', beat ? 168 : 132, .018, .006, .14, side, 74, bus);
+      rustle(at + .012, beat ? 1250 : 820, .015, .004, .09, side, bus);
+      if (reply || line >= 6) {
+        const f = hz(bar[beat ? 8 : 7]);
+        tone(at + .04, reed, f * .995, .009 + .009 * near(560, 510), .098, .89, bearing(560), f, bus);
+      }
+    }
+    return true;
+  }
+
   function settlement(t) {
-    if (home.cartographer && t > nextSong) song(t);
+    const view = street && typeof homeLife !== 'undefined' && homeLife.view(street);
+    const playing = scenePhase==='home'||view&&streetSong(t,view);
+    if (!playing && home.cartographer && t > nextSong) song(t);
     if (area === lodge) {
       if (t > nextDetail && home.claims) detail(t);
       return;
@@ -592,11 +1109,11 @@
     }
     if (t > nextDetail) {
       const lantern = listener < 475 ? 150 : 800;
-      if (home.lantern && near(lantern, 222) && Math.random() < .68) {
+      if (!view?.poor && home.lantern && near(lantern, 222) && Math.random() < .68) {
         const f = hz(Math.random() < .5 ? 81 : 86), pan = bearing(lantern);
         tone(t, 'sine', f, .007, .07, 2.2, pan, f, area.bus);
         tone(t + .29, 'sine', f * 1.5, .004, .1, 1.8, pan, f * 1.5, area.bus);
-      } else if (home.claims && near(361, 248)) {
+      } else if (!view && home.claims && near(361, 248)) {
         pluck(t, 57, .023 * near(361, 248), bearing(361), 2.7, area.bus);
         pluck(t + .48, 62, .018 * near(361, 248), bearing(361), 2.4, area.bus);
       }
@@ -606,7 +1123,21 @@
 
   function airborne(t) {
     const bus = area.bus, room = drop.node?.region??drop.room, danger = strain * strain;
-    if (t > nextSong) {
+    const raid = drop.raid;
+    if (raid?.town?.duel && !raid.defense && themes[raid.site]) {
+      // Replace ambient birds and wheel knocks with the ruler's low refrain.
+      // The last chord dies away into the bare wind and water at the hearth.
+      if (!scenePhase && !raid.defeated && t > nextSong) {
+        const {notes, times} = themes[raid.site];
+        for (let i = 0; i < notes.length; i++) {
+          const f = hz(notes[i] - 12);
+          tone(t + times[i] * 3, reed, f, .014, .14, 1.22, .08, f, bus);
+        }
+        nextSong = t + 8.4;
+      }
+      return;
+    }
+    if (!scenePhase && t > nextSong) {
       const f = hz(area.note), v = .018 + .018 * danger + (room === 3 ? .014 : 0);
       tone(t, reed, f, v, .82, 5.6, -.17, f * .995, bus);
       tone(t + .32, 'sine', f * 1.51, v * .8, 1.43, 4.8, .17, f * (1.5 - .06 * danger), bus);
@@ -645,11 +1176,94 @@
     }
   }
 
+  function level(channel,value){
+    if(!Object.hasOwn(levels,channel)||!Number.isFinite(value))return false;
+    const n=levels[channel]=Math.round(Math.max(0,Math.min(100,value)));
+    const targets=channel==='effects'?[voices,dry]:[channel==='music'?orchestra:worldMix];
+    for(const dest of targets)dest?.gain.setTargetAtTime(amplitude(n),ctx.currentTime,.024);
+    if(!n&&channel!=='music')restoreRoom();
+    return true
+  }
+  function meter(){
+    if(!awake()||!meterChannels)return [0,0];
+    return meterChannels.map(({ear,data})=>{
+      ear.getFloatTimeDomainData(data);
+      let power=0;
+      for(const sample of data)power+=sample*sample;
+      return clamp(12*Math.sqrt(power/data.length))
+    })
+  }
+  // The folio runs the same instruments on a private, unsaved scene.
+  // Only a Play gesture creates a context. Changing a layer keeps its beat.
+  function listen(site,index,resume){
+    if(!Number.isInteger(site)||site<0||site>6||!Number.isInteger(index)||index<0||index>4||unavailable)return false;
+    const replay=index===4&&preview?.site===site&&preview.index===4;
+    const t=ctx?.currentTime||0;
+    if(index===4&&(!replay||resume===false||resume==null&&t-lastEnding>=13)){
+      if(replay)(site?islandScore:sanctuary)?.reset(t);
+      lastEnding=t
+    }
+    if(preview?.story)ferry?.reset(t);
+    preview={site,index};
+    const feast=index===2,embers=[14,16,36,4,0][index];
+    const g={heardDemo:index,x:190,cam:190,active:true,mode:!site&&index===4?'ashes':'play',
+      floor:site?1:0,equipped:0,homeTime:24,enemies:[],hazards:[],
+      haven:{restored:[0,3,7,7,7][index],cinders:embers,forge:feast,garden:feast,mill:feast,bell:feast},
+      realm:{embers,food:[6,7,15,1,0][index],links:feast?2:0,hearth:{}}};
+    if(site)g.drop={stability:100,room:0,node:{region:[0,1,4,0,1,4][site-1]},
+      raid:{town:{lane:'street'},site,defeated:index===4}};
+    place(g);
+    muted=paused=false;
+    if(!ctx||!timer)start();
+    else if(ctx.state!=='running')sync();
+    else tick();
+    return !!ctx&&!unavailable
+  }
+  // Page turns are explicit gestures. The book shares the folio's single
+  // audio clock, without starting a second performance under the reader.
+  function storyCue(site,outcome){
+    if(unavailable)return;
+    if(outcome==='ashes')return listen(0,4,false);
+    preview={story:true,site:-1};
+    place({mode:'book',x:0,haven:{},enemies:[]});
+    paused=muted=false;
+    if(!ctx||!timer)start();
+    else if(ctx.state!=='running')sync();
+    else tick();
+    if(ferry&&!unavailable)ferry.play(site?'remember':'crossing',ctx.currentTime+.018,site||outcome)
+  }
+  function soundRoom(t){
+    const raid=current?.drop?.raid;
+    const lane=raid&&!raid.defense&&raid.town?.lane;
+    const key=preview?'folio':current?.passage?.kind||lane||(area===lodge?'cabin':'open');
+    if(key===roomKey)return;
+    roomKey=key;
+    const stone=['below','vault','spire'].includes(key);
+    const snug=area===lodge||key==='forge';
+    const outside=key==='roof'||key==='deck';
+    const wet=preview ? .25 : stone ? .68 : snug ? .19 : outside ? .15 : area.wet;
+    reflections.gain.setTargetAtTime(wet,t,.28);
+    const bounce=stone?.29:snug?.11:outside?0:.042;
+    early?.forEach((tap,i)=>tap.setTargetAtTime(bounce*(i?.56:1),t,.12))
+  }
   function tick() {
     if (!awake()) return;
     const t = ctx.currentTime;
     if (area !== mixed || localMusic !== !!(home || drop)) transition(t);
-    if (!localMusic && nextBar < t + .24) phrase(Math.max(t + .02, nextBar));
+    soundRoom(t);
+    scenePhase=director?.read(current,t)??null;
+    const hush=!!preview||scenePhase==='ashes';
+    if(breathing===hush){
+      breathing=!hush;
+      roomGate.gain.setTargetAtTime(hush?0:1,t,hush?.047:.35);
+      if(hush){restoreRoom();environment?.reset()}
+    }
+    if(scenePhase==='ashes')ferry?.reset(t);
+    sanctuary?.tick(current,t,scenePhase);
+    if(current)islandScore?.tick(current,t,scenePhase);
+    if(hush)return;
+    if(current)environment?.tick(current,t,scenePhase);
+    if (!scenePhase && !localMusic && nextBar < t + .24) phrase(Math.max(t + .02, nextBar));
     const warmth = area === town && !home ? fire : localFire;
     const gust = drop ? strain * strain * (.082 + .034 * Math.sin(t * 1.4)) : 0;
     const water = home ? (home.mill ? .24 + .84 * near(140, 497) : 0) : 1;
@@ -690,19 +1304,76 @@
   }
 
   const spacing = {
-    step:.081, strike:.035, harvest:.12, crumble:.28, bell:.85, echo:.38,
+    welcomeHome:3, supper:1.1, mended:1.2, guestGift:1.3,
+    step:.081, wade:.081, strike:.035, pottery:.164, harvest:.12, crumble:.28, bell:.85, echo:.38,
+    shiftBell:1.6, waylamp1:.4, waylamp2:.4, waylamp3:.4, castPour:1, quench:.8, firstPeal:2, lastLight:1.6,
+    invoke:.17, unleash:.09, unbound:.22,
+    rulerArrival:.8, rulerTurn:.6, rulerFall:.9,
+    watchCall:.41, watchAnswer:.47, rally:.43, shieldCatch:.127, rankBreak:.21,
+    peal:.31, undertide:.18, briarfall:.14, skybreak:.18, cinderstep:.21, wingbeat:.11,
     rankup:.58, craft:.22, insight:.19, rare:.63, poison:.28, frost:.23, thunder:.34,
     sunbreak:.4, stillwall:.35, slipstream:.27
   };
-  function play(name, stage = 0, weapon = 0, final, beat = 0) {
-    if (!awake()) return;
+  function play(name, a = 0, b = 0, c, beat = 0, hit) {
+    if (!awake() || preview || current?.mode==='ashes') return;
     const t = ctx.currentTime + .006;
     const gap = t - (last[name] ?? -Infinity);
-    if (gap < (name === 'strike' && final ? .018 : spacing[name] ?? .065)) return;
+    if (gap < (name === 'strike' && c ? .018 : spacing[name] ?? .065)) return;
     last[name] = t;
+    if(ferry?.play(name,t,a)||steps?.play(name,t,current,a,b,c))return;
     const run = (notes, dt, volume) => notes.forEach((n, i) =>
       pluck(t + i * dt, n, volume, random(-.23, .23)));
     switch (name) {
+      case 'welcomeHome':
+        // The musician plays the street pickup. Two voices answer from
+        // either end of the quay as the last note settles.
+        shiftNotes.forEach((n, i) => strings(t + i * .153, n, .04, -.27, 1.15, voices));
+        tone(t + .48, reed, hz(65), .028, .085, 1.23, .23);
+        tone(t + .68, 'sine', hz(69), .027, .027, 1.18, -.19);
+        break;
+      case 'supper':
+        // Spoon against a bowl, then the hollow ring of a second bowl.
+        for (const [delay, note, pan] of [[0, 77, -.16], [.164, 81, .12]]) {
+          const f = hz(note);
+          rustle(t + delay, 2120, .038, .003, .069, pan);
+          tone(t + delay, 'sine', f, .038, .003, .45, pan);
+          tone(t + delay, 'sine', f * 2.59, .009, .002, .17, pan);
+        }
+        strings(t + .31, 62, .029, 0, 1, voices);
+        break;
+      case 'mended':
+        for (const delay of [0, .107]) {
+          tone(t + delay, harp, 179, .055, .003, .18, -.11, 84);
+          rustle(t + delay, 1460, .051, .003, .12, -.11);
+        }
+        strings(t + .24, 57, .035, .14, .82, voices);
+        strings(t + .38, 62, .039, .14, 1.1, voices);
+        break;
+      case 'guestGift': {
+        // An island's own instrument joins the local strings.
+        const site = Number.isInteger(a) && themes[a] ? a : 1;
+        strings(t, 62, .032, -.18, 1.1, voices);
+        rulerNote(t + .113, site, hz(69), .032, .58, .2, voices);
+        rulerNote(t + .25, site, hz(74), .031, .9, .2, voices);
+        break;
+      }
+      case 'rulerArrival':
+      case 'rulerTurn':
+      case 'rulerFall':
+        rulerPhrase(t, a, name);
+        break;
+      case 'watchCall':
+      case 'watchAnswer':
+      case 'rally':
+      case 'shieldCatch':
+      case 'rankBreak':
+        patrol(t, name, arguments[1]);
+        break;
+      case 'invoke':
+      case 'unleash':
+      case 'unbound':
+        duel(t, a, name);
+        break;
       case 'record':
         if(gap<5)return;
         rustle(t,720,.034,.07,.65,.12);
@@ -729,6 +1400,51 @@
         tone(t, reed, hz(69), .036, .008, .32, -.09);
         tone(t + .072, 'sine', hz(76), .029, .017, .58, .09);
         break;
+      // Each coat recalls the ruler who dropped it. Shorten the phrase so
+      // the attack and dodge sounds still have room for their own tails.
+      case 'peal': {
+        const [a, c, d] = themes[1].notes.map(hz);
+        tone(t, harp, 2*a, .033, .003, .19, -.14);
+        tone(t + .049, harp, 2*c, .031, .004, .21, .14);
+        tone(t + .097, 'sine', 2*d, .045, .005, .41);
+        tone(t + .097, 'sine', 2*d*2.008, .017, .004, .31, .08);
+        break;
+      }
+      case 'undertide': {
+        const [a,b,c,d] = themes[2].notes.map(hz);
+        rush(t, 457, 1720, 328, .059, .125, .33, 0);
+        tone(t, reed, 2*a, .031, .046, .25, -.17, 2*b);
+        tone(t + .112, reed, 2*c, .034, .064, .31, .17, 2*d);
+        break;
+      }
+      case 'briarfall':
+        themes[3].notes.forEach((note, i) =>
+          tone(t + i*.044, harp, hz(note), .034, .002, .14, i%2 ? .12 : -.12));
+        rustle(t + .067, 1370, .041, .009, .2);
+        break;
+      case 'skybreak': {
+        // Turn Vale's ascending fanfare into a single downward stroke.
+        const [a,b,c,d] = themes[4].notes.map(hz);
+        tone(t, 'sine', 2*d, .034, .006, .18, .12, c);
+        tone(t + .05, reed, b, .043, .005, .26, -.12, a*.5);
+        rustle(t + .063, 890, .056, .002, .125);
+        break;
+      }
+      case 'cinderstep':
+        // Only the ignition crackles, even when several prints catch.
+        themes[5].notes.forEach((note, i) => {
+          const at = t + .027 + i*.064, f = hz(note), pan = .16*(i-1);
+          rustle(at, 2240 + 620*i, .052 - .011*i, .003, .079, pan);
+          tone(at, 'sine', f, .028 - .005*i, .004, .143, pan, f*1.5);
+        });
+        break;
+      case 'wingbeat': {
+        const [a,b,c] = themes[6].notes.map(hz);
+        rush(t, 1090, 3740, 1750, .052, .027, .155, -.16);
+        tone(t, 'sine', 2*a, .033, .008, .14, -.1, 4*b);
+        tone(t + .07, 'sine', 4*c, .024, .005, .23, .1);
+        break;
+      }
       case 'sunbreak':
         rush(t, 320, 2510, 211, .26, .035, .85, .19);
         tone(t, reed, 219, .13, .009, .49, 0, 57);
@@ -790,6 +1506,41 @@
         chord(t, [38, 45, 53, 60], 2.2, .046);
         run([69, 65, 62, 57, 62], .17, .054);
         break;
+      case 'shiftBell':
+      case 'firstPeal':
+      case 'lastLight':
+        shiftCall(t, name);
+        break;
+      case 'waylamp1':
+      case 'waylamp2':
+      case 'waylamp3':
+        waylamp(t, Number(name.at(-1)) - 1);
+        break;
+      case 'castPour':
+        // The mould latch trips, then bronze rolls down the trough.
+        tone(t, harp, 178, .072, .006, .22, -.18, 78);
+        rustle(t, 1330, .086, .003, .18, -.18);
+        rush(t + .06, 390, 790, 166, .21, .21, 1.72, -.21);
+        rush(t + .19, 190, 443, 113, .26, .33, 1.93, .18);
+        tone(t + .22, reed, 74, .063, .21, 1.45, .1, 57);
+        break;
+      case 'quench':
+        // Two channels meet in a bright hiss. Drops cool the rim.
+        rush(t, 625, 3120, 860, .112, .085, 1.29, -.31);
+        rush(t + .069, 885, 4240, 1370, .091, .14, 1.12, .31);
+        for (const [delay, f, pan] of [[.32, 716, -.13], [.43, 961, .16], [.66, 812, .08]]) {
+          tone(t + delay, 'sine', f, .022, .002, .12, pan, f * 1.46);
+        }
+        break;
+      case 'steamWarn':
+        // The two valve clicks lead the vent by 1.2 seconds.
+        rustle(t, 1580, .052, .002, .09, -.1);
+        rustle(t + .22, 2010, .046, .002, .09, .1);
+        rush(t + .1, 920, 2270, 1450, .033, .54, .42, 0);
+        break;
+      case 'steamJet':
+        rush(t, 1230, 3720, 750, .12, .05, .65, 0);
+        break;
       case 'crumble':
       case 'collapse': {
         const fall = name === 'collapse', pan = random(-.42, .42);
@@ -821,51 +1572,32 @@
         tone(t + .33, 'sine', hz(74), .031, .09, 2, .38);
         tone(t + .73, 'sine', hz(81), .018, .08, 1.74, -.22);
         break;
-        case 'equip':
-          run([62,69,74],.066,.078);rustle(t,2900,.057,.015,.24);break;
-        case 'mount':
-          tone(t,'sine',530,.05,.03,.22,0,920);run([62,69],.1,.04);break;
-        case 'door':
-          rustle(t,560,.105,.03,.25);tone(t,harp,181,.08,.006,.32,0,82);break;
-        case 'sword':
-        case 'spear':
-        case 'greatsword':
-          swish(t, name, stage, weapon);break;
-        case 'strike':
-          strike(t, stage, weapon, gap, final, beat);break;
-        case 'dodge':
-          dodge(t);break;
-        case 'evade':
-          evade(t);break;
-        case 'impact':
-          rustle(t,1860,.094,.003,.14);tone(t,reed,240,.076,.006,.20,0,68);break;
-        case 'launch':
-          tone(t,reed,390,.042,.009,.18,0,830);rustle(t,1240,.061,.01,.18);break;
-      case 'jump':
-        rustle(t, stage?720:1070, .055, .012, .15);
-        tone(t, reed, stage?118:155, .041, .004, .1, 0, stage?85:107);
-        break;
-      case 'land':
-        tone(t, reed, stage?135:178, stage?.082:.06, .003, .17, 0, 51);
-        rustle(t, 760, .072, .004, .22);
-        if(stage)tone(t+.046, reed, 155, .054, .004, .13, -.12, 67);
-        break;
-      case 'step': {
-        const pan = (++step % 2 ? .1 : -.1);
-        const v = random(.052, .071) + speed * .016;
-        // Same heel/toe timing on timber, the town path and dressed stone.
-        if (area === lodge || area === deck) {
-          tone(t, harp, random(116, 138), v * .74, .004, .19, pan, 87);
-          rustle(t, random(440, 780), v * .55, .005, .14, pan);
-          tone(t + random(.038, .074), reed, random(205, 228), v * .32, .003, .12, -pan, 163);
-        } else {
-          const stone = area !== town;
-          tone(t, reed, random(141, 176), v, .004, .144, pan, 59);
-          rustle(t, stone ? random(1290, 1880) : random(720, 1330), v * .88, .005, stone ? .13 : .19, pan);
-          tone(t + random(.038, .074), reed, random(206, 268), v * .43, .003, .084, -pan, 129);
-        }
-        break;
-      }
+      case 'equip':
+        run([62,69,74],.066,.078);rustle(t,2900,.057,.015,.24);break;
+      case 'mount':
+        tone(t,'sine',530,.05,.03,.22,0,920);run([62,69],.1,.04);break;
+      case 'door':
+        rustle(t,560,.105,.03,.25);tone(t,harp,181,.08,.006,.32,0,82);break;
+      case 'sword':
+      case 'spear':
+      case 'greatsword':
+        swish(t, name, a, b, c);break;
+      case 'strike':
+        strike(t, a, b, gap, c, beat, hit);break;
+      case 'tip': tip(t, a);break;
+      case 'dodge':
+        dodge(t, a, b);break;
+      case 'spellcut':
+      case 'evade':
+        evade(t, a, name === 'spellcut');break;
+      case 'impact':
+        rustle(t,1860,.094,.003,.14);tone(t,reed,240,.076,.006,.20,0,68);break;
+      case 'launch':
+        tone(t,reed,390,.042,.009,.18,a,830);rustle(t,1240,.061,.01,.18,a);break;
+      case 'jump': jump(t, a, c);break;
+      case 'land': landing(t, a, b, c);break;
+      case 'step': footstep(t, a, b);break;
+      case 'pottery': pottery(t, a);break;
       case 'wood':
         rustle(t, 850, .16, .005, .26);
         tone(t, harp, 315, .093, .004, .18, 0, 133);
@@ -902,8 +1634,13 @@
     if (!ctx || unavailable || ctx.state === 'closed') return;
     clearTimeout(sleepTimer);
     const asleep = paused || muted;
-    master.gain.setTargetAtTime(asleep ? 0 : .61, ctx.currentTime, asleep ? .028 : .1);
+    // The isolated score has no impacts, wind or dialogue to leave headroom
+    // for. Give it 12 dB of listening gain before the stereo limiter.
+    master.gain.setTargetAtTime(asleep ? 0 : preview ? 2.44 : .61, ctx.currentTime, asleep ? .028 : .1);
     if (asleep) {
+      restoreRoom();
+      warnings?.reset();
+      environment?.reset();
       clearInterval(timer);
       timer = undefined;
       sleepTimer = setTimeout(() => {
@@ -930,7 +1667,8 @@
   }
 
   window.audioEngine = {
-    start, play, place,
+    start, play, place, listen, meter, level, storyCue,
+    levels:()=>({...levels}),
     setMuted(value) {
       if (muted === !!value) return;
       muted = !!value;

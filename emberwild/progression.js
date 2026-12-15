@@ -148,6 +148,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
   }
   function newArea(fresh=true){
     const d=g.drop;
+    freshCoat();
     if(!g.floor||!journey){
       g.focus=d&&charm(11)?25:0;
       g.shields=g.tea=g.frenzy=0;lastChance=true;cooldowns={};stats()
@@ -156,13 +157,20 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     bell=fresh;
     for(const e of g.enemies)scale(e)
   }
+  function prize(site){
+    const set=treasury.builds[site-1];
+    if(!set)return;
+    return [[1,set.armor],[0,set.weapon],[2,set.charm]].find(([k,i])=>!owned(k,i))
+  }
   function loot(e){
     const d=g.drop,star=d?.stars||0;
     const where=d?[0,2,3,4,1][d.node.region]:Math.floor((g.floor-1)/5);
-    // Rolls happen at defeat. Ownership only changes when a tower pile is
-    // collected or an island claim is safely extracted.
+    // Reserve the charted piece for the ruler. A patrol on an earlier,
+    // inaccessible road must not be able to take the promised drop.
+    const target=d?.raid&&!d.raid.defense&&prize(d.raid.site);
     function grant(k,i){
-      if(owned(k,i)||d?.finds.some(([a,b])=>a===k&&b===i)||
+      if(!e.lordSite&&target&&k===target[0]&&i===target[1])return false;
+      if(owned(k,i)||parts.gear?.some(([a,b])=>a===k&&b===i)||d?.finds.some(([a,b])=>a===k&&b===i)||
         d?.loose.some(a=>a.kind==='gear'&&a.k===k&&a.i===i)||
         g.piles.some(p=>p.items.some(a=>a.kind==='gear'&&a.k===k&&a.i===i)))return false;
       (parts.gear??=[]).push([k,i]);return true
@@ -177,6 +185,12 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     if(e.boss){
       add(4,2+star);
       if(d){
+        // A promised piece takes priority over the shared pool, even when
+        // the pack is full. The player decides what makes it home.
+        if(target&&e.lordSite===d.raid.site&&grant(...target)){
+          parts.prize=target;
+          fx('find',e.x);sound('rare')
+        }
         const prizes=[[0,9],[1,9],[2,9],[0,14]];
         for(const [k,i] of prizes)if(grant(k,i))break
       }else{
@@ -223,7 +237,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
   function haste(t){g.frenzy=Math.max(g.frenzy,t);stats();fx('rush')}
   function heal(n,x){
     if(g.health>=g.max||g.health<=0)return;
-    g.health=Math.min(g.max,g.health+n);fx('siphon',x,g.x);emit('health')
+    g.health=Math.min(g.max,g.health+n);checkHealing();fx('siphon',x,g.x);emit('health')
   }
   function drinkTonic(i){
     if(g.mode!=='bag'||!g.floor||!b.tonics[i]||g.cleared)return false;
@@ -239,8 +253,8 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
   function nearby(x,range,skip=null){
     return g.enemies.filter(e=>!e.gone&&e!==skip&&abs(e.x-x)<=range)
   }
-  function extra(e,n,color,stun=0){
-    if(!e.gone&&n>0)damage(e,n,color,stun)
+  function extra(e,n,color,stun=0,aerial=false){
+    if(!e.gone&&n>0)damage(e,n,color,stun,aerial)
   }
   function burn(e){if(!e.burn){e.fireTick=.5;fx('ember',e.x)}e.burn=1.51}
   function poison(e){if(!e.poison){e.sapTick=.75;fx('venom',e.x);sound('poison')}e.poison=3.01}
@@ -254,14 +268,109 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
       extra(target,amount+(charm(7)?2:0),'#9beaff',.1)
     }
   }
+  // Coat abilities belong to this visit. The build save stores equipment
+  // only. A new road has a different floor, so footprints cannot follow it.
+  function freshCoat(){
+    g.weave={armor:g.armor,chimes:0,fire:0,prints:[],tide:0,charged:false,
+      peak:g.lift,room:g.drop?.room,health:g.health}
+  }
+  freshCoat();
+  function cue(id,x=g.x,y=199-g.lift,to){
+    emit('aura',x,{id,y,to,dir:g.facing});sound(id)
+  }
+  function toll(){
+    const w=g.weave;
+    if(++w.chimes<3)return;
+    w.chimes=0;cue('peal');
+    for(const e of nearby(g.x,119)){
+      // Keep a committed charge and its warning together. Recovery holds
+      // through the shock even on the watch's usual stagger counter.
+      if(!e.boss&&!e.cast?.braced&&!e.dash)e.cast=null;
+      const span=e.boss?.18:1;
+      e.stagger=Math.max(e.stagger||0,span);
+      e.rest=Math.max(e.rest||0,span);
+      fx('stun',e.x)
+    }
+  }
+  function checkHealing(){
+    const w=g.weave;
+    if(g.armor===7&&w.armor===7&&g.floor&&w.health>0&&g.health>w.health){
+      w.tide=2.5;w.wave={x:g.x,age:0,height:g.lift};
+      cue('undertide')
+    }
+    w.health=g.health
+  }
+  function footprint(w){
+    const prev=w.prints.at(-1);
+    if(prev&&abs(prev.x-g.x)<13&&prev.y===g.stand)return;
+    w.prints.push({x:round(g.x),y:g.stand,life:2})
+  }
+  function coatStep(dt){
+    if(g.weave.armor!==g.armor)freshCoat();
+    const w=g.weave,room=g.drop?.room;
+    if(w.room!==room){
+      w.prints.length=0;w.room=room;w.wave=null;w.peak=g.lift
+    }
+    if(g.armor===7){
+      checkHealing();
+      w.tide=Math.max(0,w.tide-dt);
+      const wave=w.wave;
+      if(!wave)return;
+      const before=wave.age*220;
+      wave.age+=dt;
+      if(wave.height<=27)for(const h of g.hazards){
+        if(!h.v||h.spent||h.age<0)continue;
+        const dist=abs(h.x-wave.x),r=(h.r||0)+5;
+        if(dist+r+abs(h.v)*dt>=before&&dist-r<=Math.min(110,wave.age*220)){
+          h.spent=true;fx('prism',h.x)
+        }
+      }
+      if(wave.age>=.5)w.wave=null
+    }else if(g.armor===3){
+      for(let j=w.prints.length-1;j>=0;j--)if((w.prints[j].life-=dt)<=0)w.prints.splice(j,1);
+      if(w.fire>0){
+        w.fire=Math.max(0,w.fire-dt);
+        if(g.lift===g.stand&&!g.vy)footprint(w)
+      }
+      if(w.prints.length)for(const e of g.enemies){
+        if(!e.gone&&w.prints.some(p=>p.y<=(e.boss?62:21)&&abs(p.x-e.x)<13))burn(e)
+      }
+    }else if(g.armor===11){
+      w.peak=Math.max(w.peak,g.lift);
+      if(w.peak-g.lift>=36&&!w.charged){
+        w.charged=true;fx('prism')
+      }
+      if(g.lift===g.stand&&!g.vy)w.peak=g.lift
+    }
+  }
+  function defeat(e,venom,aerial){
+    if(g.armor===6&&aerial&&g.lift>g.stand&&!g.mounted){
+      // One small lift for the whole swing, even if a meteor hits a crowd.
+      if(g.swing?.wingbeat)return;
+      if(g.swing)g.swing.wingbeat=true;
+      g.airDashUsed=false;g.dodgeCD=0;
+      g.vy=Math.max(138,g.vy);g.motion.cut=false;cue('wingbeat')
+    }
+    if(g.armor===9&&venom){
+      const others=nearby(e.x,112,e);
+      for(const other of others){
+        root(other);emit('aura',e.x,{id:'briarfall',to:other.x,y:199})
+      }
+      if(others.length)sound('briarfall')
+    }
+  }
   function evade(){
     fill(20+rank(9)*5);
+    if(g.armor===8)toll();
     if(g.armor===4)g.guard+=.45;
     if(charm(8))for(const e of nearby(g.x,110))chill(e,3);
     if(g.equipped===12){haste(3);g.riposte=1.4}
   }
   function block(amount){
     const incoming=amount+(g.drop?.stars>=2?1:0);
+    if(g.armor===7&&g.weave.tide>0){
+      g.weave.tide=0;g.guard=.45;fx('ward');return 0
+    }
     if(g.shields){
       g.shields--;g.guard=.7;fx('ward');
       if(rank(10))for(const e of nearby(g.x,90))extra(e,5,'#8ae5ff',.18);
@@ -270,7 +379,11 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     if(g.armor===11&&lastChance&&incoming>=g.health){
       lastChance=false;g.health=1;g.guard=1.5;shields(1);emit('health');return 0
     }
-    if(g.armor===3)for(const e of nearby(g.x,90))burn(e);
+    if(g.armor===3){
+      g.weave.fire=4;cue('cinderstep');
+      if(g.lift===g.stand)footprint(g.weave);
+      for(const e of nearby(g.x,90))burn(e)
+    }
     if(g.armor===5)for(const e of nearby(g.x,86))extra(e,4,'#a9ef7c',.12);
     return incoming
   }
@@ -286,6 +399,10 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
       a.focusGained=true;
       fill(9+(finish?6+3*rank(3):0)+(air&&charm(4)?8:0)+(g.armor===9&&e.poison?5:0));
       if(g.armor===8&&bell){bell=false;shields(1)}
+    }
+    if(g.armor===11&&g.weave.charged){
+      g.weave.charged=false;g.weave.peak=g.lift;
+      bonus+=6;cue('skybreak',e.x,199)
     }
     if(counter){
       bonus+=2*rank(6)+(id===0?2:0);
@@ -338,7 +455,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
       case 15:
         if(air&&once&&ready('meteor',3)){
           fx('comet',e.x);bonus+=5;
-          for(const other of nearby(e.x,83,e))extra(other,5,'#ffb65e',.15)
+          for(const other of nearby(e.x,83,e))extra(other,5,'#ffb65e',.15,true)
         }break;
       case 16:
         if(final){root(e);poison(e)}
@@ -375,6 +492,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     return true
   }
   function advance(dt){
+    coatStep(dt);
     for(const k in cooldowns)cooldowns[k]-=dt;
     for(const k of ['frenzy','tea'])if(g[k]&&(g[k]=Math.max(0,g[k]-dt))===0)stats();
     for(const e of g.enemies){
@@ -391,6 +509,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
   }
   const pulses=[['poison','sapTick',.75,()=>charm(9)?2:1,'b9ea62'],['burn','fireTick',.5,()=>1+rank(1),'ff934a']];
   return {train,attune,refund,socket,owned,acquire,available,craft,enhancement,enhance,prepare,cash,loot,scale,newArea,points,restore,rank,
-    slotCap,safe,art,charm,charmAt,weight,danger,boost,gold,drinkTonic,fill,evade,block,contact,invoke,advance}
+    slotCap,safe,art,charm,charmAt,weight,danger,boost,gold,drinkTonic,fill,evade,block,contact,invoke,advance,
+    freshCoat,defeat,checkHealing,prize}
 }
 

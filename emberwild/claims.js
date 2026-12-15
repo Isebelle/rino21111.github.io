@@ -103,7 +103,7 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
       return loot||first
     }
     if(abs(at-135)<=29)return {kind:'hearth',text:'Cinder furnace',x:135};
-    if(world&&abs(at-755)<=29)return {kind:'wall',text:'Sanctuary defenses',x:755};
+    if(world&&abs(at-755)<=29&&!(g.realm.hearth?.damage&&at<=736))return {kind:'wall',text:'Sanctuary defenses',x:755};
     if(h.cartographer&&abs(at-815)<=28)return {kind:'chart',text:'Mira',x:815};
     if(abs(at-960)<=44)return {kind:'dock',text:'Sky dock',x:960};
     return null
@@ -173,7 +173,11 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
       for(const a of d.loose){
         if(a.room!==d.room||abs(a.wx-g.x)>range)continue;
         const pile=list.find(o=>o.kind==='loot'&&abs(o.x-a.wx)<9&&o.y===a.wy);
-        if(pile){pile.items.push(a);pile.text=pile.items[0].name+'  +'+(pile.items.length-1)}
+        if(pile){
+          if(a.prize&&!a.discarded)pile.items.unshift(a);
+          else pile.items.push(a);
+          pile.text=pile.items[0].name+'  +'+(pile.items.length-1)
+        }
         else list.push({kind:'loot',x:a.wx,y:a.wy,radius:46,items:[a],text:a.name+(a.n>1?' ×'+a.n:'')})
       }
       return list
@@ -273,11 +277,13 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
     }else h.lost++;
     if(raid){
       raid.shipments=world.tend();raid.interrupted=world.count(g.realm.starved);
+      world.trade?.collect(raid,landed);
       g.report.raid=raid
     }
     h.warped=false;
     g.potions=leftover();g.equipped=d.original.weapon;g.armor=d.original.armor;
     g.drop=null;g.floor=0;g.x=g.cam=restored?shops[d.island].x:931;g.facing=-1;g.cleared=false;
+    if(raid&&landed&&g.realm?.hearth)g.welcomeX=g.x;
     g.enemies=[];g.hazards=[];g.guard=0;stats();g.health=g.max;
     growth?.newArea();emit('map',0);
     if(!world?.fall())mode('report');
@@ -352,7 +358,7 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
     const key=islands[d.island].key;
     // Kick the whole pile clear of a doorway, including enemies killed
     // at the outermost pixel. Never move a player's manually set-down item.
-    const doors=points(false).filter(p=>p.kind==='exit'||p.kind==='gate'||p.kind==='hook');
+    const doors=points(false).filter(p=>p.kind==='exit'||p.kind==='gate'||p.kind==='hook'||p.kind==='heartfire');
     const edge=d.node.half-12;
     const limits=d.raid?.town&&!d.raid.defense?districts.limits(d.raid.town,d.age):[-edge,edge];
     let x=round(e.x);
@@ -362,7 +368,12 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
       if(free!==undefined){x=free;break}
     }
     if(e.boss&&!d.raid&&!(h.restored&(1<<d.island)))pack.scatter(fieldItem('good',key),x);
-    for(const [k,i] of parts.gear||[])pack.scatter(fieldItem('gear','piece'+k+'-'+i,1,k,i),x);
+    for(const [k,i] of parts.gear||[]){
+      const item=pack.scatter(fieldItem('gear','piece'+k+'-'+i,1,k,i),x);
+      if(parts.prize&&k===parts.prize[0]&&i===parts.prize[1]){
+        item.prize=true;d.raid.prize=parts.prize
+      }
+    }
     for(const [i,count] of parts)pack.scatter(fieldItem('material','mat'+i,count,3,i),x);
     if(!d.raid)pack.scatter(fieldItem('cinders','cinders',n),x);
     pack.scatter(fieldItem('coins','coins',growth?growth.gold(coins):coins),x);
@@ -397,7 +408,13 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
     const d=g.drop;
     if(d.arrival>0){
       d.arrival=Math.max(0,d.arrival-dt);
-      if(!d.arrival){g.landing=.12;emit('land',g.x,false)}
+      if(!d.arrival){
+        g.landing=.12;emit('land',g.x,false);
+        if(d.raid?.site===1&&!d.raid.defense){
+          emit('sound','shiftBell');
+          msg('Bellwake  ·  The last shift',2.4)
+        }
+      }
       return false
     }
     if(d.raid)return world.advance(dt);
@@ -407,6 +424,15 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
       encounters.plant(g,roll,true);if(growth)g.enemies.forEach(growth.scale);d.wake=0
     }
     return true
+  }
+  // Run after movement and combat so a pickup at the keeper's feet
+  // registers before the next interaction, even on the last hit of a fight.
+  function sweep(){
+    const d=g.drop;
+    if(!d||d.arrival>0||!g.active||g.mode!=='play'||g.health<=0||
+      g.dash||g.vy||g.lift!==g.stand)return false;
+    const loaded=d.raid&&world.sweep();
+    return pack.sweep()||!!loaded
   }
   function clear(){
     if(g.drop.raid)return world.clear();
@@ -422,7 +448,7 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
   function hearth(){return ['report','dock'].includes(g.mode)&&modal('hearth')}
   const {cells,fits,place,take,dropItem,nearby,openPack}=pack;
   return {restore,plan,frontier,cells,fits,place,take,dropItem,nearby,openPack,pickup:pack.collect,weight,free,space,limit,launch,snapshot,actionAt,interact,build,canBuild,
-    rescue,rescueCost,retreat,extract,tower,openDock,chart,hearth,points,advance,clear,shield,reward,ring,
+    rescue,rescueCost,retreat,extract,tower,openDock,chart,hearth,points,advance,clear,shield,reward,ring,sweep,
     fallen:()=>finish('fallen'),tide,world}
 }
 

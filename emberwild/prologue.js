@@ -10,7 +10,7 @@ const prologue=(()=>{
   ];
   const dark='#120f24',rock='#24203e',ivy='#1c4a54',sun='#fff6bc',gold='#ffbc63',
     stone='#5b4b73',lit='#c58179',roof='#813d54',fire='#ff632d',blue='#67eaff';
-  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   let shards,stage;
   // Bake the five independent pieces. Render their windows, pennants, water
   // and support beams live, each attached to its own piece as it falls.

@@ -2,7 +2,7 @@
 // Settlement landmarks. Amber marks treasure, mint the district routes, scarlet
 // an armed watch. Used sites keep their physical silhouettes for navigation.
 const townProps=(()=>{
-  const motion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const motion=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const black='#100d1f',iron='#251929',plum='#39233b',slate='#5f4250',dust='#b78a72',
     ox='#502636',tan='#8b4236',cu='#ce6d36',gold='#ffb64f',silk='#ffe58a',white='#fff7d2',
     deep='#123042',sea='#176667',aqua='#47efce',mint='#c0ffdf',blood='#8e2234',
@@ -471,6 +471,26 @@ const townProps=(()=>{
       }
     }
   }
+  // Keep a prop upright. Short stone courses under its downhill side
+  // close the gap to the road without tilting the sprite or its marker.
+  function footing(z,g,x,rise,radius){
+    if(rise<2)return;
+    const p=lands[g.drop.raid.index];
+    if(!p)return;
+    for(const dir of signs){
+      if(rise-round(terrain.at(g,x+dir*radius))<2)continue;
+      for(let j=1;j<radius;j+=4){
+        const width=Math.min(4,radius-j+1),start=dir===1?j:1-j-width;
+        const depth=rise-round(terrain.at(g,x+dir*(j+width-1)));
+        if(depth<1)continue;
+        rect(z,black,start,-1,width,depth+3);
+        rect(z,p.rock,start,0,width-1,depth+1);
+        rect(z,p.stone,start,0,width,1);
+        if(depth>5)rect(z,black,start,4,width)
+      }
+    }
+  }
+  const widthAtFoot={roof:18,below:33,healer:31,seal:13,gate:10};
   function draw(z,cam,w,t,g,sites=[]){
     const raid=g.drop?.raid;
     if(!raid||raid.defense)return;
@@ -489,11 +509,13 @@ const townProps=(()=>{
         build(ctx,p,done);
         plate=ctx.canvas;cache.set(key,plate)
       }
-      z.save();z.translate(round(site.x-cam),218-round(site.y||0));
+      const rise=!site.y&&typeof terrain!=='undefined'?round(terrain.at(g,site.x)):0;
+      z.save();z.translate(round(site.x-cam),218-round(site.y||0)-rise);
+      if(rise)footing(z,g,site.x,rise,widthAtFoot[kind]||r-5);
       z.drawImage(plate,-r,-h);
       paint(z,kind,p,h,time+site.x*.063+300,done,site.locked,site.dir===-1?-1:1);
       z.restore()
     }
   }
-  return {draw}
+  return {draw,footing}
 })();

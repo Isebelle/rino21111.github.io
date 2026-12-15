@@ -6,7 +6,7 @@ window.claimArt=(()=>{
     brass='#e7904c',gold='#ffe19f',sun='#fffad5',flame='#ff841e',
     pine='#123548',leaf='#267364',jade='#54c78d',mint='#96ffe3',
     blue='#20dcca',pink='#ff4564',sides=[-1,1];
-  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const cache=new Map();
   function plate(c,fn,x=0,y=0){
     let art=cache.get(fn);
@@ -480,10 +480,22 @@ window.claimArt=(()=>{
     // space so a sprint, dash or camera shake cannot advance their clocks.
     const phase=point.x*.19,still=reduced.matches,time=still?0:t;
     const x=round(point.x-cam),y=218-(point.y||0);
-    const color=key?'#ffbe48':lead.kind==='gear'?'#d5a5ff':lead.tint;
+    const find=list.find(item=>item.prize);
+    const color=key?'#ffbe48':find?find.tint:lead.kind==='gear'?'#d5a5ff':lead.tint;
     oval(c,'#150e28ad',x,y-1,n*6+6,3);
     glow(c,x,y-9,key?36:19,color,.47+.09*sin(time*4+phase),key?44:15);
-    if(key){
+    if(find&&!key){
+      const high=y-43+round(sin(time*2.8+phase)*2);
+      glow(c,x,high,25,color,.56,28);
+      for(const s of [-1,1]){
+        line(c,color,x+s*12,high-4,x+s*12,high+4);
+        line(c,color,x+s*12,high-4,x+s*7,high-9);
+        line(c,color,x+s*12,high+4,x+s*7,high+9);
+        rect(c,'#fff7d3',x+s*14,high,2,2)
+      }
+      c.drawImage(lootIcon(find),x-8,high-8);
+      speck(c,x,high+12,2,'#ffecaf')
+    }else if(key){
       rect(c,'#ffdd8554',x-2,y-51,5,44);
       rect(c,'#ffeb95bd',x,y-39,1,30);
       speck(c,x,y-48+2*sin(time*3),4,'#fff5ba');
@@ -491,6 +503,7 @@ window.claimArt=(()=>{
     }
     for(let i=n-1;i>=0;i--){
       const item=list[i],span=still?1:clamp((age-(item.born??-1))*2.7);
+      if(item===find&&!key)continue;
       const dx=(i-(n-1)*.5)*11*smooth(0,.86,span);
       const bob=still?0:round(sin(time*2.6+phase+(item.uid??i))*1.6-abs(sin(span*PI))*14-(1-span)*13);
       c.drawImage(lootIcon(item),round(x+dx)-8,y-17+bob)

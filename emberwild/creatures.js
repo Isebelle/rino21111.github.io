@@ -1250,7 +1250,9 @@
     frames.set(key,cached);
     return cached
   }
-  window.drawCreature=function(c,x,y,t,e,opacity=1,rim=null){
+  const stampPose=(c,art,x,y)=>c.drawImage(art,x,y);
+  window.drawCreature=function(c,x,y,t,e,opacity=1,rim=null,stamp){
+    stamp=stamp||stampPose;
     const kind=e.kind in sizes?e.kind:'wisp',tier=clamp(round(e.tier||1),1,3),moving=!!e.moving;
     const species=painters[e.species]?e.species:kind;
     const p=graftDyes[species]||(tier===2&&species!=='book'&&species!=='ram'?frost:colors(kind,tier)),id=(e.id||0)*1.73;
@@ -1286,16 +1288,16 @@
         s[color]=z.canvas
       }
       c.globalAlpha=opacity*(.5+.5*rim.power);
-      c.drawImage(s[color],s.x-1,s.y-1);c.globalAlpha=opacity
+      stamp(c,s[color],s.x-1,s.y-1);c.globalAlpha=opacity
     }
-    c.drawImage(s.art,s.x,s.y);
+    stamp(c,s.art,s.x,s.y);
     if(e.elite&&!e.gone)sigils(c,0,canine?-39:-46,species,t,a/3);
-    if(e.flash>0){
+    if(e.flash>0&&!globalThis.gameAccess?.soft){
       if(!s.flash){
         let z=sheet(s.art.width,s.art.height);z.drawImage(s.art,0,0);
         z.globalCompositeOperation='source-in';rect(z,'#fff8d6',0,0,s.art.width,s.art.height);s.flash=z.canvas
       }
-      c.globalAlpha=opacity*clamp(e.flash/.14)*.9;c.drawImage(s.flash,s.x,s.y);c.globalAlpha=opacity
+      c.globalAlpha=opacity*clamp(e.flash/.14)**2*.9;stamp(c,s.flash,s.x,s.y);c.globalAlpha=opacity
     }
     if(boss){
       if(e.hp>0&&e.hp<=e.max/2){

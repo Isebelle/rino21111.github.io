@@ -3,7 +3,7 @@
 const panels=(()=>{
   const stage=$('panel'),overlay=$('overlay');
   const region=['The Root Halls','The Glass Spire','The Solar Court'];
-  let art=null,clock=0,lastFrame=-1;
+  let art=null,clock=0,lastFrame=-1,wardrobeOpen=false;
   function paint(dt){
     if(!art||stage.hidden||overlay.hidden)return;
     clock+=dt;
@@ -63,6 +63,7 @@ const panels=(()=>{
     }
   }
   function open(run,title,mode){
+    if(typeof insignia!=='undefined')insignia.open(mode,title);
     overlay.hidden=false;$('simple').hidden=true;
     overlay.setAttribute('aria-labelledby','panelTitle');
     art=null;stage.hidden=false;stage.replaceChildren();stage.className=mode;
@@ -162,7 +163,8 @@ const panels=(()=>{
     sip.append(glyph('potion'),el('span','sr','Healing draught'),num);
     links.append(sip);
     stats.append(points,links);
-    wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collection,refresh});
+    wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collection,refresh,mastery,wardrobeOpen});
+    wardrobeOpen=true;
     if(g.drop){
       const load=el('div','cargoLine'),d=g.drop;
       load.append(btn('Backpack  ·  '+d.pack.used+' / '+run.claims.space(d.kit),()=>run.claims.openPack(),'vLink'),
@@ -181,7 +183,10 @@ const panels=(()=>{
     const steps=[];
     for(let tier=0;tier<3;tier++){
       const section=el('div','floorTier');
-      section.append(el('h3','category',region[tier]));
+      // Show the relic held by each gate with its actual inventory stamp.
+      const title=el('h3','category');
+      title.append(artwork(0,tier+3),el('span','',region[tier]));
+      section.append(title);
       const line=el('div','floorSteps');
       for(let i=1;i<=5;i++){
         const num=tier*5+i,b=btn(String(num),()=>choose(num),'step'+(i===5?' bossStep':''));
@@ -229,6 +234,7 @@ const panels=(()=>{
   // An invisible overlay can otherwise retain the previous island through
   // a map or backpack closure, including its actors, art and event targets.
   function dismiss(){
+    wardrobeOpen=false;
     art=null;sky.releaseChart();packView.key=null;cabinMenu.key=null;
     stage.hidden=true;
     if(stage.firstElementChild)stage.replaceChildren()

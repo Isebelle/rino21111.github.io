@@ -1,0 +1,103 @@
+/* Keep the light on the quay while the player adjusts their settings. */
+body:has(#accessMenu) #simple{visibility:hidden}
+#accessMenu,#accessMenu *{touch-action:pan-y}
+#accessMenu{
+  position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:flex-end;
+  padding:max(10px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right))
+          max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:linear-gradient(90deg,transparent 26%,#091520b0 48%,#091520aa);
+  color:var(--paper);font:var(--copy);text-shadow:var(--shadow)
+}
+#accessMenu .accessSheet{
+  width:clamp(460px,45vw,620px);max-width:100%;max-height:100%;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto
+}
+#accessMenu .accessHead{border-bottom:1px solid var(--line)}
+#accessMenu h2{font:48px/1 var(--face);text-align:center;text-shadow:0 3px #68302b,0 6px var(--deep);margin-bottom:clamp(6px,2vh,22px)}
+#accessMenu button{min-height:44px;font:var(--copy);color:var(--soft)}
+#accessMenu .accessTabs{display:flex;gap:4px}
+#accessMenu .accessTabs button{position:relative;flex:1 1 auto;gap:8px}
+#accessMenu .accessTabs button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -3px var(--gold)}
+#accessMenu .accessTabs button[aria-pressed=true]:before,
+#accessMenu .accessBack:before{content:"";width:14px;height:16px;background:var(--spark) no-repeat center/contain}
+#accessMenu .accessChoices,#accessMenu .accessGuide{
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:var(--gold) var(--ink);scroll-padding-block:4px
+}
+#accessMenu .accessChoice{
+  padding:clamp(8px,1.7vh,20px) 10px;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;
+  text-align:left;width:100%;border-bottom:1px solid var(--line)
+}
+#accessMenu .accessChoice:last-child{border-bottom:0}
+#accessMenu .accessChoice canvas{width:28px;height:28px;filter:drop-shadow(0 3px 0 #06121b)}
+#accessMenu .accessLabel{display:block;color:var(--paper)}
+#accessMenu .accessHint{display:block;margin-top:2px;font:var(--fine);color:var(--soft)}
+#accessMenu .accessValue{
+  min-width:86px;display:flex;align-items:center;justify-content:center;gap:7px;
+  color:var(--teal);padding:4px 6px;background:#163239;box-shadow:inset 0 -2px #396761
+}
+#accessMenu .accessChoice[aria-pressed=false] .accessValue,
+#accessMenu .accessChoice:disabled .accessValue{color:var(--soft);background:#1c2835;box-shadow:inset 0 -2px #394958}
+#accessMenu .accessChoice:disabled :is(canvas,.accessLabel){filter:saturate(.2);color:var(--soft)}
+#accessMenu .accessChoice:enabled:is(:hover,:focus){background:#ffc96710}
+#accessMenu button:focus{outline:2px solid var(--gold);outline-offset:-3px}
+#accessMenu .accessGuide{height:min(56vh,590px)}
+#accessMenu table{width:100%;text-align:left;border-collapse:collapse}
+#accessMenu :is(td,th){padding:5px 6px;font-weight:400;border-bottom:1px solid var(--line)}
+#accessMenu thead{position:sticky;top:0;background:var(--deep);color:var(--gold);font:var(--fine)}
+#accessMenu td{color:var(--soft)}
+#accessMenu td:last-child{color:var(--teal)}
+#accessMenu p{margin:12px 6px;color:var(--soft)}
+#accessMenu .accessFoot{border-top:1px solid var(--line);padding-top:6px;display:flex;gap:8px;align-items:center}
+#accessMenu .accessFoot button{padding:0 12px}
+#accessMenu .accessStatus{flex:1;text-align:center;font:var(--fine);color:var(--soft)}
+#accessMenu .accessBack{color:var(--gold);gap:6px}
+@media(max-width:910px),(max-aspect-ratio:1/1){
+  #accessMenu{
+    justify-content:center;background:#091520e8;
+    padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))
+  }
+  #accessMenu .accessSheet{width:min(100%,540px)}
+}
+@media(max-height:550px){
+  #accessMenu{padding-block:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom))}
+  #accessMenu .accessHead{display:flex;align-items:center;justify-content:space-between}
+  #accessMenu h2{font:var(--copy);margin:0}
+  #accessMenu .accessTabs button{padding-inline:10px}
+  #accessMenu .accessChoice{padding-block:5px}
+  #accessMenu .accessFoot{padding-top:0}
+}
+@media(max-width:520px){
+  #accessMenu h2{font:var(--lead)}
+  #accessMenu .accessChoice{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-inline:6px}
+  #accessMenu .accessChoice canvas{display:none}
+  #accessMenu .accessValue{min-width:78px;padding-inline:4px}
+  #accessMenu .accessGuide{font:var(--fine)}
+  #accessMenu :is(td,th){padding:6px 3px}
+  #accessMenu .accessFoot button{padding-inline:6px}
+}
+@media(max-height:550px) and (max-width:520px){
+  #accessMenu h2{display:none}
+  #accessMenu .accessTabs{width:100%}
+}
+
+/* Keep the contrast change local to labels, bars and interactive surfaces.
+   The original sky, sprite colours and timing remain intact. */
+html[data-vivid]{
+  --paper:#fff;--soft:#fffbeb;--faded:#f3edda;--teal:#8bffec;--gold:#ffe589;--line:#f9e6aa87;
+  --shadow:0 2px #040612,2px 0 #040612,-2px 0 #040612,0 -2px #040612,1px 1px #040612,-1px -1px #040612
+}
+[data-vivid] #game :is(#status,#clock:not([hidden]),#hud nav,.prompt,#notice:not(:empty),#lesson){
+  background-color:#040612ee;box-shadow:0 0 0 4px #040612ee;text-shadow:var(--shadow)
+}
+[data-vivid] #game #notice{width:fit-content;color:var(--gold)}
+[data-vivid] #game :is(#playerName,#foes,#level,.prompt #contextName,#lessonText){color:#fff}
+[data-vivid] #game #status .bulk.scarce .bulkValue{color:#ffb5a7;text-decoration:underline}
+[data-vivid] #game :is(#bossBar,#strain,#xpTrack,#dodgeTrack,#artMeter){outline:1px solid #fff}
+[data-vivid] #game :is(button,input,select):focus-visible{outline:3px solid #fff18f;outline-offset:2px}
+html[data-calm] :is(#game,#accessMenu,#harbor,#ferryJournal),
+html[data-calm] :is(#game,#accessMenu,#harbor,#ferryJournal) *,
+html[data-calm] :is(#game,#accessMenu,#harbor,#ferryJournal) *:before,
+html[data-calm] :is(#game,#accessMenu,#harbor,#ferryJournal) *:after{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important
+}

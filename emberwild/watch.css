@@ -1,0 +1,289 @@
+/* The ship's watch. The fork in the captain's pennant repeats on the
+   interaction key. The only solid brass marks in a meter are its stops. */
+#hud {
+  --post:clamp(36px,3.35vw,54px);
+  --watch:clamp(138px,13vw,192px);
+  --meter:clamp(60px,6.7vw,107px);
+  --black:#08111e;
+  --shaft:inset 0 1px #050e14b3,0 0 0 1px #08111e,0 2px #08111e94;
+  --fly:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
+}
+#shade{
+  background:linear-gradient(#071422a8,transparent min(32%,220px),transparent 80%,#0813208c),
+    radial-gradient(ellipse at 50% 50%,transparent 54%,#0912223b)
+}
+#hud,#notice,#rewards,.prompt,#lesson{
+  text-shadow:0 2px #0b1420,-1px 0 #0b1420,1px 0 #0b1420,0 -1px #0b1420,0 1px 4px #07101ddd
+}
+#status{position:relative;max-width:28%;gap:5px}
+#player{
+  position:relative;min-height:var(--post);max-width:100%;
+  gap:10px;color:var(--paper);line-height:1
+}
+#player:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:var(--post);clip-path:var(--fly);
+  background:linear-gradient(90deg,#7b2334 8%,#b73e43 8% 16%,#933041 16% 84%,#b73e43 84% 92%,#6d2030 92%);
+  border-top:2px solid var(--gold);box-shadow:inset 0 2px #572636
+}
+#weapon{position:relative;top:-1px;width:var(--post);height:var(--post);padding:4px;flex:none;filter:drop-shadow(0 2px #301326)}
+#weapon[data-item="-1"]{visibility:hidden}
+#playerName{min-width:0;max-width:unset}
+#hearts{max-width:100%;gap:2px}
+#hearts canvas{width:24px}
+#hearts canvas:nth-child(5n+6){margin-left:4px}
+#hearts:has(canvas:nth-child(11)) canvas{width:18px}
+#hearts:has(canvas:nth-child(21)) canvas{width:12px}
+#hearts[data-critical=true] canvas[data-health=heart]{filter:drop-shadow(0 0 4px #fe5949)}
+#hearts canvas[data-health=lost]{opacity:.87}
+#status .vitals{gap:6px;white-space:nowrap;max-width:100%}
+#level{color:#c6f7e9}
+#status .vitals canvas{width:18px;margin-left:4px}
+#coins{color:#ffdc8d}
+#dodgeTrack,#artMeter,#xpTrack,#bossBar,#strain{
+  position:relative;background:#142333;box-shadow:var(--shaft)
+}
+#dodgeTrack,#artMeter{
+  width:var(--watch);max-width:100%;height:4px;opacity:1
+}
+#dodgeTrack,#artCast{order:-1}
+#player,#hearts{order:-2}
+#artCast{gap:4px;max-width:100%;min-height:30px}
+#artCast:enabled{color:#fff4cb;filter:none}
+#artCast:enabled #artMeter{box-shadow:var(--shaft),0 1px 6px var(--light)}
+#artCast:enabled #artTitle:before{content:"";display:inline-block;margin:0 8px 1px 2px;transform:rotate(45deg);width:7px;height:7px;background:var(--light);outline:1px solid var(--black)}
+#xpTrack{height:5px;min-width:18px}
+#xpFill{background:linear-gradient(#a4eddb 40%,#56b8aa 40%)}
+#dodgeFill{background:linear-gradient(#fff3bc 50%,#e2a360 50%)}
+#artFill,#bossFill,#balance{box-shadow:inset 0 1px #fffbd478,inset 0 -1px #381d3952}
+#dodgeTrack:after,#artMeter:after,#xpTrack:after{
+  content:"";position:absolute;inset:-1px -1px;
+  border-inline:2px solid #b38659;pointer-events:none
+}
+
+/* Home and hold read across, always in the same order as the world chart. */
+#homeStock,#emberCount{display:flex;align-items:center;max-width:100%;font:var(--fine);line-height:1.125}
+#homeStock{color:var(--teal)}
+#emberCount{color:var(--gold)}
+#status .cargoLabel{flex:none;width:48px}
+#status .cargoTotals{
+  display:grid;grid-template-columns:repeat(3,minmax(max-content,1fr));justify-content:start;
+  font:var(--fine);line-height:1.125;gap:6px;width:153px;min-width:0
+}
+#status .bulk{gap:3px;white-space:nowrap}
+#status .bulk:first-child{color:var(--paper)}
+#status .bulkName{display:none}
+#status .bulk canvas{flex:none;width:20px}
+#status .bulk.scarce .bulkValue{color:#ff9883}
+
+/* Navigation tools, then the three smaller ship controls. */
+#hud nav{gap:2px;--tool:clamp(40px,3.5vw,52px)}
+#hud nav button{width:var(--tool);height:var(--tool)}
+#hud nav canvas,#indoorBag canvas,#lodgeGuide canvas{
+  width:32px;filter:drop-shadow(0 2px 0 #070f1b8c)
+}
+#hud #masteryToggle canvas{width:34px}
+#hud :is(#full,#pause,#sound){opacity:.95;width:calc(var(--tool)*.82)}
+#hud :is(#full,#pause,#sound) canvas{width:22px}
+#hud #sound{margin-left:16px}
+#hud #sound:before{position:absolute;right:calc(100% + 8px);content:"";width:2px;height:18px;background:var(--gold);box-shadow:1px 1px #0d1726;opacity:.7}
+#hud nav span{right:-3px;bottom:-3px;line-height:1}
+#hud #drink:disabled{opacity:.78}
+#hud #pointFlag{color:#a2ffdc}
+#hud #bottles{color:var(--paper)}
+#hud nav button:is(:hover,:focus-visible) canvas,#indoorBag:is(:hover,:focus-visible) canvas,#lodgeGuide:is(:hover,:focus-visible) canvas{transform:translateY(-2px)}
+@media(hover:hover){
+  #hud nav button[aria-label]:hover:after,#indoorBag:hover:after{top:calc(100% + 9px);color:var(--paper)}
+  #lodgeGuide:hover:after{
+    content:attr(aria-label);position:absolute;top:calc(100% + 9px);left:0;color:var(--paper);
+    white-space:nowrap;pointer-events:none;font:var(--fine);animation:appear .12s .35s backwards
+  }
+}
+
+/* Route and duel. A ruler's two threshold ticks mark the hall joining
+   at two thirds, then the three-move chains at half. The cast timer sits
+   immediately below the attack it measures, away from the health bar. */
+#clock{
+  left:29%;width:42%;top:0;align-items:center;text-align:center;gap:5px;
+  font:var(--copy);text-wrap:balance
+}
+#floorTitle{color:#ffe6af;line-height:1.15}
+#foes{color:var(--paper);line-height:1.18}
+#strain,#bossBar{width:clamp(146px,20vw,340px);max-width:92%}
+#strain{height:4px;margin-block:2px}
+#strain:before,#strain:after{
+  content:"";position:absolute;top:-1px;width:6px;height:6px;
+  transform:rotate(45deg);background:var(--stop,var(--gold));box-shadow:0 0 0 2px var(--black)
+}
+#strain:before{left:-1px}
+#strain:after{right:-1px}
+#strain:has([data-alert=alert]) + #foes{color:#ff9780}
+#clock:has(#bossBar:not([hidden])) #floorTitle{order:-2}
+#bossBar{
+  order:-1;outline:1px solid var(--gold);outline-offset:1px;
+  height:8px;margin:2px auto 4px
+}
+#clock[data-lord]:not([data-lord=""]) #bossBar:before,
+#clock[data-lord]:not([data-lord=""]) #bossBar:after{
+  content:"";position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--black);box-shadow:1px 0 #fff7b478
+}
+#clock[data-lord]:not([data-lord=""]) #bossBar:before{left:66.6667%}
+#clock:has(#bossBar:not([hidden])) #strain{order:1;width:clamp(110px,15vw,240px);--stop:var(--crown,var(--gold))}
+#clock:has(#bossBar:not([hidden])) #raidMapButton{order:2}
+#clock #strain:has([data-alert=open]):before,#clock #strain:has([data-alert=open]):after{background:#88ffda}
+#clock #raidMapButton{min-height:26px;padding:0 10px;color:var(--gold)}
+#clock #raidMapButton.active{color:var(--teal)}
+#clock #raidMapButton:hover{color:var(--paper)}
+#notice{max-width:72%;top:max(145px,23%);text-wrap:balance;color:#ffdf9f}
+#stats{top:auto;bottom:var(--pad);font:var(--fine);color:var(--soft)}
+#rewards span{color:#ffda86}
+#rewards i{color:#a1ffdf}
+#rewards .salvage{color:#ffeac1}
+#rewards canvas{width:1em}
+#lessonAction{color:#9cf5d9}
+#lessonText{color:var(--paper)}
+#lesson:before{background:radial-gradient(ellipse at center,#061322bd,transparent 70%)}
+#endHints{color:var(--soft)}
+.prompt{color:var(--soft);text-wrap:balance}
+.prompt.inReach{color:var(--paper)}
+.prompt .sr:not(:empty){
+  display:inline-block;position:static;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);
+  height:26px;width:20px;margin:0 7px 0 0;vertical-align:middle;
+  background:#8a2d3c;color:#fff0c4;font:var(--fine);text-shadow:0 1px #391322;border-top:2px solid var(--gold)
+}
+.prompt.inReach:after{
+  width:12px;height:8px;clip-path:polygon(0 0,100% 0,100% 25%,83% 25%,83% 50%,67% 50%,67% 75%,33% 75%,33% 50%,17% 50%,17% 25%,0 25%);
+  background:var(--gold);filter:none
+}
+
+/* Distinct corner cuts preserve the full touch target. */
+#touch button,#roomTouch button{
+  position:relative;isolation:isolate;border-radius:0;border:0;background:none
+}
+#touch button:before,#roomTouch button:before{
+  content:"";position:absolute;inset:2px;z-index:-1;
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+  background:#081827a3;border-block:2px solid #e4af708c
+}
+#touch button.down,#roomTouch button.down{background:none}
+#touch button.down:before,#roomTouch button.down:before{background:#97343cdb;border-color:var(--gold)}
+#touch canvas,#roomTouch canvas{width:58%}
+#touch :is([data-hold=KeyA],[data-hold=KeyD]) canvas,
+#roomTouch :is([data-hold=KeyA],[data-hold=KeyD],[data-hold=ArrowUp],[data-hold=KeyS]) canvas{width:40%}
+
+@media(min-width:1550px) and (min-height:800px){
+  #player,#clock{font:var(--lead)}
+  #foes{font:var(--copy)}
+  #status{gap:7px}
+  #player{gap:14px}
+}
+@media(max-width:1140px),(max-height:680px){
+  #hud{--post:32px;--watch:124px}
+  #hud nav{--tool:36px;gap:0}
+  #hud nav canvas,#lodgeGuide canvas,#indoorBag canvas{width:28px}
+  #hud #masteryToggle canvas{width:30px}
+  #hud :is(#full,#pause,#sound) canvas{width:20px}
+  #hud #sound{margin-left:12px}
+  #hud #sound:before{right:calc(100% + 5px)}
+  #status{gap:4px}
+  #status .cargoTotals{width:138px}
+  #status .cargoLabel{width:44px}
+  #status .bulk canvas{width:16px}
+  #hearts canvas{width:18px}
+  #hearts:has(canvas:nth-child(11)) canvas{width:14px}
+  #clock{gap:4px}
+}
+@media(max-width:940px){
+  #hud{--meter:52px}
+  #hud nav{display:grid;grid-template-columns:repeat(4,36px);justify-content:end;justify-items:center;row-gap:1px}
+  #hud :is(#full,#pause,#sound){width:36px;height:32px}
+  #hud #sound{margin-left:0;grid-column:2}
+  #hud #sound:before{content:none}
+  #hud nav span{right:0;bottom:-2px}
+  #hud nav button[aria-label]:hover:after{top:calc(100% + 38px)}
+  #hud nav :is(#full,#pause,#sound)[aria-label]:hover:after{top:calc(100% + 4px)}
+  #player{gap:6px}
+  #status .vitals{gap:4px}
+  #status .vitals canvas{margin-left:0;width:15px}
+  #status .bulk{gap:2px}
+  #status .cargoTotals{width:126px;gap:4px}
+  #hearts{gap:1px}
+  #notice{top:max(128px,23%);max-width:60%}
+}
+@media(max-width:760px),(max-height:515px){
+  #hud{--post:28px;--meter:clamp(34px,6vw,50px);--watch:110px}
+  #status{gap:3px}
+  #hearts canvas{width:15px}
+  #hearts:has(canvas:nth-child(11)) canvas{width:12px}
+  #status .cargoLabel{width:44px}
+  #status .cargoTotals{width:116px;gap:3px}
+  #status .bulk{gap:1px}
+  #status .vitals,#status .cargoTotals,#emberCount,#homeStock{line-height:1}
+  #playerName{font:var(--fine)}
+  #clock{font:var(--fine);gap:3px}
+  #bossBar{height:6px;margin:1px auto 3px}
+  #artCast{min-height:26px;gap:3px}
+  #notice,.prompt{font:var(--fine)}
+  #notice{top:max(114px,26%)}
+}
+@media(max-width:640px){
+  #hud{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  #status{max-width:48%}
+  #clock{top:76px;left:auto;right:0;width:48%;align-items:flex-end;text-align:right}
+  #bossBar{margin-inline:auto 3px}
+  #strain{margin-right:4px}
+  #clock #raidMapButton{padding:0 2px 0 6px}
+  #notice{top:max(196px,28%);max-width:90%}
+  #chain{height:11px;position:static;margin:0}
+}
+@media(max-width:410px){
+  #status .cargoTotals{width:110px}
+  #status .bulk canvas{width:14px}
+  #hud nav{grid-template-columns:repeat(4,34px)}
+  #hud nav button,#hud :is(#full,#pause,#sound){width:34px}
+  #hud #masteryToggle canvas{width:26px}
+  #hud nav canvas{width:24px}
+}
+@media(max-height:450px){
+  #hud{top:max(6px,env(safe-area-inset-top))}
+  #hearts canvas{width:12px}
+  #artCast{min-height:23px}
+  #notice{top:max(102px,26%);max-width:48%;line-height:1.1}
+  #clock{gap:2px}
+}
+@media(max-width:640px) and (max-height:515px){
+  #hud nav{display:flex;gap:0}
+  #hud nav button,#hud :is(#full,#pause,#sound){width:32px;height:32px}
+  #hud nav canvas,#hud #masteryToggle canvas{width:24px}
+  #hud :is(#full,#pause,#sound) canvas{width:16px}
+  #clock{top:36px;width:46%}
+  #notice{top:40%}
+}
+@media(max-width:465px) and (max-height:515px){
+  #hud nav{display:grid}
+  #clock{top:70px}
+  #notice{top:50%}
+}
+@media(max-width:760px) and (min-height:481px) and (pointer:coarse),
+       (max-width:600px) and (min-height:481px){
+  #lesson{bottom:max(16%,calc(123px + env(safe-area-inset-bottom)))}
+}
+@media(max-height:480px) and (pointer:coarse),(max-width:600px) and (max-height:480px){
+  #lesson{
+    --key-size:clamp(43px,6.6vw,62px);
+    top:auto;bottom:max(3%,env(safe-area-inset-bottom));line-height:1.1;
+    left:calc(50% - var(--key-size) - 10px);
+    width:min(47%,calc(100% - 6 * var(--key-size) - 100px))
+  }
+  /* In the lodge the ladder controls occupy the middle of the screen. */
+  main:has(#indoors:not([hidden])) #lesson{
+    width:92%;left:50%;
+    bottom:calc(13px + var(--key-size) + env(safe-area-inset-bottom))
+  }
+}
+@media(max-width:640px) and (max-height:480px){
+  #lesson{width:92%;left:50%;bottom:calc(57px + env(safe-area-inset-bottom))}
+}
+@media(max-width:365px){
+  #touch>div,#roomTouch>div{gap:3px}
+  #touch,#roomTouch{padding-inline:5px}
+}

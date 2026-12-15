@@ -6,7 +6,7 @@ const flightArt=(()=>{
     bronze='#d8793a',amber='#ffac4b',gold='#ffdc86',ivory='#fffae1',
     steel='#333b55',cool='#87687a',jade='#19405a',sea='#246574',teal='#40a298',
     mint='#a1ffdf',wine='#8a2340',red='#cc3841',coral='#ff7050';
-  const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const calm=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const skys=[
     {sky:['#2b2559','#a84970','#fd835e','#ffda88','#dc6582','#603258'],
       sun:'#fffcd3',bloom:'#ff8131',rock:['#b86473','#813c5a','#693654','#ffd18b'],

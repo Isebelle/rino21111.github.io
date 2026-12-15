@@ -9,6 +9,7 @@ const house=(()=>{
   };
   function buildChoices(){
     $('looks').replaceChildren();
+    if(typeof insignia!=='undefined')insignia.creator();
     const swatches=[],styleName=document.createElement('span'),styleLabel=document.createElement('span');
     // Thornkin is a special skin at the upstairs mirror. Keep save IDs
     // stable while skipping its slot in the first creation menu.
@@ -37,6 +38,7 @@ const house=(()=>{
         heroOptions[key].forEach((color,i)=>{
           const b=list.children[i];
           b.style.setProperty('--dye',color);
+          if(typeof insignia!=='undefined')insignia.sample(b,key,color);
           b.setAttribute('aria-label',heroSwatchNames[key][i]+' '+title);
           b.setAttribute('aria-pressed',String(i===look[name]));
           b.onpointerenter=e=>{if(e.pointerType==='mouse')show(list.sample=i)};

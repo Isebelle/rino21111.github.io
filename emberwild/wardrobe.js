@@ -1,9 +1,10 @@
 'use strict';
 // Permanent belongings live here. The separate field pack holds only cargo
 // that can be lost on this trip. Both views use the same art and item IDs.
-function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collection,refresh}){
+const wardrobePlan=new WeakMap();
+function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collection,refresh,mastery,wardrobeOpen}){
   const g=run.state,p=run.growth,b=g.build,db=treasury;
-  const perPage=24;
+  const columns=8,perPage=3*columns;
   const forms=[
     ['weapon','Weapon',1,1],['leftEar','Left ear',2,1],['hat','Hat',3,1],
     ['rightEar','Right ear',4,1],['necklace','Necklace',5,1],
@@ -14,13 +15,15 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   ];
   const filters=['','top','hat','pants','boots','gloves','shoulders','cape','earring','necklace'];
   const names=['All armor','Tops','Hats','Pants','Boots','Gloves','Shoulders','Capes','Earrings','Necklaces'];
-  const tabNames=['All','Weapons','Armor','Charms','Supplies'];
+  const tabNames=['All','Weapons','Armor','Charms','Supplies','Builds'];
   const doll=el('div','paperDoll'),figure=el('div','figure');
   const tabs=el('div','leafTabs'),bar=el('div','pocketBar'),grid=el('div','pocketGrid');
+  const picker=el('div','patternTabs pocketFilters');
+  const plans=el('div','buildPlans'),buildTab=tabNames.indexOf('Builds');
   const detail=el('div','detail archiveDetail pocketDetail');
   const summary=btn('Bonuses',overview,'vLink gearSummary');
   const slots=new Map(),tiles=new Map();
-  let tab=0,part=0,page=0,catalog=false,selected=null,held=null,aim=null,pendingSlot=null;
+  let tab=0,part=0,page=0,catalog=false,selected=null,held=null,aim=null,pendingSlot=null,bySet=false;
   const type=slot=>slot==='weapon'?0:slot.endsWith('Charm')?2:1;
   const charmIndex=slot=>Number(slot==='rightCharm');
   const openSlot=slot=>slot!=='rightCharm'||p.slotCap()>1;
@@ -29,17 +32,27 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   const num=(k,i)=>k===3?b.materials[i]:k===4?i===0?g.potions:b.tonics[i-2]:null;
   const active=(k,i)=>k===0?g.equipped===i:k===1?i===g.armor||Object.values(b.outfit).includes(i):k===2&&p.charm(i);
   const span=(msg,cls='')=>el('span',cls,msg);
+  // Remember the page only for the round trip through Mastery or a trial.
+  // This is browsing state and never changes a keeper's save.
+  const pageState=wardrobePlan.get(g)||{plan:null,member:0};
+  wardrobePlan.set(g,pageState);
+  if(run.resumeBuilds||wardrobeOpen&&pageState.open)tab=buildTab;
+  delete run.resumeBuilds;
 
+  stand.append(counterDisplay.portrait());
   figure.append(stand,bio);doll.append(figure);
   left.append(doll,stats);
   links.append(summary);
-  right.append(tabs,bar,grid,detail);
+  right.append(tabs,picker,bar,grid,plans,detail);
   detail.setAttribute('aria-live','polite');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Belongings');
+  grid.setAttribute('role','group');grid.setAttribute('aria-label','Gear and supplies');
   const tabButtons=tabNames.map((name,n)=>{
     const button=btn(name,()=>choose(n),'leafTab');
     tabs.append(button);return button
   });
   function choose(n,filter=0,destination=null){
+    if(n!==2||destination)bySet=false;
     audioEngine.play('click');tab=n;part=filter;page=0;selected=null;pendingSlot=destination;paint()
   }
   function highlight(tile){
@@ -48,7 +61,13 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   }
   function info(k,i){
     selected=key(k,i);highlight(tiles.get(selected));
-    collection.inspect(detail,run,k,i)
+    const panel=collection.inspect(detail,run,k,i);
+    if(tab===buildTab||k>2)return;
+    const plan=db.builds.find(row=>[row.weapon,row.armor,row.charm][k]===i);
+    if(plan)panel.append(btn('View build  ·  '+plan.name,ev=>{
+      pageState.plan=plan;pageState.member=[1,0,2][k];choose(buildTab);
+      if(ev.detail===0)tabButtons[tab].focus()
+    },'vLink buildLink'))
   }
   function overview(){
     selected=null;highlight(null);summary.setAttribute('aria-pressed','true');
@@ -90,8 +109,7 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     if(keyboard)(slots.get(slot)||tiles.get(selected)||tiles.values().next().value||tabButtons[tab]).focus({preventScroll:true})
   }
   function tileStyle(button,k,i){
-    const item=db.piece(k,i);
-    button.style.setProperty('--rim',k<3?db.tint[db.tier(k,i)]:'#bb9d75');
+    button.style.setProperty('--rim',k<3?db.tint[db.tier(k,i)]:'var(--gold)');
     const rank=b.enhancements[k]?.[i];
     if(rank)button.setAttribute('data-plus','+'+rank);
     button.append(artwork(k,i))
@@ -130,7 +148,7 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
       if(tab!==0&&tab!==Math.min(k+1,4))continue;
       db.groups[k].forEach((item,i)=>{
         if(k===4&&i===1)return; // Hearth stew is eaten at the counter.
-        if(tab===2&&part&&item.slot!==filters[part])return;
+        if(tab===2&&part&&(bySet?item.family!==part-1:item.slot!==filters[part]))return;
         if(!catalog&&!(k<3?p.owned(k,i):num(k,i)>0))return;
         result.push([k,i])
       })
@@ -138,18 +156,63 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     return result
   }
   function movePage(dir){
-    page+=dir;selected=null;audioEngine.play('click');paint()
+    page+=dir;selected=null;audioEngine.play('click');paint();
+    const [back,,forward]=bar.children[1].children;
+    const button=dir===1?forward:back;
+    (button.disabled?(dir===1?back:forward):button).focus({preventScroll:true})
+  }
+  function filterName(index){
+    return index&&bySet?armors[index-1].name:names[index]
+  }
+  // A single family contains all ten wearable pieces, including both
+  // earring cuts. Slot filtering keeps different makers side by side.
+  function filterArmor(group){
+    const facets=['Slot','Set'].map((label,index)=>{
+      const button=btn(label,()=>{
+        if(index===Number(bySet))return;
+        bySet=!!index;choose(2);
+        picker.children[0].focus({preventScroll:true})
+      },'patternPage');
+      button.setAttribute('aria-pressed',String(index===Number(bySet)));
+      button.setAttribute('aria-label','Group by '+label.toLowerCase());
+      return button
+    });
+    group.append(...facets);
+    picker.setAttribute('role','group');
+    picker.setAttribute('aria-label',bySet?'Armor set':'Armor type');
+    picker.classList.toggle('sets',bySet);
+    const count=bySet?13:filters.length;
+    const label=span(filterName(part),'pocketTitle');
+    function jump(i){
+      choose(2,i);picker.children[i].focus({preventScroll:true})
+    }
+    for(let i=0;i<count;i++){
+      const button=btn('',()=>jump(i),'patternTab');
+      if(i===0)button.append(span('All'));
+      else button.append(bySet?artwork(1,i-1):regalia.empty(filters[i],true));
+      button.setAttribute('aria-label',filterName(i));
+      button.setAttribute('aria-pressed',String(part===i));
+      button.tabIndex=part===i?0:-1;
+      button.onpointerenter=e=>{if(e.pointerType!=='touch')label.textContent=filterName(i)};
+      button.onpointerleave=()=>{label.textContent=filterName(part)};
+      button.onkeydown=e=>{
+        const dir={ArrowLeft:-1,ArrowRight:1}[e.code];
+        if(!dir)return;
+        e.preventDefault();jump((i+count+dir)%count)
+      };
+      picker.append(button)
+    }
+    group.append(label)
   }
   function controls(count,pages){
-    tabButtons.forEach((button,n)=>button.setAttribute('aria-pressed',String(tab===n)));
-    const toggle=btn('Catalog',()=>{catalog=!catalog;choose(tab,part)},'bookToggle');
+    const toggle=btn('Catalog',ev=>{
+      catalog=!catalog;choose(tab,part,pendingSlot);
+      if(ev.detail===0)bar.children[2].focus({preventScroll:true})
+    },'bookToggle');
     toggle.setAttribute('aria-pressed',String(catalog));
     const group=el('div','pocketGroup');
-    if(tab===2){
-      const filter=btn(names[part]+'  →',()=>choose(tab,(part+1)%filters.length),'partToggle');
-      filter.setAttribute('aria-label','Armor type, '+names[part]);
-      group.append(filter)
-    }else group.append(span(catalog?'Collection':'Personal items','pocketTitle'));
+    if(tab===2)filterArmor(group);
+    else group.append(span(catalog?'Collection':'Personal items','pocketTitle'));
     group.append(span(String(count),'pocketCount'));
     const nav=el('div','pocketNav');
     if(pages>1){
@@ -172,6 +235,7 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     },'pocket'+(owned?'':' unknown'));
     const show=()=>info(k,i);
     tileStyle(button,k,i);button.append(span(item.name,'sr'));
+    if(active(k,i))button.append(el('i','wornTab'));
     if(amount>0)button.append(span(String(amount),'quantity'));
     button.setAttribute('aria-label',item.name+(amount>0?', '+amount:'')+(active(k,i)?', equipped':owned?'':', unowned'));
     if(k<3)button.setAttribute('aria-pressed',String(active(k,i)));
@@ -182,7 +246,7 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     };
     button.tabIndex=n===0?0:-1;
     button.onkeydown=ev=>{
-      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[ev.key];
+      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[ev.key];
       if(!step)return;
       ev.preventDefault();
       const index=n+step;
@@ -191,22 +255,128 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     if(k<3&&owned&&!g.drop)drag(button,k,i);
     tiles.set(key(k,i),button);grid.append(button)
   }
+  function buildBook(){
+    const choices=db.builds;
+    if(!pageState.plan){
+      pageState.plan=choices.find(row=>row.armor===g.armor)||
+        choices.find(row=>row.weapon===g.equipped)||choices.find(row=>p.owned(1,row.armor))||choices[0]
+    }
+    const plan=pageState.plan,{weapon,armor,charm,skill}=plan;
+    const family=armors[armor],path=paths[floor(skill/6)],[talent,max,need,perk]=path.skills[skill%6];
+    const rank=p.rank(skill),missing=need-p.points(floor(skill/6));
+    const gear=[[1,armor],[0,weapon],[2,charm]];
+    const rail=el('div','buildRail'),head=el('div','buildHead'),pieces=el('div','buildPieces');
+    rail.setAttribute('role','group');rail.setAttribute('aria-label','Signature armor');
+    pieces.setAttribute('role','group');pieces.setAttribute('aria-label','Build pieces');
+    plans.style.setProperty('--thread',family.tint);
+    const go=(n,focus)=>{
+      pageState.plan=choices[n];pageState.member=0;
+      audioEngine.play('click');const next=buildBook();
+      if(focus)next.rail.children[n].focus()
+    };
+    choices.forEach((row,n)=>{
+      const coat=armors[row.armor],own=p.owned(1,row.armor);
+      const tile=btn('',ev=>go(n,ev.detail===0),'buildSeal');
+      tile.style.setProperty('--dye',coat.tint);
+      tile.append(artwork(1,row.armor),span(coat.name));
+      tile.classList.toggle('found',own);
+      tile.setAttribute('aria-label',coat.name+' · '+row.name+(g.armor===row.armor?' · Equipped':own?' · Owned':''));
+      tile.setAttribute('aria-pressed',String(row===plan));
+      tile.tabIndex=row===plan?0:-1;
+      tile.onkeydown=ev=>{
+        const dir={ArrowLeft:-1,ArrowRight:1}[ev.key];
+        if(!dir)return;
+        ev.preventDefault();go((n+dir+choices.length)%choices.length,true)
+      };
+      rail.append(tile)
+    });
+    const worn=gear.filter(([k,i])=>active(k,i)).length;
+    head.append(span(plan.name,'buildName'),span(worn+' / 3 equipped','buildCount'));
+    const trial=run.tryBuild&&!g.floor&&!g.drop&&g.returnedFrom==='play';
+    if(trial)head.append(btn('Try build',()=>run.tryBuild(armor),'vLink buildTry'));
+    const site=choices.indexOf(plan)+1,next=p.prize(site);
+    const note=!trial?'Try builds outdoors at the Sanctuary.':next&&(g.realm?.spent&1<<site)?
+      plan.source+'  ·  Extinguished until the next drift.':next?
+      plan.source+'  ·  Next drop  '+db.piece(...next).name:'All three pieces owned. The coat works on its own.';
+    plans.replaceChildren(rail,head,el('p','buildTip',plan.tip),pieces,el('p','buildNote',note));
+    function inspect(n){
+      pageState.member=n;highlight(null);
+      for(const [j,tile] of [...pieces.children].entries())tile.setAttribute('aria-pressed',String(j===n));
+      if(n===3){
+        const body=el('div','itemInfo');
+        body.append(span(talent,'detailName'),span(path.name+'  ·  Rank '+rank+' / '+max,'goldText'),
+          span(perk,'itemDesc'));
+        if(missing>0)body.append(span('Invest '+missing+' more in '+path.name+'.','bondText'));
+        body.append(btn('Open Mastery',()=>{audioEngine.play('click');mastery(run,skill)},'vLink buildLink'));
+        const seal=masteryArt.emblem(masteryArt.nodes[skill]);seal.className='glyph';
+        detail.replaceChildren(seal,body);
+        return
+      }
+      const [k,i]=gear[n],panel=collection.inspect(detail,run,k,i,false,true);
+      if(p.owned(k,i)&&!active(k,i)){
+        if(g.drop)panel.append(span('Loadout locked on this journey.','bondText'));
+        else panel.append(btn(k===2?'Bind charm':'Equip '+db.piece(k,i).name,ev=>{
+          if(g.mode!=='bag'||active(k,i)||!apply(k,i))return;
+          const next=paint();
+          if(ev.detail===0)next.pieces.children[n].focus()
+        },'vLink buildLink'))
+      }
+    }
+    // Choosing a piece only inspects it. Equipping and training stay explicit.
+    for(let n=0;n<4;n++){
+      let icon,name,state,equipped;
+      if(n===3){
+        const z=sheet(24,24);drawMasteryIcon(z,skill,missing>0);
+        icon=z.canvas;icon.className='glyph';name=talent;
+        equipped=rank>0;state='Mastery  '+rank+'/'+max
+      }else{
+        const [k,i]=gear[n];
+        icon=artwork(k,i);name=db.piece(k,i).name;equipped=active(k,i);
+        state=equipped?'Equipped':p.owned(k,i)?'Owned':db.origin(k,i)
+      }
+      const tile=btn('',()=>inspect(n),'buildPiece'),label=span('','buildLabel');
+      tile.classList.toggle('equipped',equipped);
+      label.append(span(name),span(state,'buildState'));tile.append(icon,label);
+      tile.setAttribute('aria-label','Inspect '+name+' · '+state);
+      tile.onkeydown=ev=>{
+        const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[ev.key];
+        if(!step)return;
+        ev.preventDefault();const next=(n+4+step)%4;
+        inspect(next);pieces.children[next].focus()
+      };
+      pieces.append(tile)
+    }
+    inspect(pageState.member);
+    return {rail,pieces}
+  }
   function paint(){
+    const building=tab===buildTab;
+    pageState.open=building;
+    tabButtons.forEach((button,n)=>button.setAttribute('aria-pressed',String(tab===n)));
+    plans.hidden=!building;bar.hidden=grid.hidden=building;
+    detail.classList.toggle('buildReadout',building);
+    picker.replaceChildren();picker.hidden=tab!==2;
+    plans.replaceChildren();bar.replaceChildren();grid.replaceChildren();tiles.clear();
+    equipment();refresh();
+    if(building)return buildBook();
     const list=entries(),pages=Math.max(1,Math.ceil(list.length/perPage));
     page=Math.min(page,pages-1);
-    controls(list.length,pages);equipment();refresh();
+    controls(list.length,pages);
     const view=list.slice(page*perPage,(page+1)*perPage);
-    grid.replaceChildren();tiles.clear();
     view.forEach(([k,i],n)=>pocket(k,i,n));
-    for(let n=view.length;n<perPage;n++)grid.append(el('i','pocket vacant'));
+    // Give a new keeper a single row. Keep later pages at a stable height
+    // so the inspection text and controls stay put when paging a catalog.
+    const cells=pages>1?perPage:columns*Math.max(1,Math.ceil(view.length/columns));
+    for(let n=view.length;n<cells;n++)grid.append(el('i','pocket vacant'));
     const current=view.find(([k,i])=>key(k,i)===selected)||
       view.find(([k,i])=>active(k,i))||view[0];
     if(current)info(...current);
     else{
-      const name=tab===2&&part?names[part]:tabNames[tab];
+      const name=tab===2&&part?filterName(part):tabNames[tab];
       const note=el('div','itemInfo');
-      note.append(span(name,'detailName'),span('None collected','bondText'));
-      detail.replaceChildren(regalia.empty(tab===2?filters[part]||'top':tab===1?'weapon':'charm',true),note)
+      note.append(span(name,'detailName'),span('None collected. Open the catalog to see where to find them.','bondText'));
+      const emptyIcon=tab===2&&bySet&&part?artwork(1,part-1):regalia.empty(tab===2?filters[part]||'top':tab===1?'weapon':'charm',true);
+      detail.replaceChildren(emptyIcon,note)
     }
   }
 

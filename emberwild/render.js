@@ -1,9 +1,11 @@
 'use strict';
 const screenCanvas=$('scene'),c=screenCanvas.getContext('2d',{alpha:false});
+const quietWeather=(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
 let W,H,offset,reflection,waterTone,viewportRevision=0;
-function resize(){
+function resize(){sizeScene(innerWidth,innerHeight)}
+function sizeScene(width,height){
   viewportRevision++;
-  H=clamp(round(225*innerHeight/innerWidth),300,445);W=clamp(round(H*innerWidth/innerHeight),176,850);
+  H=clamp(round(225*height/width),300,445);W=clamp(round(H*width/height),176,850);
   screenCanvas.width=W;screenCanvas.height=H;c.imageSmoothingEnabled=false;
   offset=round((H-300)*.7);
   reflection=sheet(W,H-229-offset);
@@ -106,27 +108,30 @@ function water(cam,t,night,zone){
   if(zone)undercroft(cam,t,zone,h);
   else{props.brook(c,W,cam,t,night);land.fringe(c,cam,W,t)}
 }
+function streetHeight(g,x){
+  return typeof terrain==='undefined'?0:round(terrain.at(g,x))
+}
 function drawEffects(cam,fx,g){
   for(let o of fx){
-    let k=o.age/o.life,x=round(o.x-cam),y=o.y;
+    let k=o.age/o.life,x=round(o.x-cam),y=o.y-streetHeight(g,o.x);
     if(abs(x)>W*.5+175)continue;
     c.globalAlpha=1-k;
     if(o.kind==='echo'){
       continue
     }else if(o.kind==='aura'){
-      aura.draw(c,o,x,k)
-    }else if(o.kind==='contact'||o.kind==='chip'){
-      impact.draw(c,o,x,k)
+      aura.draw(c,o,x,k,g)
+    }else if(o.kind==='contact'||o.kind==='chip'||o.kind==='motion'){
+      impact.draw(c,o,x,k,g)
     }else if(o.kind==='arrival'){
       const w=round(18*(1-k)+4);
-      glow(c,x,190,w*1.5,o.color,.78*(1-k),57);
+      glow(c,x,190-streetHeight(g,o.x),w*1.5,o.color,.78*(1-k),57);
       for(let i=-3;i<=3;i++){
         const u=x+round(w*i/3);
         rect(c,i%2?'#fffcd4':o.color,u,y-22-42*k+(i*i)%7,1,round(22*(1-k)))
       }
     }else if(o.kind==='pickup'){
       const u=smooth(0,1,k),size=round(16-10*u);
-      const px=round(lerp(o.x,g.x,u)-cam),py=round(lerp(y,192-g.lift,u)-15*sin(k*PI));
+      const px=round(lerp(o.x,g.x,u)-cam),py=round(lerp(y,192-g.lift-streetHeight(g,g.x),u)-15*sin(k*PI));
       c.globalAlpha=1-smooth(.62,1,k);
       glow(c,px,py,11,o.color,.42);
       c.drawImage(o.icon,px-floor(size/2),py-floor(size/2),size,size)
@@ -140,20 +145,43 @@ function drawEffects(cam,fx,g){
 function edgeHints(g,cam){
   if(!g.floor)return;
   for(const s of [-1,1]){
-    const exit=g.cleared&&s===1&&!g.drop?.raid?.defense&&(g.drop?.raid?2240:g.drop?g.drop.node.half-24:277)-cam>W/2-12;
+    const exit=g.cleared&&!g.trial&&s===1&&!g.drop?.raid?.defense&&(g.drop?.raid?2240:g.drop?g.drop.node.half-24:277)-cam>W/2-12;
     if(!exit&&!g.enemies.some(e=>(e.x-cam)*s>W/2))continue;
     const x=s*round(W*.5-13),y=exit?181:167;
     glow(c,x,y,15,exit?'#ffad38':'#c20ede',.72);
     for(let i=-3;i<=3;i++)rect(c,exit?'#ffda82':'#ffa7ff',x+s*(3-abs(i)),y+i,2)
   }
 }
+function keeperLean(g,face){
+  const a=g.swing;
+  if(!a)return g.dash?1.05*g.dashDir*face:0;
+  const {windup,active,cycle}=a.move;
+  const prep=smooth(0,windup*.65,a.age),strike=smooth(windup*.57,windup+.018,a.age);
+  return (-.51*prep+strike*(a.move.finish?1.93:1.55))*(1-smooth(windup+active*.55,cycle,a.age))
+}
 function render(g,t,fx,flash,hidden,sites=[]){
-  const n=g.floor ? .82 : g.light,cam=round(g.cam)+impact.offsetX(),hero=round(g.x-cam),speed=abs(g.v)/(g.mounted?183:runSpeed);
+  // Round the relative position once so the keeper does not flicker a
+  // pixel left and right when the world and camera advance together.
+  const access=globalThis.gameAccess,shake=round(impact.offsetX()*(access?.shake??1)),cam=round(g.cam)+shake,hero=round(g.x-g.cam)-shake;
+  const n=g.floor ? .82 : g.light,speed=abs(g.v)/(g.mounted?183:runSpeed);
+  const raid=g.drop?.raid;
+  // Old tower floors and standalone expeditions have their own lighting.
+  const site=!g.floor||raid?.defense?0:raid?.site;
+  const footing=streetHeight(g,g.x);
+  const weatherTime=quietWeather.matches?0:t;
+  function aurora(){
+    if(g.realm?.cycle>1&&typeof harborArt!=='undefined'){
+      c.save();c.globalAlpha=.46;
+      harborArt.ribbons(c,-W/2,W,weatherTime,g.realm.cycle,cam,1.7);c.restore()
+    }
+  }
   const show=(x,width=65)=>abs(x-cam)<W/2+width;
   c.setTransform(1,0,0,1,floor(W/2),offset);
   if(!g.floor){
-    sanctuaryArt.draw(c,cam,W,t,g);
+    sanctuaryArt.draw(c,cam,W,t,g);aurora();
     if(g.realm)raidProps.home(c,cam,W,t,g,false);
+    lamplight.scene(c,cam,W,t,g,site,sites);
+    if(g.realm&&typeof homeLife!=='undefined')homeLife.draw(c,cam,W,t,g);
     if(!g.mounted&&show(g.horseX)){
       oval(c,'#1d10269c',g.horseX-cam,215,27,2);
       drawHorse(c,g.horseX-cam,216,t,0,0,1,false,g.look)
@@ -162,16 +190,28 @@ function render(g,t,fx,flash,hidden,sites=[]){
     if(g.drop?.raid){
       if(g.drop.raid.defense){
         sanctuaryArt.draw(c,cam+755,W,t,g);
-        raidProps.home(c,cam+755,W,t,g,true)
+        raidProps.home(c,cam+755,W,t,g,true);
+        if(typeof homeLife!=='undefined')homeLife.draw(c,cam+755,W,t,g);
+        islandAir.drift(c,cam,W,t,g,site,offset)
       }else{
         const town=g.drop.raid.town;
-        if(!town||town.lane==='street'){
-          raidArt.draw(c,cam,W,t,g);
+        if(town?.lane==='spire'){
+          c.translate(0,round(town.foundry.rise));
+          belfryArt.draw(c,cam,W,t,g,sites)
+        }else if(town?.lane==='forge')castingArt.draw(c,cam,W,t,g,sites);
+        else if(town?.lane==='vault')bellmaker.draw(c,cam,W,t,g,sites);
+        else if(!town||town.lane==='street'){
+          raidArt.draw(c,cam,W,t,g);aurora();
           if(town&&cam+W/2>town.gate-180)keepArt.draw(c,cam,W,t,g)
         }else wardArt.draw(c,cam,W,t,g);
-        if(town){
-          raidArt.platforms(c,cam,W,t,g);
+        if(town&&site)islandAir.drift(c,cam,W,t,g,site,offset);
+        if(town&&town.lane!=='spire'){
+          if(!town.foundry)raidArt.platforms(c,cam,W,t,g);
+          else if(town.lane!=='vault')bellwakeArt.draw(c,cam,W,t,g,sites);
           townProps.draw(c,cam,W,t,g,sites);
+          if(town.foundry)bellmaker.props(c,cam,W,t,g,sites);
+          if(town.foundry)shiftArt.draw(c,cam,W,t,g,sites);
+          if(typeof ferryMarks!=='undefined')ferryMarks.draw(g,t,c,cam,W);
           if(town.inner&&cam-W/2<town.gate+26&&!g.cleared){
             const x=round(town.gate-cam);
             for(let i=0;i<=11;i++){
@@ -181,9 +221,15 @@ function render(g,t,fx,flash,hidden,sites=[]){
             }
           }
         }
-        raidProps.draw(c,cam,W,t,g,sites)
+        if(town?.lane!=='spire')raidProps.draw(c,cam,W,t,g,sites)
       }
-      for(const point of sites)if(point.kind==='loot'&&show(point.x))claimArt.pile(c,point,cam,t,g.drop.age)
+      if(site!=null)lamplight.scene(c,cam,W,t,g,site,sites);
+      for(const point of sites)if(point.kind==='loot'&&show(point.x)){
+        const y=streetHeight(g,point.x);
+        if(y)c.translate(0,-y);
+        claimArt.pile(c,point,cam,t,g.drop.age);
+        if(y)c.translate(0,y)
+      }
     }else if(g.drop){
       orchardArt.draw(c,cam,W,t,g);
       claimArt.draw(c,cam,W,t,g,sites)
@@ -191,34 +237,53 @@ function render(g,t,fx,flash,hidden,sites=[]){
       spireArt.inside(c,cam,W,t,g);
       for(const p of g.piles||[])if(show(p.x))claimArt.pile(c,p,cam,t,g.elapsed)
     }
+    impact.ground(c,g,cam,W,t);
     if(g.drop?.raid?.town&&!g.drop.raid.defense){
       if(!hidden)raidAtlas.beacon(c,g,cam,t);
       royal.draw(c,g,cam,W,t,hidden);
+      if(g.drop.raid.town.duel)duelArt.draw(c,g,cam,W,t);
+      // Show the sentries waiting beyond a machine. They cannot target
+      // the keeper until the two sides of the room are connected.
+      const district=g.drop.raid.town;
+      if(district.foundry&&!district.inner)for(const p of district.posts){
+        if(!p.actors||!districts.ready(district,p))continue;
+        for(const e of p.actors)if(!e.gone&&show(e.x)&&districts.occluded(district,g.x,e.x)&&!g.enemies.includes(e)){
+          encounters.sprite(c,round(e.x-cam),218-streetHeight(g,e.x),t,e,1,null,undefined,encounters.road?.(g,cam))
+        }
+      }
       for(const e of g.enemies){
         if(e.sealWatch&&!hidden&&g.drop.raid.town.seals<g.drop.raid.town.required){
-          const x=round(e.x-cam),y=round(158+2*sin(t*3));
+          const x=round(e.x-cam),y=round(158+2*sin(t*3))-streetHeight(g,e.x);
           glow(c,x,y,11,'#ffb74f',.72);oval(c,'#321531',x,y,5,5);
           for(let j=-4;j<=4;j++)rect(c,'#ffca63',x-4+abs(j),y+j,9-abs(j)*2);
           rect(c,'#873d2e',x-1,y-2,3,5);rect(c,'#fff5bb',x,y-2,1,3)
+        }
+        if(e.cover){
+          const shield=g.enemies.find(s=>s.id===e.cover&&s.blocking&&!s.gone);
+          if(shield){
+            const start=round(shield.x-cam),span=round(e.x-shield.x);
+            for(let j=11;j<abs(span)-6;j+=6)rect(c,'#8dfddd9e',start+j*Math.sign(span),204-streetHeight(g,shield.x+j*Math.sign(span)),3)
+          }
         }
         if(!e.bond)continue;
         const leader=g.enemies.find(a=>a.id===e.bond);
         if(!leader)continue;
         const x1=round(leader.x-cam),x2=round(e.x-cam);
-        line(c,'#e799588a',x1,188,x2,188);
-        for(let j=0;j<3;j++)speck(c,round(lerp(x1,x2,(t*.84+j/3)%1)),188,1,'#fffcc3')
+        const y1=188-streetHeight(g,leader.x),y2=188-streetHeight(g,e.x);
+        line(c,'#e799588a',x1,y1,x2,y2);
+        for(let j=0;j<3;j++){
+          const k=(t*.84+j/3)%1;
+          speck(c,round(lerp(x1,x2,k)),round(lerp(y1,y2,k)),1,'#fffcc3')
+        }
       }
     }
     encounters.draw(c,g,cam,W,t,hidden)
   }
-  for(const o of fx)if(o.kind==='echo'&&show(o.x,75)){
-    const fade=smooth(.015,o.life,o.age);
-    encounters.sprite(c,o.x-cam+o.drift*fade,218-abs(o.drift)*.58*fade,t-o.age,o.foe,1-fade)
-  }
+  for(const o of fx)if(o.kind==='echo'&&show(o.x,75))encounters.defeat(c,o.x-cam,218-streetHeight(g,o.x),t,o);
   impact.trail(c,g,cam,t);
   if(g.riposte>0){
     // A short golden glint at the leading hand marks an available counter.
-    const side=g.swing?.dir||g.facing,hand=hero+side*11,y=round(195-g.lift);
+    const side=g.swing?.dir||g.facing,hand=hero+side*11,y=round(195-g.lift)-footing;
     const power=smooth(0,.12,g.riposte);
     glow(c,hand,y,29,'#ffb527',.78*power,25);
     for(let i=0;i<4;i++){
@@ -227,7 +292,7 @@ function render(g,t,fx,flash,hidden,sites=[]){
     }
   }
   if(g.dash){
-    const progress=sin(g.dash/.24*Math.PI),rise=round(g.lift);
+    const progress=sin(g.dash/.24*Math.PI),rise=round(g.lift)+footing;
     if(g.airDashUsed){
       // A small, split slipstream stays at launch height as the body crosses it.
       const dir=g.dashDir;
@@ -244,42 +309,48 @@ function render(g,t,fx,flash,hidden,sites=[]){
     glow(c,hero,205-rise,26,'#83ebff',progress*.8,15)
   }
   const a=g.swing,face=a?a.dir:g.facing,action=arms.pose(g);
-  let pose=g.dash?1.05*g.dashDir*face:0;
-  if(a){
-    const {windup,active,cycle}=a.move;
-    const prep=smooth(0,windup*.65,a.age),strike=smooth(windup*.57,windup+.018,a.age);
-    pose=(-.51*prep+strike*(a.move.finish?1.93:1.55))*(1-smooth(windup+active*.55,cycle,a.age))
-  }
+  const pose=keeperLean(g,face);
   impact.combo(g);
   const descent=g.drop?238*smooth(.26,1.40,g.drop.arrival):0;
-  const lift=round(g.lift+descent),height=smooth(0,48,lift);
-  oval(c,height>.5?'#190d216e':'#190d21ae',hero,217-(g.stand||0),(g.mounted?26:13)*(1-.42*height),2-height);
+  const lift=round(g.lift+descent)+footing,height=smooth(0,48,g.lift+descent);
+  oval(c,height>.5?'#190d216e':'#190d21ae',hero,217-footing-(g.stand||0),(g.mounted?26:13)*(1-.42*height),2-height);
   // A wave already released on the path stays there if the keeper jumps.
   if(a?.groundSlam){
-    c.save();c.translate(hero,217);c.scale(face,1);
-    arms.quake(c,a.age-a.move.windup,a.move.reach,0);c.restore()
+    c.save();c.translate(hero,217-footing);c.scale(face,1);
+    arms.quake(c,a.age-a.move.windup,a.move.reach,0,raid?x=>footing-streetHeight(g,g.x+x*face):null);c.restore()
   }
   {
-    if(g.guard>0&&!g.evade&&!g.riposte&&g.health<g.max&&sin(t*28)>0)c.globalAlpha=.52;
-    if(g.mounted){
-      const travel=abs(g.v)>4?Math.sign(g.v):face;
-      drawHorse(c,hero,218-lift,t,g.phase*travel,speed,travel,true,g.look,pose,face,g.equipped,action,g)
-    }else drawHero(c,hero,218-lift,t,g.phase*face,speed,face,g.look,pose,g.equipped,action,g);
+    if(!access?.soft&&g.guard>0&&!g.evade&&!g.riposte&&g.health<g.max&&sin(t*28)>0)c.globalAlpha=.52;
+    const paint=(ctx,x,y)=>{
+      if(g.mounted){
+        const travel=abs(g.v)>4?Math.sign(g.v):face;
+        drawHorse(ctx,x,y,t,g.phase*travel,speed,travel,true,g.look,pose,face,g.equipped,action,g)
+      }else drawHero(ctx,x,y,t,g.phase*face,speed,face,g.look,pose,g.equipped,action,g)
+    };
+    if(site!=null)lamplight.keeper(c,g,hero,lift,paint);
+    else paint(c,hero,218-lift);
     c.globalAlpha=1;
   }
-  if(!g.floor)props.particles(c,W,cam,t,n);
+  if(site!=null){
+    if(site&&typeof ponds!=='undefined')ponds.front(c,cam,W,weatherTime,g);
+    tide.draw(c,cam,W,weatherTime,g,site,H,offset);
+    verge.draw(c,cam,W,weatherTime,g,site,H,offset)
+  }
+  if(!g.floor)props.particles(c,W,cam,weatherTime,n);
   if(g.floor&&g.build)aura.marks(c,cam,W,t,g);
   drawEffects(cam,fx,g);
   if(g.drop){
     if(!g.drop.raid)orchardArt.foreground(c,cam,W,t,g);
     claimArt.flight(c,cam,W,t,g)
   }else if(g.floor)water(cam,t,n,g.floor);
+  if(g.drop?.raid?.town?.lane==='spire')c.setTransform(1,0,0,1,floor(W/2),offset);
   if(!hidden)edgeHints(g,cam);
   if(g.drop?.raid?.town?.cut>0&&!g.drop.raid.defense){
     const k=g.drop.raid.town.cut/.38;
     c.globalAlpha=k*k;rect(c,'#110d1f',-W,-offset,2*W,H);c.globalAlpha=1
   }
-  if(flash>0){
+  if(access&&g.floor&&!hidden)access.cues(c,g,cam,W);
+  if(!access?.soft&&flash>0){
     c.globalAlpha=flash*.25;rect(c,'#ff3a2f',-W,-offset,2*W,H);c.globalAlpha=1
   }
 }

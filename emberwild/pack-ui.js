@@ -141,12 +141,20 @@ function packLining(w,h){
     box(tan,x-3,13,6,19);box(lit,x-4,11,9);buckle(x,22);stud(x,30);
     box(ink,x-7,H-16,15,16);box(red,x-5,H-16,11,14);box(tan,x-3,H-15,7,12);stud(x,H-7)
   }
-  // Brass clasp set with a small green shard.
-  poly(z,ink,[mid-14,23,mid-7,20,mid,17,mid+7,20,mid+14,23,mid+9,31,mid,36,mid-9,31]);
-  poly(z,gold,[mid-12,24,mid,19,mid+12,24,mid+7,30,mid,34,mid-7,30]);
-  poly(z,coal,[mid-8,25,mid,20,mid+8,25,mid,33]);
-  poly(z,'#1da5a3',[mid-5,25,mid,21,mid+5,25,mid,31]);
-  poly(z,'#69efc9',[mid-5,25,mid,21,mid,29]);speck(z,mid-1,24,2,'#fcffd2');
+  // The embossed clasp has the same wings and hanging bell as the quay.
+  for(const s of [-1,1]){
+    for(let k=0;k<3;k++){
+      const x=mid+s*(19-3*k),y=20+k*4;
+      line(z,ink,mid,y+4,x,y,3);line(z,gold,mid,y+3,x,y,2);
+      line(z,sun,mid+s*6,y+1,x,y-1)
+    }
+  }
+  oval(z,ink,mid,26,10);oval(z,gold,mid,26,9);oval(z,'#185154',mid,26,8);
+  box(gold,mid-4,24,9,6);box(sun,mid-3,23,6,3);
+  box(gold,mid-3,22,7,2);box(sun,mid-2,21,3);
+  box(lit,mid+2,24,2,5);box(rust,mid-4,28,9);
+  box(sun,mid-5,29,11);box(ink,mid-5,30,11);
+  oval(z,'#e6573e',mid,31,1);box('#ffe0a1',mid,30);
   for(const s of [-1,1]){
     const x=s<0?0:W-21,y=top+round(height*.34);
     panel(ink,x,y,21,51,4);panel(red,x+2,y+2,17,46,3);panel(tan,x+3,y+3,15,40,2);
@@ -180,10 +188,10 @@ function packLining(w,h){
   panel(dark,left-4,top-3,width+8,height+8,3);box(ink,left-2,top-2,width+4,height+4);
   for(let i=0;i<w;i++)for(let j=0;j<h;j++){
     const x=left+unit*i,y=top+unit*j;
-    box('#59373a',x,y,unit,unit);box('#211524',x,y,unit-1,unit-1);
-    box((i+j)%2?'#33202b':'#361f29',x+1,y+2,unit-2,unit-3);
-    for(let p=0;p<10;p++)box('#492c32',x+rnd(3,unit-5),y+rnd(4,unit-4),2);
-    box('#442935',x+2,y+2,unit-4);box('#713f39',x+unit-2,y+unit-2,2,2);
+    box('#71503e',x,y,unit,unit);box('#06121c',x,y,unit-1,unit-1);
+    box((i+j)%2?'#122733':'#122733',x+1,y+2,unit-2,unit-3);
+    for(let p=0;p<10;p++)box('#182e38',x+rnd(3,unit-5),y+rnd(4,unit-4),2);
+    box('#23404a',x+2,y+2,unit-4);box('#895437',x+unit-2,y+unit-2,2,2);
     box('#955840',x+unit-1,y+unit-1)
   }
   return lastPackLining={unit,left,top,width,height,W,H,art:z.canvas}
@@ -241,6 +249,8 @@ function packView(run,{open,el,btn,glyph,artwork}){
   const paper=sheet(W,H),rack=el('div','packRack'),board=btn('',null,'packBoard');
   const meter=el('div','packMeter'),free=el('span'),caption=el('span','packHint');
   const top=el('div','packTop'),floorList=el('div','packGround'),howMany=el('span');
+  const origin=el('div','packMaker'),titleRow=el('div','packTitle'),status=el('span','packState');
+  const inspect=el('div','packInspection'),effect=el('div','packEffect'),pairing=el('div','packPairing');
   const detail=el('div','packDetail'),itemName=el('div','packName'),description=el('div','packDesc');
   const actions=el('div','packActions'),rotate=btn('Rotate',turn,'packRotate'),action=btn('',change,'packChange');
   const mission=el('div','packMission'),foot=el('div','packFoot');
@@ -360,19 +370,69 @@ function packView(run,{open,el,btn,glyph,artwork}){
     mission.classList.toggle('lit',packedKey()||restored());
     mission.classList.toggle('alert',!!missed&&extract)
   }
+  // Inspect the actual equipment definition before spending any pack space.
+  // Packing alone never changes ownership or the keeper's current build.
+  function equipped(k,i){
+    return k===0?g.equipped===i:k===1?g.armor===i||Object.values(g.build?.outfit||{}).includes(i):
+      g.build?.slots?.includes(i)
+  }
+  function gearRole(m){
+    const {k,i}=m,item=treasury.piece(k,i);
+    const type=k===0?['sword','spear','greatsword'][item.family]:k===1?item.slot:treasury.kinds[k];
+    return treasury.quality[treasury.tier(k,i)]+' '+type
+  }
+  function describe(m){
+    const isGear=m?.kind==='gear';
+    status.hidden=!isGear;pairing.hidden=true;pairing.replaceChildren();
+    effect.classList.toggle('guidance',!isGear);
+    if(!isGear){
+      effect.textContent=(d.raid?'Timber and food go straight to the hold. ':'')+
+        'Nearby drops top up stacks. Z closes the pack. Stow packs new items.';
+      return
+    }
+    const {k,i}=m,item=treasury.piece(k,i);
+    const owned=run.growth?.owned(k,i),active=equipped(k,i);
+    status.textContent=active?'Equipped':owned?'Owned':'New find';
+    status.classList.toggle('fresh',!owned&&!active);
+    const trait=k===0&&treasury.traits[i];
+    effect.textContent=trait?trait[0]+'  ·  '+trait[1]:item.summary;
+    const key=['weapon','armor','charm'][k],build=treasury.builds?.find(b=>b[key]===i);
+    if(build){
+      pairing.hidden=false;
+      pairing.append(el('span','packPath',build.name+' build'));
+      const pieces=[build.weapon,build.armor,build.charm];
+      for(const [j,id] of pieces.entries()){
+        if(j===k)continue;
+        const name=treasury.piece(j,id).name;
+        const link=el('span','packPartner',name);
+        if(equipped(j,id)){
+          link.classList.toggle('matched',true);
+          link.append(el('span','sr',' equipped'))
+        }
+        pairing.append(link)
+      }
+    }else if(k===1&&item.set){
+      pairing.hidden=false;
+      pairing.append(el('span','packPath',treasury.piece(1,item.family).name+' set'),
+        el('span','packPartner','3 pieces give '+treasury.describe(item.set)))
+    }
+  }
   function show(){
     const packed=chosen&&inside(chosen.uid);
     for(const [id,b] of floorButtons)b.setAttribute('aria-pressed',String(id===chosen?.uid));
     action.disabled=rotate.disabled=!chosen;
     const m=chosen;
     itemName.textContent=m?shownName(m):'Empty pack';
+    describe(m);
+    const craft=m?.kind==='gear'?treasury.craftMark?.(m.k,m.i):null;
+    origin.textContent=craft?.maker||'';origin.hidden=!craft;
     pic.replaceChildren();description.replaceChildren();
     if(m){
       const icon=stamp(m);
       pic.append(icon);pic.style.setProperty('--pack-tint',m.tint);
       const n=api.cells(m,rot).length;
       const role=m.key===island.key?'Restores '+island.vendor:
-        m.kind==='gear'?treasury.quality[treasury.tier(m.k,m.i)]+' '+treasury.kinds[m.k]:
+        m.kind==='gear'?gearRole(m):
         m.kind==='good'?'Sanctuary relic':m.kind==='material'?'Crafting material':m.kind==='coins'?'Trade':'Furnace fuel';
       description.append(silhouette(m,rot),el('span','',n+(n===1?' cell':' cells')+'  ·  '+role));
       action.textContent=packed?'Set down':'Stow';
@@ -406,7 +466,8 @@ function packView(run,{open,el,btn,glyph,artwork}){
       b.onpointerdown=ev=>begin(ev,item,b);moveEvents(b)
     }
     showMission();
-    const first=inside(preferred)||onFloor(preferred)||loose.find(m=>m.key===key)||loose[0]||p.items.at(-1);
+    const first=inside(preferred)||onFloor(preferred)||loose.find(m=>m.key===key)||loose.find(m=>m.prize)||
+      loose.find(m=>m.kind==='gear')||loose[0]||p.items.at(-1);
     select(first);armed=!!first&&!inside(first.uid)
   }
 
@@ -566,8 +627,10 @@ function packView(run,{open,el,btn,glyph,artwork}){
   // Pointer taps use their screen position above. Keyboard and assistive
   // technology can reach the same cells with a single tab stop.
   function activate(){
-    if(armed&&chosen){preview(keyCursor);commit();return}
     const m=pieceAt(...keyCursor);
+    // Keep the shortcut for stack merges. An occupied cell otherwise
+    // selects its contents for inspection, the same as a pointer tap.
+    if(armed&&chosen&&(!m||m===chosen||cargoStack(p.items,chosen))){preview(keyCursor);commit();return}
     if(m){select(m,keyCursor);armed=true;preview(keyCursor)}
   }
   board.onclick=ev=>{if(ev.detail===0&&live()&&!press)activate()};
@@ -602,11 +665,12 @@ function packView(run,{open,el,btn,glyph,artwork}){
   caption.setAttribute('aria-live','polite');
   top.append(el('span','caption','On the ground'),howMany);
   rotate.append(el('span','packKey','R'));actions.append(rotate,action);
-  text.append(itemName,description);detail.append(pic,text);
+  titleRow.append(itemName,status);text.append(titleRow,description,origin);detail.append(pic,text);
+  inspect.setAttribute('aria-live','polite');inspect.append(detail,effect,pairing);
   foot.append(mission);
   if(extract)foot.append(btn('Stay',run.close,'packStay'));
   foot.append(leave,floating);
-  right.append(top,floorList,detail,actions,foot);
+  right.append(top,floorList,inspect,actions,foot);
   refresh(g.packFocus);
   if(g.packFocus&&onFloor(g.packFocus)){notice='No room';draw()}
 }

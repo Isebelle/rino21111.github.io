@@ -72,9 +72,11 @@ function cabinMenu(run,{open,el,btn,illustrate,stage}){
       purse.textContent=api.timber()+' wood'+(r.offcuts?'  ·  '+r.offcuts+' reclaimed':'');
       buttons.forEach((b,i)=>{
         const owned=!!(r.made&2<<i),plan=cabinPlans[i];
+        const state=owned?here(i+1)?'Placed':'Stored':plan[1]+' wood';
         b.setAttribute('aria-pressed',String(i+1===id));
         b.setAttribute('data-owned',String(owned));
-        b.setAttribute('aria-label',plan[0]+' · '+(owned?here(i+1)?'Placed':'Stored':plan[1]+' wood'))
+        b.dataset.stock=state;
+        b.setAttribute('aria-label',plan[0]+' · '+state)
       });
       item.replaceChildren(el('p','seaLord',name+'  ·  '+(p.owned?'Owned':cost+' wood')),el('p','seaFine',note));
       stow.hidden=!current
@@ -139,18 +141,30 @@ function cabinMenu(run,{open,el,btn,illustrate,stage}){
   cabinMenu.key=key;
   aim(s.design,s.placeX);
   const sample={...s,cam:60};
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still=(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)')).matches;
   illustrate(floor,268,145,(z,t)=>{
     const same=here(p.id)?.x===p.x;
     sample.furniture=p.furniture;sample.ghost=same?0:p.id;sample.blocked=!p.ok&&!same;
     sample.t=s.t+(still?0:t);
     z.save();z.translate(-116,-102);cabinArt.draw(z,532,300,sample);z.restore();
+    // The floor scale is in the same coordinates as the placement cursor.
+    // Mark both edges of the proposed piece, even when a post blocks it.
     const color=same?'#ffce87':p.ok?'#86ffda':'#ff7770';
     const x=90+p.x,w=width(p.id),y=55+(still?0:round(2*sin(t*3)));
+    const first=90+cabinBounds.left,last=90+cabinBounds.right;
+    rect(z,'#091520d9',first-3,124,last-first+7,12);
+    rect(z,'#ca9159',first,125,last-first+1);
+    for(let u=first;u<=last;u+=4){
+      const inPiece=abs(u-x)<=w/2;
+      rect(z,inPiece?color:'#b68e58',u,126,1,(u-first)%16?3:6)
+    }
+    rect(z,color,x-w/2,125,w+1,2);
+    for(const d of [-1,1])rect(z,color,x+d*w/2,125,1,8);
     for(let i=0;i<4;i++)rect(z,color,x-3+i,y+i,7-2*i,1);
     rect(z,'#140e22',x-w/2-1,114,w+2,4);
     rect(z,color,x-w/2,115,w,2);
-    for(const d of [-1,1])rect(z,color,x+d*w/2-1,111,2,6)
+    for(const d of [-1,1])rect(z,color,x+d*w/2-1,111,2,6);
+    seaArt.rule(z,268,145)
   });
   floor.focus({preventScroll:true})
 }

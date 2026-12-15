@@ -26,9 +26,21 @@
 .packLoose[aria-pressed=true]{color:var(--paper);background:linear-gradient(90deg,#ffd79017,transparent 89%)}
 .packLoose[aria-pressed=true]:before{content:"";position:absolute;left:0;height:55%;width:2px;background:var(--gold)}
 .packLoose>canvas:first-child{width:32px;margin-left:10px}
+.packLoose>span{min-width:0;overflow-wrap:anywhere}
 .packLoose .packShape{margin-left:auto}
 .packEmpty{padding:1em 0;color:var(--faded);font:var(--fine)}
 .packDetail{gap:.9em;padding-top:clamp(14px,2.45vh,26px);border-top:1px solid var(--line)}
+.packReadout{min-width:0;flex:1}
+.packTitle,.packPairing{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px .55em}
+.packState,.packEffect,.packPairing{font:var(--fine)}
+.packState{color:var(--soft);white-space:nowrap}
+.packState.fresh,.packPairing .matched{color:var(--teal)}
+.packEffect{color:var(--paper);margin-top:.55em}
+.packEffect.guidance{color:var(--soft)}
+.packPairing{margin-top:.35em;color:var(--soft)}
+.packPath{color:var(--gold)}
+.packPartner:before{content:"·";margin-right:.55em;color:var(--faded)}
+.packPartner.matched{text-decoration:underline;text-underline-offset:3px}
 .packArt{width:clamp(46px,5vw,68px);display:flex;flex:none;justify-content:center;align-items:center;aspect-ratio:1;background:radial-gradient(circle,color-mix(in srgb,var(--pack-tint) 22%,transparent),transparent 69%)}
 .packArt:empty{display:none}
 .packArt canvas{width:100%;filter:drop-shadow(0 3px 5px #170e21)}
@@ -54,11 +66,18 @@
 .packMission.lit{color:var(--teal)}
 .packMission.lit canvas,.packMission.alert canvas{filter:none;opacity:1}
 @media(max-width:960px),(max-height:590px){
+  #panel.rucksack .spread{grid-template-columns:minmax(0,50fr) minmax(0,46fr)}
   .packName,.packFoot .textAction{font:var(--copy)}
   .packArt{width:42px}
   .packActions button{font:var(--fine)}
   .packGround{min-height:40px}
+  .packEffect,.packPairing{margin-top:.25em}
   .packFoot{padding-top:.35em}
+}
+@media(max-height:590px){
+  .rucksack .ledger{gap:8px}
+  .packGround{max-height:90px}
+  .packDetail{padding-top:8px}
 }
 @media(max-height:490px){
   #panel.rucksack .spread{padding-top:6px}

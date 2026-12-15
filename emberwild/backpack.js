@@ -109,6 +109,7 @@ function createPack(g,emit,modal){
       if(index!==-1)d.pack.items.push(a);
       a.x=x;a.y=y;a.rot=(rot%4+4)%4
     }
+    if(editing())emit('sound',index===-1?'kitShift':'kitPack',a.kind,a.i);
     settle();return true
   }
   const editing=()=>!!g.drop&&(g.mode==='pack'||g.mode==='extract');
@@ -144,13 +145,34 @@ function createPack(g,emit,modal){
         if(y<=g.lift&&abs(x-g.x)<=w/2+2)wy=Math.max(wy,y)
       }
     }
-    d.loose.push(Object.assign(a,{room:d.room,wx:round(g.x),wy,born:d.age}));
+    d.loose.push(Object.assign(a,{room:d.room,wx:round(g.x),wy,born:d.age,discarded:true}));
+    emit('sound','kitShift',a.kind);
     settle();return true
   }
   function openPack(focus=0){
     if(!g.drop||g.drop.arrival>0||!['play','bag'].includes(g.mode))return false;
     if(!focus&&nearby().some(a=>a.uid===g.packFocus))focus=g.packFocus;
     g.packFocus=focus;return modal('pack')
+  }
+  function gathered(items){
+    emit('pickup',items);emit('sound','harvest');return true
+  }
+  // Walking never chooses a footprint or a rotation. Only add to an
+  // existing stack. A stack left behind on purpose still needs a manual pickup.
+  function sweep(){
+    const d=g.drop;
+    if(!d.pack.used)return false;
+    let picked;
+    for(let i=d.loose.length-1;i>=0;i--){
+      const a=d.loose[i];
+      if(a.discarded||!inReach(a))continue;
+      const target=cargoStack(d.pack.items,a);
+      if(!target)continue;
+      d.loose.splice(i,1);target.n+=a.n;
+      (picked??=[]).push(a)
+    }
+    if(!picked)return false;
+    settle();return gathered(picked)
   }
   function collect(){
     if(!g.drop||g.mode!=='play'||g.drop.arrival>0)return false;
@@ -166,7 +188,7 @@ function createPack(g,emit,modal){
     if(focus&&focus!==g.packFocus)emit('message','No room for '+here.find(a=>a.uid===focus).name,1.5);
     g.packFocus=focus;
     if(!picked.length)return false;
-    emit('pickup',picked);emit('sound','harvest');return true
+    return gathered(picked)
   }
-  return {start,cells,fits,settle,scatter,nearby,place,take,dropItem,openPack,stow,collect}
+  return {start,cells,fits,settle,scatter,nearby,place,take,dropItem,openPack,stow,collect,sweep}
 }

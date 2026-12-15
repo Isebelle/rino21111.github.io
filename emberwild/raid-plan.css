@@ -5,7 +5,7 @@
 .raidPlan .ledger{min-width:0;text-align:left}
 .raidPlan .purse{font:var(--fine);color:var(--gold)}
 .raidPlan .textAction{margin:.5em 0 0}
-.districtSheet{position:relative;width:100%;aspect-ratio:520/274;box-shadow:0 0 43px #060415b5}
+.districtSheet{position:relative;width:100%;aspect-ratio:520/274;box-shadow:0 4px #050e17,0 10px 24px #07121d9c}
 .districtSheet canvas{width:100%;height:100%;position:absolute;inset:0}
 .roadPin{position:absolute;transform:translate(-50%,-50%);width:6%;height:15%;cursor:pointer;min-width:18px;min-height:20px}
 .roadPin:hover,.roadPin:focus-visible{background:radial-gradient(ellipse,#fff9b64d,transparent 74%);outline:none}
@@ -13,9 +13,24 @@
 .roadPin:is(:hover,:focus-visible)::before{content:attr(aria-label);position:absolute;bottom:98%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font:var(--fine);color:#fff4ca;text-shadow:0 2px #120b1c,1px 0 #120b1c,-1px 0 #120b1c,0 0 6px #120b1c}
 .roadPin:first-of-type::before{left:0;transform:none}
 .roadPin:last-of-type::before{left:auto;right:0;transform:none}
+.foundrySheet .smallPin{width:4.2%;height:8.8%}
+.foundrySheet .westPin::before{left:0;transform:none}
+/* The overhead bell and the small bell on the floor share a single tab stop. */
+.foundrySheet .bellPin::after{content:"";position:absolute;left:-69%;width:238%;top:-336%;height:172%}
+.foundrySheet .bellPin:is(:hover,:focus-visible)::after{background:radial-gradient(ellipse,#fff9b644,transparent 74%)}
+.roadPin:is(:hover,:focus-visible)::before{background:#091520f5;padding:2px 5px;box-shadow:0 1px var(--gold)}
+.roadPin[aria-pressed=true]{z-index:1}
 .roadKey{display:flex;gap:0 1em;justify-content:space-evenly;margin:.6em 0;flex-wrap:wrap}
 .roadKey .routeTab{color:var(--route)}
 .roadKey .routeTab[aria-pressed=true]{color:var(--paper)}
+.roadKey .routeTab canvas{width:26px;flex:none}
+.mapKey{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.28em 1.3em;font:var(--fine);color:var(--soft)}
+.mapKey span{display:flex;align-items:center;gap:.55em}
+.mapKey .keeperKey:before,.mapKey .sealKey:before{content:"";width:8px;height:8px;transform:rotate(45deg);background:var(--teal)}
+.mapKey .sealKey:before{background:var(--gold);outline:1px solid #412138;outline-offset:-3px}
+.mapKey .guardKey:before{content:"";width:3px;height:6px;background:#ff8677;box-shadow:5px 0 #ff8677;margin-right:5px}
+.mapKey .steamKey:before{content:"";width:12px;height:9px;background:#ff715c;clip-path:polygon(0 100%,0 0,35% 65%,50% 0,65% 65%,100% 0,100% 100%)}
+.mapKey .lampKey:before{content:"";width:5px;height:6px;border:1px solid #ffcd7f;background:#ff9454;box-shadow:0 -2px #e39b52,0 2px #e3594c,-3px 3px #c54b41}
 #raidMapButton{font:var(--fine);padding:.2em .9em;color:#ffdfac;pointer-events:auto}
 #raidMapButton.active{color:var(--teal)}
 @media (max-width:1080px){
@@ -34,6 +49,8 @@
   #raidMapButton{padding:2px 0}
 }
 @media(max-width:530px){
+  .mapKey{gap:.22em 1em}
+  .roadKey .routeTab canvas{display:none}
   .raidPlan .panelTop{flex-wrap:wrap;row-gap:0}
   .raidPlan .panelTop h2{font:var(--copy)}
   .raidPlan .panelTop .purse{order:2;flex-basis:100%;justify-content:center}

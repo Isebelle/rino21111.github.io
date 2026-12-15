@@ -14,6 +14,7 @@ const villageArt=(()=>{
   ];
   const {abs,round,floor,sin,cos}=Math;
   const r=rect,l=line,p=poly;
+  const still=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const shops=[270,470,670],sprites=new Map();
   function plate(key,width,height,bake){
     if(!sprites.has(key)){
@@ -953,14 +954,29 @@ const villageArt=(()=>{
       z.restore()
     }
   }
-  function lane(c,sx,w,t,n,haven){
+  // Keep the mullions and slate gleam on an unlit window. The shutters
+  // are a few extra pixels over an existing house, never another town plate.
+  function closePane(c,x,y,w,h){
+    r(c,'#211d3acc',x,y,w,h);
+    r(c,'#817499',x+w-3,y+2,1,2);
+    r(c,'#655e81',x+1,y+1,2)
+  }
+  function lane(c,sx,w,t,n,haven,life,power){
     c.save();c.translate(sx,-3);c.globalAlpha=.91-n*.16;
     const mask=haven?(haven.mill?1:0)|(haven.bell?2:0)|(haven.garden?4:0)|(haven.restored&1?8:0):15;
     stamp(c,20+mask,0,0,748,165,(z,rand)=>distance(z,rand,mask));
-    if(mask&1&&abs(sx-320)<w*.5+56)sails(c,-320,t);
+    if(mask&1&&abs(sx-320)<w*.5+56){
+      if(!power){closePane(c,-324,-67,8,12);closePane(c,-325,-44,10,12)}
+      sails(c,-320,t)
+    }
     if(mask&2&&abs(sx+92)<w*.5+32){
-      for(const [a,h] of [[t*.11,8],[t*.11/12+1.9,6]])l(c,dusk,92,-92,92+sin(a)*h,-92-cos(a)*h,2);
-      glow(c,92,-92,26,'#ed903e',.35+.27*n);
+      // The distant clock keeps the same time as the families on the road.
+      const clock=Number.isFinite(life?.hour);
+      const minute=clock?life.hour*tau:t*.11;
+      const hour=clock?minute/12:minute/12+1.9;
+      if(!power)oval(c,'#393255ad',92,-92,11);
+      for(const [a,h] of [[minute,8],[hour,6]])l(c,power?dusk:lit,92,-92,92+sin(a)*h,-92-cos(a)*h,2);
+      glow(c,92,-92,26,'#ed903e',power*(.35+.27*n));
       if(haven){
         oval(c,deep,92,-63,10,9);r(c,deep,82,-64,21,15);
         const x=92+round(1.5*sin(t*1.6));
@@ -968,30 +984,51 @@ const villageArt=(()=>{
         oval(c,gold,x,-63,5);r(c,copper,x-5,-62,11,6);
         r(c,gold,x-4,-64,3,9);r(c,cream,x-3,-64,1,6);
         r(c,amber,x-7,-57,15,3);r(c,gold,x-7,-57,15);oval(c,gold,x,-53,2);
-        glow(c,x,-60,18,'#ff8d30',.42)
+        glow(c,x,-60,18,'#ff8d30',.42*power)
       }
     }
     if(mask&8&&abs(sx-108)<w*.5+44){
-      for(let i=0;i<7;i++){
-        const u=(t*.16+i/7)%1;
-        c.globalAlpha=.23*(1-u);oval(c,'#df9d84',-131-24*u*u+sin(t+6*u)*3,-112-u*35,2+u*5,3+u*4)
+      const quiet=life&&!life.festival&&(life.hour<6||life.hour>=22);
+      if(!power||quiet){
+        closePane(c,-112,-100,9,16);closePane(c,-112,-72,8,14);
+        for(const s of [-1,1])closePane(c,-113+20*s,-73,10,13)
+      }else{
+        smoke(c,-131,-112,t+.87,.67,.58);
+        c.globalAlpha=.7;glow(c,-108,-92,18,'#ff9033',.54*power)
       }
-      c.globalAlpha=.7;glow(c,-108,-92,18,'#ff9033',.54)
+    }
+    if(!power&&mask&4&&abs(sx+305)<w*.5+40){
+      for(let i=-28;i<=28;i+=7)r(c,'#211d3ac7',i+305,-47,6,35)
     }
     c.restore()
   }
-  function glowStreet(c,x,y,t,n,phase=x){
-    glow(c,x,y,27,'#ff771a',.56+n*.46+sin(t*6+phase)*.055);
-    glow(c,x,y,10,'#ffba3a',.53)
+  function glowStreet(c,x,y,t,n,phase=x,power=1){
+    if(!power){
+      r(c,outline,x-2,y-4,5,8);r(c,'#524960',x-1,y-3,3,6);
+      r(c,'#928091',x+1,y-2,1,2);return
+    }
+    glow(c,x,y,27,'#ff771a',power*(.56+n*.46+sin(t*6+phase)*.055));
+    glow(c,x,y,10,'#ffba3a',.53*power)
   }
-  function smoke(c,t){
+  // Peach light along one rim and lavender shade along the other. The
+  // hot draft curls in the direction of the flags before it disperses.
+  function smoke(c,x,y,t,size=1,strength=1){
+    if(!strength)return;
+    const puff=plate(40,32,28,z=>{
+      for(const [dx,dy,w,h] of [[-6,-11,7,5],[4,-11,9,6],[0,-15,8,7]]){
+        oval(z,'#685366ca',dx,dy,w,h);
+        oval(z,'#c2999fba',dx+1,dy-1,w-1,h-1);
+        oval(z,'#ffd6b570',dx+2,dy-3,w-2,h-3)
+      }
+    });
     const alpha=c.globalAlpha;
-    for(let i=0;i<12;i++){
-      const u=(t*.27+i/12)%1;
-      c.globalAlpha=.54*(1-u)*(1-u);
-      const x=-46-39*u*u+sin(i*2+t*1.5)*u*5,y=-126-u*46;
-      oval(c,'#615064',x,y,4+u*8,3+u*6);
-      oval(c,'#b4787c',x+3,y-2,2+u*5,1+u*4)
+    const clock=still?.matches?0:t,drift=1+.18*cos(.65*clock);
+    for(let i=0;i<11;i++){
+      const u=(clock*.19+i/11)%1;
+      const a=round(size*(6+u*14)),b=round(.84*a);
+      const dx=size*u*(9*sin(9*u-1.35*clock)-42*u*drift);
+      c.globalAlpha=alpha*strength*.73*(1-u)**1.55;
+      c.drawImage(puff,x+round(dx)-a,y-round(size*(58*u+1))-b,2*a,2*b)
     }
     c.globalAlpha=alpha
   }
@@ -1139,11 +1176,12 @@ const villageArt=(()=>{
       }else r(z,gold,i*9+4,round((a+b)*.5)+1,2,2)
     }
   }
-  function draw(c,cam,W,t,n,haven){
+  function draw(c,cam,W,t,n,haven,alarm=false,life=null,power=1){
     if(cam+W*.5<10||cam-W*.5>913)return;
+    if(still?.matches)t=0;
     c.save();
     c.translate(0,214);
-    lane(c,round((470-cam)*.94),W,t,n,haven);
+    lane(c,round((470-cam)*.94),W,t,n,haven,life,power);
     const restored=haven?haven.restored:7;
     for(let i=0;i<2;i++){
       if(((restored>>i)&3)!==3)continue;
@@ -1152,7 +1190,7 @@ const villageArt=(()=>{
         c.save();c.translate(u,0);bunting(c,i,t);c.restore()
       }
     }
-    if(restored&1&&abs(361-cam)<W*.5+43){
+    if(!alarm&&!life&&restored&1&&abs(361-cam)<W*.5+43){
       minstrel(c,361-cam,t);glowStreet(c,352-cam,-37,t,n,352)
     }
     if((!haven||haven.bell)&&abs(565-cam)<W*.5+43)fountain(c,565-cam,t);
@@ -1160,7 +1198,7 @@ const villageArt=(()=>{
       if(abs(x-cam)>W*.5+43)continue;
       const u=round(x-cam);
       stamp(c,6,u,0,50,66,streetLamp);
-      for(const s of [-1,1])glowStreet(c,u+s*15,-40,t,n,x+s*15)
+      for(const s of [-1,1])glowStreet(c,u+s*15,-40,t,n,x+s*15,power)
     }
     for(let id=0;id<shops.length;id++){
       const x=round(shops[id]-cam);
@@ -1179,30 +1217,42 @@ const villageArt=(()=>{
         stamp(c,10+id,0,0,188,122,(z,rand)=>ruin(z,rand,id));
         remnant(c,id,t);c.restore();continue
       }
-      if(!id)smoke(c,t);
+      if(!id)smoke(c,-46,-126,t,1,power?1:.21);
       stamp(c,id,0,0,188,148,(z,rand)=>storefront(z,rand,id));
       for(let a of [-18,18]){
-        glowStreet(c,a,-32,t,n);
-        glow(c,a,-2,22,'#ff8d23',.28+n*.35,7)
+        glowStreet(c,a,-32,t,n,a,power);
+        glow(c,a,-2,22,'#ff8d23',power*(.28+n*.35),7)
       }
-      glow(c,0,-32,38,'#ff8520',.36+n*.3);
+      glow(c,0,-32,38,'#ff8520',power*(.36+n*.3));
       if(!id){
-        hearth(c,t,n);glow(c,4,-87,41,'#ff6217',.48,21);glow(c,-46,-122,27,'#ff5323',.64,15)
+        if(!power)closePane(c,31,-45,14,14);
+        // Keep the forge alive even after the shop windows go dark.
+        hearth(c,t,n);glow(c,4,-87,41,'#ff6217',.48*power,21);glow(c,-46,-122,27,'#ff5323',.64*power,15)
       }else if(id===1){
         for(let x of [-46,46])bluePennant(c,x,t+x*.51);
         glow(c,0,-71,18,'#359cfe',.39);
-        for(let a of [-46,46])glow(c,a,-59,26,'#ff8a26',.58);
+        for(let a of [-46,46]){
+          if(!power){
+            for(let u of [a-5,a+5])p(c,'#211d3ac7',[u-2,-51,u-2,-66,u,-69,u+3,-66,u+3,-51])
+          }else glow(c,a,-59,26,'#ff8a26',.58*power)
+        }
       }else{
-        cat(c,t);
-        for(let a of [-30,30])glow(c,a,-63,32,'#ff8124',.55);
-        glowStreet(c,-6,-91,t,n);
-        glow(c,-36,-32,31,'#ff8723',.56)
+        if(!alarm)cat(c,t);
+        if(!power){
+          closePane(c,-45,-38,19,16);
+          for(let a of [-30,30])closePane(c,a-6,-69,12,11);
+          oval(c,'#211d3ac7',-6,-91,11)
+        }else{
+          for(let a of [-30,30])glow(c,a,-63,32,'#ff8124',.55*power);
+          glowStreet(c,-6,-91,t,n,-6,power);
+          glow(c,-36,-32,31,'#ff8723',.56*power)
+        }
       }
       if(raising)c.globalAlpha=raising.owner;
-      merchant(c,id,t);
+      if(!alarm)merchant(c,id,t);
       c.restore()
     }
     c.restore()
   }
-  return {draw,merchant,cat}
+  return {draw,merchant,cat,smoke}
 })();

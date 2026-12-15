@@ -4,22 +4,173 @@
 const seaArt=(()=>{
   const sites=[{x:475,y:370},{x:641,y:306},{x:302,y:437},{x:782,y:488},
     {x:778,y:157},{x:313,y:259},{x:613,y:546}];
-  const W=1100,H=700,sky='#14132c',dark='#140f21',night='#251b34',
-    basalt='#3a2b49',stone='#645070',clay='#ae756e',cream='#ffefb7',gold='#ffbc64',
-    hues=['#6df9fa','#ffad48','#87fbb3','#ff485d','#ffc462','#9adcff','#ea85cc'],sides=[-1,1];
-  const motion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const W=1100,H=700,sky='#091520',dark='#08101b',night='#102536',
+    basalt='#223346',stone='#536175',clay='#c88b6a',cream='#f8edce',gold='#edbd74',
+    hues=['#84d8c2','#ffac51','#8bcf9b','#f56552','#ffd58a','#9adcff','#f4a7b1'],sides=[-1,1];
+  const motion=typeof matchMedia==='function'&&(globalThis.gameAccess?.motion||matchMedia('(prefers-reduced-motion: reduce)'));
   const bankColors=[
-    ['#484675','#5a5385','#826d96','#9882a6','#ada1c1'],
-    ['#5f5078','#7d6589','#a07a97','#cc938f','#ffc8a2'],
-    ['#463860','#5b4975','#82628b','#9c7b9c','#d3a7a2'],
-    ['#343059','#413967','#564776','#71608f','#9585af'],
-    ['#1f2145','#292951','#353461','#4d4877','#696897'],
-    ['#141733','#1d2140','#29294a','#39365e','#554f7a']
+    ['#233f51','#2d5060','#466c78','#618590','#8daaa5'],
+    ['#304859','#435d66','#767979','#b08c75','#f6c986'],
+    ['#1d3446','#364d5a','#516872','#788482','#bd9e80'],
+    ['#132b3c','#203d50','#36586a','#496a74','#709491'],
+    ['#0d202f','#122c3c','#204054','#325061','#477582'],
+    ['#08151f','#0b1e2c','#122d3d','#234451','#3c5961']
   ];
   const clouds=[],rim=[],isles=new Map(),air=[];
   let atlas,rose,ship;
   function diamond(c,x,y,r,col){
     poly(c,col,[x,y-r,x+r,y,x,y+r+1,x-r,y])
+  }
+  // The cabinet and the chart share one little enamel portrait per ruler.
+  const portraits=[];
+  function portrait(id){
+    if(portraits[id])return portraits[id];
+    const c=sheet(23,23),brass='#ac673e',red='#e35348',ice='#acfff3';
+    oval(c,dark,11,11,11);oval(c,brass,11,11,10);oval(c,gold,11,10,10,9);
+    oval(c,night,11,11,9);oval(c,'#183145',10,10,7);
+    if(id===1){ // Bellwake's shift bell
+      oval(c,gold,11,17,1);oval(c,brass,11,11,4,5);oval(c,gold,10,11,3,5);
+      rect(c,cream,8,10,1,3);rect(c,brass,6,14,11,2);rect(c,cream,6,14,9);
+      for(const d of sides){
+        line(c,red,11,6,11+4*d,4,2);line(c,red,11,6,11+5*d,8)
+      }
+      rect(c,'#ffab84',10,5,3,2)
+    }else if(id===2){ // A bead of tide beneath the crown
+      poly(c,'#46b4ac',[4,6,8,10,11,4,14,10,18,6,16,14,6,14]);
+      for(const x of [5,11,17])diamond(c,x,x===11?5:7,1,ice);
+      rect(c,gold,6,13,11);rect(c,ice,7,11,9);diamond(c,11,10,2,night);
+      diamond(c,11,10,1,gold);diamond(c,11,17,1,ice)
+    }else if(id===3){
+      oval(c,'#ae414f',11,12,5,6);oval(c,'#f37d78',11,10,4,6);
+      oval(c,'#ffc298',10,9,3,4);rect(c,cream,9,6,2,2);
+      for(const [x,y] of [[8,12],[11,10],[14,12],[11,15]]){
+        oval(c,'#892e46',x,y,1);rect(c,cream,x,y)
+      }
+    }else if(id===4){
+      for(const x of [7,13])rect(c,red,x,10,3,8);
+      oval(c,brass,11,10,6);oval(c,gold,11,9,6);oval(c,'#aa3935',11,9,5);
+      for(let i=0;i<8;i++)rect(c,gold,11+4*cos(PI*i/4),9+4*sin(PI*i/4));
+      oval(c,gold,11,9,2);rect(c,cream,10,8,2,2)
+    }else if(id===5){
+      oval(c,gold,11,6,2);oval(c,night,11,6,1);
+      rect(c,'#4e96b1',7,8,9,9);rect(c,'#7ffcff',8,9,7,7);
+      oval(c,cream,11,13,2,3);rect(c,gold,6,8,11);rect(c,gold,6,16,11);
+      rect(c,brass,8,17,7)
+    }else{
+      for(let i=0;i<4;i++){
+        const x=5+i*3,y=5+i;
+        rect(c,'#a36aa3',x,y,3,14-2*i);rect(c,'#ffb4c8',x,y,1,13-2*i);
+        rect(c,cream,x,y,3);rect(c,night,x+2,y+1,1,13-2*i)
+      }
+      rect(c,gold,5,10,12);diamond(c,16,5,1,cream)
+    }
+    return portraits[id]=c.canvas
+  }
+  function keepsake(id){
+    const stamp=portrait(id),copy=sheet(stamp.width,stamp.height);
+    copy.drawImage(stamp,0,0);copy.canvas.setAttribute('aria-hidden','true');
+    return copy.canvas
+  }
+  // Locals mark their routes in thread. The same charge appears on the
+  // route index and the larger standard beside each town's name.
+  function badge(id,large=false){
+    const z=large?sheet(29,36):sheet(19,19);
+    const cloth=['#277169','#aa4031','#345d60','#842b36','#9e5126','#2a526b','#65374d'][id];
+    const pale=['#adedd5','#ffcd75','#b1dbc1','#ff9981','#ffd981','#b1dce0','#ffc3bb'][id];
+    const thread=large?cream:pale,trim=large?pale:'#b8875a';
+    z.canvas.className=large?'standard':'charge';
+    z.canvas.setAttribute('aria-hidden','true');
+    if(large){
+      for(let y=3;y<35;y++){
+        const half=11-Math.max(0,y-24);
+        rect(z,dark,13-half,y+1,half*2+3);
+        rect(z,y>24?'#ce8c49':'#855433',14-half,y,half*2+1);
+        rect(z,cloth,15-half,y,half*2-1);
+        rect(z,'#09152038',15-half,y,2);
+        if(y%2)rect(z,'#07121524',14,y,half)
+      }
+      for(const x of [5,23])for(let y=7;y<23;y+=3)rect(z,pale+'9c',x,y,1,2);
+      rect(z,dark,0,1,29,4);rect(z,'#99603f',1,2,27,2);rect(z,trim,1,2,27);
+      for(const x of [2,26]){diamond(z,x,2,2,gold);rect(z,cream,x-1,1)}
+      for(const x of [7,19]){rect(z,cloth,x,0,3,5);rect(z,pale,x,0,1,5)}
+      diamond(z,14,28,2,trim);rect(z,cream,14,28);
+      z.translate(14,15)
+    }else z.translate(9,9);
+    if(id<2){
+      // Sanctuary's bell is winged. Orra's is bound in a heavy yoke.
+      if(id===0)for(const d of sides){
+        for(let j=0;j<3;j++)line(z,trim,d*5,-3+j*3,d*(9-j),-5+j*4,1);
+        for(let j=0;j<3;j++)line(z,thread,d*5,-2+j*3,d*(8-j),-3+j*4)
+      }
+      if(id===1){
+        rect(z,trim,-7,-6,15);rect(z,thread,-6,-5,13);
+        for(const d of sides)rect(z,trim,d*7,-5,1,3)
+      }
+      rect(z,thread,-1,-8,3,2);
+      const r=id?5:3;
+      oval(z,thread,0,-1,r,r);
+      rect(z,thread,-r,-1,r*2+1,4);
+      rect(z,trim,-r-1,3,r*2+3,2);
+      rect(z,thread,-r-2,5,r*2+5);
+      rect(z,cloth,-r+1,-1,1,4);
+      rect(z,trim,-1,7,3,2)
+    }else if(id===2){
+      // The king's crown is almost submerged.
+      poly(z,thread,[-8,-5,-3,-1,0,-8,3,-1,8,-5,5,2,-5,2]);
+      diamond(z,0,-1,2,cloth);
+      for(let j=0;j<2;j++)for(let x=-8;x<=8;x++)rect(z,j?trim:thread,x,4+j*3+round(sin(x*.74)));
+    }else if(id===3){
+      // A watching eye between two rows of teeth.
+      for(const d of sides)for(const x of [-5,0,5]){
+        const y=d*(x?5:8);
+        poly(z,trim,[x-2,y,x+2,y,x,y-4*d])
+      }
+      diamond(z,0,0,5,thread);rect(z,thread,-6,0,13);oval(z,cloth,0,0,2,3);rect(z,trim,0,-1,1,3)
+    }else if(id===4){
+      for(let j=0;j<8;j++){
+        const a=j*tau/8;
+        line(z,trim,5*cos(a),5*sin(a),8*cos(a),8*sin(a))
+      }
+      oval(z,thread,0,0,4);oval(z,cloth,0,0,2);rect(z,trim,0,0)
+    }else if(id===5){
+      // A skiff under a single sail.
+      rect(z,thread,-1,-8,1,12);poly(z,trim,[0,-7,7,1,0,1]);
+      poly(z,thread,[-3,-5,-7,1,-3,1]);poly(z,thread,[-9,3,9,3,5,6,-5,6]);
+      rect(z,trim,-3,7,7)
+    }else{
+      for(const x of [-6,-3,0,3,6]){
+        const y=abs(x)-8;
+        rect(z,x%2?trim:thread,x-1,y,2,13-abs(x)*1.5);
+        rect(z,cloth,x-1,y+1,2)
+      }
+      for(const d of sides)line(z,trim,d*8,1,0,8)
+    }
+    return z.canvas
+  }
+  // Bevels, corner hinges and a graduated rule. World ticks track the
+  // camera. The raid sections use their own scale with a fixed origin.
+  function rule(z,w,h,left=0,top=0){
+    const ink='#0a1724d9',brass='#cb9a60',pale='#f4d790';
+    for(const d of sides){
+      const u=d<0?0:w-1,v=d<0?0:h-1;
+      rect(z,ink,0,d<0?0:h-4,w,4);rect(z,ink,d<0?0:w-4,0,4,h);
+      rect(z,brass,0,v-d*2,w);rect(z,brass,u-d*2,0,1,h);
+      for(let i=8-(left%8);i<w;i+=8){
+        const m=(left+i)%80===0?5:(left+i)%40===0?3:1;
+        rect(z,m===5?pale:'#c6a26aa1',i,d>0?h-3-m:3,1,m)
+      }
+      for(let i=8-(top%8);i<h;i+=8){
+        const m=(top+i)%80===0?5:(top+i)%40===0?3:1;
+        rect(z,m===5?pale:'#c6a26aa1',d>0?w-3-m:3,i,m,1)
+      }
+    }
+    for(const d of sides)for(const f of sides){
+      const x=d<0?2:w-3,y=f<0?2:h-3;
+      for(let j=0;j<11;j++)rect(z,'#76482f',x-j*d,y,1,(11-j)*-f);
+      line(z,pale,x-14*d,y,x,y);line(z,pale,x,y,x,y-14*f);
+      line(z,brass,x-11*d,y,x,y-11*f);
+      diamond(z,x-d*3,y-f*3,2,dark);diamond(z,x-d*3,y-f*3,1,pale)
+    }
   }
   // Each bank has three scalloped ridges. The thin lights along their upper
   // surfaces are broken into patches, picked out by the slanting moonlight.
@@ -62,8 +213,8 @@ const seaArt=(()=>{
     return z.canvas
   }
   function moon(z,x,y,r){
-    glow(z,x,y,r*6,'#9494d9',.62);
-    glow(z,x,y,r*2,'#f2b787',.48);
+    glow(z,x,y,r*6,'#6fa2a2',.52);
+    glow(z,x,y,r*2,'#f2b787',.4);
     oval(z,'#f2e0c5',x,y,r);oval(z,'#ffeecb',x,y-1,r-1);
     for(const [u,v,m] of [[-7,-4,3],[-4,-2,2],[3,7,3],[5,3,1],[-5,-10,1],[8,-6,2]])oval(z,'#eed0ae',x+u,y+v,m);
     glow(z,x,y,58,'#ffecc2',.24);
@@ -86,9 +237,9 @@ const seaArt=(()=>{
   }
   function bake(){
     const z=sheet(W,H),r=randomSeed(918293);
-    rect(z,vertical(z,0,H,[[0,'#0c0d21'],[.24,'#191636'],[.39,'#373561'],[.5,'#826589'],
-      [.59,'#d68a7e'],[.7,'#533f67'],[.9,'#221d40'],[1,'#111127']]),0,0,W,H);
-    for(let i=0;i<3100;i++){
+    rect(z,vertical(z,0,H,[[0,'#07131f'],[.24,'#0b2534'],[.39,'#234c5c'],[.5,'#627e80'],
+      [.59,'#cd956a'],[.7,'#2d485c'],[.9,'#142e3e'],[1,sky]]),0,0,W,H);
+    for(let i=0;i<1740;i++){
       const x=r(0,W),y=r(0,510);
       if(i%86===0){speck(z,x,y,1,'#ffe8b4');glow(z,x,y,6,'#ffd391',.36)}
       else rect(z,['#fff2c655','#ccddff55','#ffd4a487','#fff6dc33'][i%4],x,y)
@@ -103,7 +254,7 @@ const seaArt=(()=>{
       clouds.push(variants)
     }
     // Long celestial streamers and archipelagos disappearing behind cloud.
-    moon(z,376,273,15);
+    moon(z,490,238,17);
     for(const [x,y,w] of [[146,219,42],[835,218,20],[570,126,44],[953,319,39],[449,295,15],[223,340,27],[514,302,16],[91,506,28]])remnant(z,x,y,w,r);
     for(let j=0;j<96;j++){
       const x=r(0,W),y=r(218,417),w=r(10,66);
@@ -118,7 +269,7 @@ const seaArt=(()=>{
       }
       z.globalAlpha=1
     }
-    glow(z,371,288,166,'#ffe2a3',.145,140);
+    glow(z,490,239,166,'#ffe2a3',.145,140);
     for(let j=0;j<105;j++){
       const x=r(0,W),y=r(0,H),w=r(7,34);
       rect(z,'#fff2c214',x,y,w);rect(z,'#fff2c211',x+w*.35,y+2,w*.5)
@@ -126,6 +277,15 @@ const seaArt=(()=>{
     glow(z,749,453,91,'#ff6666',.15);
     for(let i=0;i<95;i++)air.push([r(-160,W+130),r(5,H+30),floor(r(0,3)),floor(r(2,6)),r(0,tau),r(.6,1.35)]);
     for(let i=0;i<sites.length;i++)shadeBank(z,sites[i],i);
+    // Rhumb lines and sighting marks are inked on the chart itself.
+    // Their ticks stay aligned to the moving brass scales at its edges.
+    for(let x=0;x<W;x+=80)rect(z,'#d1dfc018',x,0,1,H);
+    for(let y=0;y<H;y+=80)rect(z,'#d1dfc018',0,y,W);
+    for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)speck(z,x,y,2,'#e4ddad55');
+    for(let i=1;i<16;i++)if(i%4!==0){
+      const {x,y}=sites[0],a=i*tau/16;
+      line(z,'#f6d59619',x,y,x+1060*cos(a),y+1060*sin(a))
+    }
     atlas=z.canvas
   }
   function shadeBank(z,site,i){
@@ -139,11 +299,11 @@ const seaArt=(()=>{
     const key=id*4+2*Number(spent)+Number(fog);
     if(isles.has(key))return isles.get(key);
     const z=sheet(142,120),r=randomSeed(75981+id*673),c=hues[id];
-    const pale=fog?'#534a66':spent?'#776170':gold;
-    const body=fog?'#383456':spent?'#504558':stone;
-    const edge=fog?'#484362':spent?'#665768':clay;
-    const wall=fog?'#2a2548':spent?'#292039':basalt;
-    const shade=fog?'#201e3e':dark,light=fog?'#413958':spent?'#2f2639':cream;
+    const pale=fog?'#44606e':spent?'#776170':gold;
+    const body=fog?'#233e50':spent?'#504558':stone;
+    const edge=fog?'#365064':spent?'#665768':clay;
+    const wall=fog?'#122838':spent?'#292039':basalt;
+    const shade=fog?'#0f2230':dark,light=fog?'#334c58':spent?'#2f2639':cream;
     const width=[41,35,43,52,54,32,44][id];
     z.translate(71,75);
     // Hanging basalt galleries and small outliers around the broken ledge.
@@ -183,8 +343,8 @@ const seaArt=(()=>{
         for(let k=0;k<roof;k++){
           const a=round((w+1)*Math.pow(1-k/roof,1.5));
           rect(z,shade,x-a-1,y-k,a*2+3);
-          rect(z,fog||spent?wall:red?'#8e3643':'#413761',x-a,y-k,a*2+1);
-          rect(z,fog||spent?body:red?'#dc5940':'#746ca2',x-a,y-k,Math.max(1,a));
+          rect(z,fog||spent?wall:red?'#8e3643':'#22505a',x-a,y-k,a*2+1);
+          rect(z,fog||spent?body:red?'#dc5940':'#4d9d98',x-a,y-k,Math.max(1,a));
           if(k%4===0)rect(z,shade,x-a,y-k,a*2+1);
           rect(z,k%4===0?pale:edge,x-a,y-k)
         }
@@ -221,6 +381,18 @@ const seaArt=(()=>{
       tower(9,-9,6,21,15,true);tower(-4,-11,4,21,0);
       tower(-15,-7,5,29,12,true);tower(-3,-6,6,20,7,true);
       for(const x of [-28,26])tower(x,-4,5,19,11,true);
+      // The arch of the belfry is legible from the first glimpse through fog.
+      block(-3,-16,7,30);
+      for(const d of sides){
+        line(z,shade,-3,-63,-3+10*d,-45,2);
+        line(z,pale,-3,-60,-3+9*d,-45);
+      }
+      poly(z,shade,[-11,-46,-3,-61,5,-46]);
+      rect(z,pale,-11,-46,17);
+      oval(z,shade,-3,-37,5);rect(z,shade,-8,-37,11,9);
+      const bronze=fog?'#947556':pale;
+      oval(z,bronze,-3,-37,3);rect(z,bronze,-6,-37,7,4);
+      rect(z,bronze,-7,-33,9,2);rect(z,light,-5,-38,1,5);rect(z,bronze,-4,-30,3,2);
       block(0,-4,26,10);
       for(let x=-26;x<=26;x+=4){rect(z,shade,x,-16,2,4);rect(z,pale,x,-16,2)}
       for(let x=-20;x<=20;x+=5)lantern(x,-10,1,2);
@@ -341,7 +513,7 @@ const seaArt=(()=>{
     if(rose)return rose;
     const z=sheet(68,68);
     z.translate(34,34);
-    glow(z,0,0,33,'#ffb745',.2);
+    oval(z,'#091520a9',0,0,24);
     for(let i=0;i<160;i++){
       const a=tau*i/160,l=i%5?22:20;
       line(z,'#e6bd7388',cos(a)*l,sin(a)*l,cos(a)*22,sin(a)*22);
@@ -349,9 +521,9 @@ const seaArt=(()=>{
     }
     for(let i=7;i>=0;i--){
       const a=tau*i/8,x=cos(a),y=sin(a),l=i%2?16:27;
-      poly(z,'#3e3347',[4*y,-4*x,x*l,y*l,-4*y,4*x,-x*4,-y*4]);
-      poly(z,i===6?'#fff5ce':'#c99356',[3*y,-3*x,x*l,y*l,0,0]);
-      line(z,'#fdcb81',x*l,y*l,-3*y,3*x)
+      poly(z,i===6?'#993531':'#223846',[4*y,-4*x,x*l,y*l,-4*y,4*x,-x*4,-y*4]);
+      poly(z,i===6?'#ff7552':i%2?'#af8250':cream,[3*y,-3*x,x*l,y*l,0,0]);
+      line(z,i===6?'#ffb672':gold,x*l,y*l,-3*y,3*x)
     }
     diamond(z,0,0,6,night);diamond(z,0,0,4,gold);diamond(z,0,0,3,'#206071');speck(z,0,0,1,cream);
     rose=z.canvas;return rose
@@ -556,6 +728,7 @@ const seaArt=(()=>{
           rect(z,light+'b0',17*sin(71*j+.34*t),v)
         }
       }
+      if(i&&!fog&&(state.keepsakes&1<<i))z.drawImage(portrait(i),26,-55);
       if(i===at&&!state.flight){
         const u=-46,v=-55+round(2*sin(1.4*t));
         z.drawImage(balloon(),u-26,v-17);
@@ -575,15 +748,12 @@ const seaArt=(()=>{
     }
     z.restore();
     z.save();
-    z.globalAlpha=.82;z.drawImage(compass(),2,2);
-    z.globalAlpha=1;
-    for(const d of sides)for(const f of sides){
-      const x=d<0?3:width-4,y=f<0?3:height-4;
-      line(z,'#e4bc75aa',x,y,x-d*14,y);line(z,'#e4bc75aa',x,y,x,y-f*14);
-      diamond(z,x-d*4,y-f*4,2,gold)
+    if(selected>=0){
+      z.drawImage(compass(),5,5);
+      rule(z,width,height,left,top)
     }
     z.restore()
   }
-  return {sites,draw}
+  return {sites,draw,badge,keepsake,portrait,rule,isle,balloon}
 })();
 
