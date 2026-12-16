@@ -23,6 +23,8 @@
   // Keep one wind, water and fire bed running. Each space retunes those beds
   // and fades its short, local sounds independently of the score and combat.
   const town  = {cutoff:402, breeze:1,    water:1,   wet:.38, score:1};
+  const grove = {cutoff:649, breeze:.72, water:.86, wet:.28, score:.74};
+  const cavern={cutoff:191, breeze:.51, water:.78, wet:.68, score:.74};
   const lodge = {cutoff:213, breeze:.38,  water:.07, wet:.19, score:.82};
   const deck  = {cutoff:586, breeze:1.5, water:0, wet:.24, score:.52};
   const roots = {cutoff:284, breeze:1.32, water:.35, wet:.47, score:.74};
@@ -138,7 +140,7 @@
     background=gain(roomGate,1);
     breathing=!(preview||current?.mode==='ashes');
     music = gain(orchestra, home || drop ? 0 : area.score);
-    for (const room of [town, lodge, deck, roots, glass, solar, ...islands]) room.bus = gain(background, 0);
+    for (const room of [town, lodge, deck, roots, glass, solar, grove, cavern, ...islands]) room.bus = gain(background, 0);
     valley();
     const wave = harmonics => ctx.createPeriodicWave(
       new Float32Array(harmonics.length), Float32Array.from(harmonics));
@@ -355,6 +357,27 @@
       sample:2, rate:.76,
       swing(t,p,d) { tone(t, reed, 87*p, .079, .048, .49, -d, 41); },
       contact(t,v,d) { tone(t+.034, reed, 173, .092*v, .019, .67, d, 46); }
+    },
+    { // Hearthblade carries a short, bright ring from Bo's anvil.
+      sample:0, rate:1.09,
+      swing(t,p,d) { rush(t, 810, 2700, 465, .069*p, .014, .17, d); },
+      contact(t,v,d) { tone(t+.012, harp, 784, .048*v, .002, .31, d, 769); }
+    },
+    { // Slime Sword. A bubble stretches, then pops in two pitches.
+      sample:3, rate:1.14,
+      swing(t,p,d) { tone(t, 'sine', 217*p, .033, .008, .11, d, 490*p); },
+      contact(t,v,d) {
+        tone(t+.018, 'sine', 390, .058*v, .005, .09, d, 131);
+        tone(t+.087, 'sine', 617, .027*v, .005, .08, -d, 335)
+      }
+    },
+    { // Rock Sword. Loose grit arrives just after the low stone knock.
+      sample:2, rate:.93,
+      swing(t,p,d) { rush(t, 460, 1260*p, 212, .083, .022, .21, d); },
+      contact(t,v,d) {
+        tone(t, reed, 153, .06*v, .002, .15, d, 86);
+        rustle(t+.031, 1790, .057*v, .003, .13, -d)
+      }
     }
   ];
 
@@ -599,7 +622,7 @@
     duckUntil=0;duckLevel=1
   }
 
-  // Only the smith follows the render clock. His sparks start at phase .65.
+  // The smith follows the render clock. His sparks start at phase .65.
   // A skipped swing or a muted frame never generates a catch-up clang.
   function place(g, clock = g.elapsed || 0) {
     current=g;
@@ -643,6 +666,11 @@
       localFire = .34 * clamp(1 - Math.abs(distanceToFire) / 93);
       return;
     }
+    if(g.mine||g.woods){
+      area=g.mine?cavern:grove;
+      localFire=distanceToFire=0;
+      return
+    }
     area = town;
     distanceToFire = (home ? 135 : 226) - listener;
     if (home) {
@@ -677,6 +705,11 @@
       nextGroan = t + random(4.5, 8);
       nextWheel = t + random(.3, 1.6);
       nextBell = t + random(7, 16);
+    }
+    if (area === cavern) nextBurb=t+random(.23,.66);
+    if (area === grove) {
+      nextBird=t+random(1.4,3.8);
+      nextBurb=t+random(.26,.91)
     }
     if (area === town) {
       nextPick = t + .36;
@@ -1091,6 +1124,78 @@
     return true;
   }
 
+  // The mill is silent on the first morning. Use its existing water stem
+  // for distant rain and let the roof absorb the higher frequencies.
+  let nextRain=0,waterCutoff=1830;
+  function morning(){
+    const s=current?.campaign;
+    return area!==cavern && home && s && !s.legacy && !s.returns &&
+      (current.mode==='lodge'||current.mode==='talk'||current.mode==='play') ? s.stage : 5
+  }
+  function showers(t,stage){
+    const inside=area===lodge,woods=area===grove;
+    const rain=stage<3?1:stage===3?.36:stage===4?.12:0;
+    const cutoff=rain?(inside?960:woods?1650:2450):1830;
+    if(cutoff!==waterCutoff)brook.cutoff.setTargetAtTime(waterCutoff=cutoff,t,.29);
+    if(!rain)return 0;
+    if(t>=nextRain){
+      // Uneven clusters of taps on the boards, or spatters on the road.
+      const pan=random(-.69,.29),weight=rain*(inside?.78:woods?.56:1);
+      for(let i=0;i<3;i++){
+        const at=t+.01+i*random(.042,.11);
+        rustle(at,random(860,1930)*(inside?.57:1),weight*random(.012,.027),
+          .004,random(.05,.13),pan+.07*i,area.bus)
+      }
+      if(inside)tone(t+.02,'sine',random(208,294),weight*.009,.004,.12,pan,154,area.bus);
+      nextRain=t+random(.29,.88)/Math.sqrt(rain)
+    }
+    return rain*(inside?.035:woods?.024:.053)*(1+.12*Math.sin(t*1.1))
+  }
+
+  // Under the canopy, drops fall one at a time and an occasional branch
+  // flexes overhead. The pond still has a voice on a dry return visit.
+  function canopy(t,cold){
+    const bus=grove.bus,pond=near(-830,240);
+    if(t>=nextDetail){
+      const side=random(-.62,.62),f=random(132,172);
+      rustle(t,554,.038,.27,1.17,side,bus);
+      tone(t+.18,reed,f,.009,.12,.69,side,f*.81,bus);
+      tone(t+.32,reed,f*1.53,.005,.07,.52,side,f*1.22,bus);
+      rustle(t+.35,1650,.021,.31,.89,-side,bus);
+      nextDetail=t+random(6,13)
+    }
+    if(t>=nextBurb){
+      const pan=pond>.3?bearing(-830):random(-.68,.68),f=random(405,610);
+      rustle(t,1820,.016,.008,.085,pan,bus);
+      tone(t+.008,'sine',f,.008+.005*pond,.005,.121,pan,f*1.62,bus);
+      nextBurb=t+random(.56,2.1)*(cold||pond>.3?1:3)
+    }
+    if(t>=nextBird)birds(t,(cold?.005:.01)*(1-.75*night),random(-.74,.74))
+  }
+
+  // The stream is loudest at the flooded rails. Scatter solitary drops
+  // through the rest of the tunnels and let their echoes cross the player.
+  function tunnels(t,pond){
+    const bus=cavern.bus;
+    if(t>=nextBurb){
+      const pan=pond>.3?bearing(582):random(-.72,.72),f=random(337,692);
+      const v=.012+.006*pond;
+      rustle(t,1800,.018,.006,.084,pan,bus);
+      tone(t,'sine',f,v,.004,.139,pan,f*1.49,bus);
+      tone(t+.17,'sine',f,v*.39,.016,.29,-pan,f*1.36,bus);
+      nextBurb=t+random(.79,3.42)*(1-.61*pond)
+    }
+    if(t>=nextDetail){
+      // Creak of a timber support and the sympathetic ring of stone.
+      const x=listener<489?236:listener<930?742:1118;
+      const pan=bearing(x),f=hz(x===236?69:x===742?65:62);
+      rustle(t,421,.033,.16,1.07,-pan,bus);
+      tone(t+.06,reed,137,.008,.17,.66,-pan,104,bus);
+      tone(t+.31,'sine',f,.003+.007*near(x,285),.032,2.86,pan,f*.998,bus);
+      nextDetail=t+random(7.2,14)
+    }
+  }
+
   function settlement(t) {
     const view = street && typeof homeLife !== 'undefined' && homeLife.view(street);
     const playing = scenePhase==='home'||view&&streetSong(t,view);
@@ -1238,7 +1343,7 @@
     const key=preview?'folio':current?.passage?.kind||lane||(area===lodge?'cabin':'open');
     if(key===roomKey)return;
     roomKey=key;
-    const stone=['below','vault','spire'].includes(key);
+    const stone=area===cavern||['below','vault','spire'].includes(key);
     const snug=area===lodge||key==='forge';
     const outside=key==='roof'||key==='deck';
     const wet=preview ? .25 : stone ? .68 : snug ? .19 : outside ? .15 : area.wet;
@@ -1259,22 +1364,30 @@
       if(hush){restoreRoom();environment?.reset()}
     }
     if(scenePhase==='ashes')ferry?.reset(t);
-    sanctuary?.tick(current,t,scenePhase);
+    const stage=morning(),cold=stage<3;
+    sanctuary?.tick(current,t,area===grove?'woods':cold?'cold':scenePhase);
     if(current)islandScore?.tick(current,t,scenePhase);
     if(hush)return;
-    if(current)environment?.tick(current,t,scenePhase);
+    if(cold)environment?.reset();
+    else if(current)environment?.tick(current,t,scenePhase);
     if (!scenePhase && !localMusic && nextBar < t + .24) phrase(Math.max(t + .02, nextBar));
-    const warmth = area === town && !home ? fire : localFire;
+    const warmth = cold ? localFire*.32 : area === town && !home ? fire : localFire;
     const gust = drop ? strain * strain * (.082 + .034 * Math.sin(t * 1.4)) : 0;
-    const water = home ? (home.mill ? .24 + .84 * near(140, 497) : 0) : 1;
+    const water = area===cavern ? near(582,263) : area===grove ? near(-830,240) :
+      home ? (home.mill ? .24 + .84 * near(140, 497) : 0) : 1;
     wind.level.setTargetAtTime(area.breeze * (.043 + .018 * Math.sin(t * .58) + speed * .042) + gust, t, .52);
-    brook.level.setTargetAtTime(area.water * water * (.029 + .006 * Math.cos(t * 1.3)), t, .34);
+    const rain=showers(t,stage);
+    const stream=area.water*water*(.029+.006*Math.cos(t*1.3));
+    brook.level.setTargetAtTime(area===grove?rain+stream:rain||stream,t,.34);
     hearth.level.setTargetAtTime(.073 * warmth * random(.7, 1.15), t, .16);
     if (warmth > .08 && t > nextPop) {
       const pan = Math.max(-.58, Math.min(.58, distanceToFire / 186)) + random(-.1, .1);
       rustle(t, random(620, 3750), random(.02, .077) * warmth, .002, random(.025, .15), pan, area.bus);
-      nextPop = t + random(.09, .61);
+      nextPop = t + (cold?random(1.42,3.4):random(.09,.61));
     }
+    if(area===cavern)return tunnels(t,water);
+    if(area===grove)return canopy(t,cold);
+    if(cold)return;
     if (drop) return airborne(t);
     if (home) return settlement(t);
     if (area !== town) {
@@ -1304,8 +1417,11 @@
   }
 
   const spacing = {
+    oreSplit:.13, stoneThump:.12, shellPop:.044, stoneFall:.52, chestOpen:.38, mendHearth:.68,
+    slimeLand:.14, slimePop:.035, woodSnap:.105,
     welcomeHome:3, supper:1.1, mended:1.2, guestGift:1.3,
     step:.081, wade:.081, strike:.035, pottery:.164, harvest:.12, crumble:.28, bell:.85, echo:.38,
+    airlift:1.1, fogSignal:1.5, fogReply:1.5, forwardMast:1.8,
     shiftBell:1.6, waylamp1:.4, waylamp2:.4, waylamp3:.4, castPour:1, quench:.8, firstPeal:2, lastLight:1.6,
     invoke:.17, unleash:.09, unbound:.22,
     rulerArrival:.8, rulerTurn:.6, rulerFall:.9,
@@ -1324,6 +1440,84 @@
     const run = (notes, dt, volume) => notes.forEach((n, i) =>
       pluck(t + i * dt, n, volume, random(-.23, .23)));
     switch (name) {
+      case 'oreSplit': {
+        const pan=.68*Math.tanh(a/103),f=random(641,749);
+        rustle(t,2240,.074,.001,.097,pan);
+        tone(t,harp,219,.058,.003,.128,pan,101);
+        tone(t+.016,'sine',f,.033,.002,.79,pan,f*.984);
+        for(const [dt,m] of [[.062,1.43],[.121,1.77],[.209,1.21]]){
+          rustle(t+dt,1750,.022,.002,.06,pan);
+          tone(t+dt,'sine',f*m,.013,.004,.195,-pan*.4,f*m*.98)
+        }
+        break
+      }
+      case 'stoneThump':
+      case 'stoneFall': {
+        // One heavy foot or a cascading collapse. Aim the first hit
+        // straight at the source, then scatter the smaller fragments.
+        const fall=name==='stoneFall',pan=.79*Math.tanh(a/130);
+        const v=(fall?.084:.067)*(1-.87*clamp(Math.abs(a)/380));
+        tone(t,reed,fall?132:167,v,.005,fall?.78:.38,pan,49);
+        tone(t+.018,'sine',91,v*.86,.031,fall?1.2:.44,pan,43);
+        rustle(t,460,v,.005,fall?.54:.26,pan);
+        for(let i=0;i<(fall?7:2);i++){
+          const side=pan*.47+random(-.39,.39),at=t+.046+i*random(.067,.104);
+          const w=v*.63/(1+i*.31);
+          rustle(at,random(870,2210),w,.003,.13,side);
+          tone(at,harp,random(211,352),w*.78,.009,.172,side,114)
+        }
+        if(fall)tone(t+.41,'sine',hz(62),.022,.11,2.6,-pan,hz(62));
+        break
+      }
+      case 'shellPop': {
+        const pan=.7*Math.tanh(a/119),f=random(370,451);
+        rustle(t,1640,.063,.002,.078,pan);
+        tone(t,harp,f,.05,.002,.102,pan,f*.41);
+        tone(t+.053,harp,f*.69,.027,.003,.131,-pan*.65,133);
+        rustle(t+.09,2460,.028,.006,.094,pan);
+        break
+      }
+      case 'chestOpen': {
+        // Turn the brass catch, lift the lid, then hear two bright notes.
+        const pan=.57*Math.tanh(a/120);
+        tone(t,harp,727,.027,.002,.086,pan,542);
+        rustle(t,2860,.055,.003,.118,pan);
+        tone(t+.078,reed,172,.034,.026,.38,pan,248);
+        strings(t+.16,69,.037,-.15,1.35,voices);
+        strings(t+.29,74,.029,.18,1.93,voices);
+        break
+      }
+      case 'mendHearth': {
+        const pan=.52*Math.tanh(a/113);
+        tone(t,harp,214,.068,.003,.235,pan,109);
+        rustle(t+.083,648,.067,.11,.82,pan);
+        for(const [i,n] of shiftNotes.entries())strings(t+.15+i*.143,n,.038,pan*.5+(i-1)*.21,1.8,voices);
+        peal(t+.49,hz(62),.024,pan);
+        break
+      }
+      case 'slimeLand':
+      case 'slimePop': {
+        // A soft falling pitch on compression and a rising bubble as the
+        // jelly springs back. Falloff keeps the next clearing quiet.
+        const pop=name==='slimePop',pan=.74*Math.tanh(a/92);
+        const v=(pop?.068:.033)*clamp(1-Math.abs(a)/225);
+        if(!v)break;
+        const f=random(162,208);
+        tone(t,'sine',f,v,.005,.132,pan,f*.47);
+        rustle(t,790,v*.55,.006,.082,pan);
+        tone(t+.036,'sine',f*1.27,v*.69,.007,.146,pan,f*(pop?3.12:1.87));
+        if(pop)tone(t+.096,'sine',f*2.17,v*.36,.004,.111,pan*.76,f*4.31);
+        break
+      }
+      case 'woodSnap': {
+        const pan=.63*Math.tanh(a/115);
+        // The splinter cracks first, then the two halves knock together.
+        rustle(t,2840,.078,.002,.066,pan);
+        tone(t,harp,random(306,341),.062,.002,.092,pan,156);
+        rustle(t+.045,1390,.046,.004,.117,pan);
+        tone(t+.08,harp,185,.041,.004,.194,-pan,97);
+        break
+      }
       case 'welcomeHome':
         // The musician plays the street pickup. Two voices answer from
         // either end of the quay as the last note settles.
@@ -1511,6 +1705,33 @@
       case 'lastLight':
         shiftCall(t, name);
         break;
+      case 'airlift':
+        rustle(t, 2030, .076, .003, .11, -.1);
+        tone(t, 'triangle', 188, .083, .007, .32, -.12);
+        rush(t+.05, 210, 1380, 440, .092, .38, 1.34, .14);
+        waylamp(t+.71, 1);
+        break;
+      case 'forwardMast':
+        // Ratchet up, cloth catches the wind, then the ship answers.
+        for(let i=0;i<3;i++)tone(t+i*.095,harp,155+i*26,.052,.003,.09,-.18,73);
+        rustle(t+.17,1620,.049,.08,.42,.12);
+        waylamp(t+.27,1);
+        tone(t+.79,reed,hz(62),.043,.07,1.1,.32);
+        tone(t+.84,'sine',hz(69),.031,.05,1.25,.32);
+        break;
+      case 'fogSignal':
+      case 'fogReply': {
+        // The second flash is a fifth above the first. A softer pair
+        // answers from the far side of the stereo field on the crossing.
+        const aboard=name==='fogReply';
+        if(aboard)waylamp(t,0);
+        for(let i=0;i<2;i++){
+          const start=t+(aboard?.48:0)+i, f=hz(i?74:67);
+          tone(start,'sine',f,.046,.034,1.47,aboard?.36:-.14);
+          tone(start+.01,'sine',f*2.008,.011,.025,.87,.15)
+        }
+        break;
+      }
       case 'waylamp1':
       case 'waylamp2':
       case 'waylamp3':
@@ -1556,7 +1777,23 @@
         }
         break;
       }
+      case 'drip': {
+        // The animation sends a single contact as the drop hits the pail.
+        if(morning()>=3||area!==lodge)break;
+        const pan=Math.max(-.65,Math.min(.65,a/220));
+        const weight=1-.72*clamp(Math.abs(a)/300);
+        tone(t,'sine',random(449,519),weight*.015,.004,.097,pan,751,lodge.bus);
+        tone(t+.014,'sine',302,weight*.008,.008,.34,pan,301,lodge.bus);
+        break;
+      }
       case 'restore':
+        if(morning()===3){
+          rush(t,229,915,294,.085,.135,.82,0);
+          rustle(t+.045,1560,.043,.014,.21,-.12);
+          sanctuary?.kindle?.(t);
+          nextPop=t+.24;
+          break;
+        }
         tone(t, harp, 193, .076, .006, .31, -.17, 103);
         rustle(t, 816, .12, .012, .33, -.17);
         run([50, 57, 65, 69], .137, .058);
@@ -1576,6 +1813,14 @@
         run([62,69,74],.066,.078);rustle(t,2900,.057,.015,.24);break;
       case 'mount':
         tone(t,'sine',530,.05,.03,.22,0,920);run([62,69],.1,.04);break;
+      case 'knock': {
+        // One knuckle on the door, with the hollow answer of a loose board.
+        const f=random(168,181),v=random(.045,.058);
+        rustle(t,649,v,.003,.086,-.22);
+        tone(t,harp,f,v,.002,.19,-.22,f*.81);
+        tone(t+.013,'sine',f*1.63,v*.41,.005,.163,-.15,f*1.53);
+        break;
+      }
       case 'door':
         rustle(t,560,.105,.03,.25);tone(t,harp,181,.08,.006,.32,0,82);break;
       case 'sword':

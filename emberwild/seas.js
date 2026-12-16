@@ -179,6 +179,7 @@ function bellwakeEvening(){
 // Boarding starts a playable journey. Inspecting a route costs nothing.
 function seaViews({open,el,btn,illustrate,stage,overlay}){
   let chartKey=null;
+  const unlocked=(g,id)=>typeof campaign==='undefined'||campaign.has(g,id);
   const text=(s,cls='seaNote')=>el('p',cls,s);
   const link=(s,fn)=>btn(s,fn,'vLink');
   const action=(s,fn)=>btn(s,fn,'textAction course');
@@ -224,19 +225,78 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
     shelf.append(text('Keepsakes  ·  '+count+' / '+shores.length,'seaEyebrow'),slots,note);
     return shelf
   }
+  // The same little route appears on the chart and in the ship's log.
+  // Verdigris marks safe returns, gold the next stop, slate the road ahead.
+  function shoreRoute(stage){
+    const c=sheet(58,16);
+    for(let i=0;i<3;i++){
+      const x=7+22*i;
+      const [light,shade]=i<stage?['#a6ead6','#418686']:i===stage?['#ffdc87','#b66439']:['#748fa0','#3d5666'];
+      if(i<2)for(let dx=9;dx<15;dx+=4)rect(c,i<stage?light:'#63798b',x+dx,10,2);
+      rect(c,shade,x-6,13,13);rect(c,shade,x-4,14,8);
+      if(!i){
+        poly(c,shade,[1,12,6,4,9,4,14,12]);
+        poly(c,light,[1,12,6,4,10,12]);
+        poly(c,'#182938',[4,12,6,8,8,12]);
+        rect(c,light,6,1,1,4);rect(c,light,7,1,4,2)
+      }else if(i===1){
+        line(c,shade,23,12,29,4);line(c,shade,35,12,29,4);
+        rect(c,light,28,2,2,11);rect(c,shade,30,2,5,3);
+        rect(c,light,26,7,6);rect(c,light,27,1,4,3);
+        rect(c,'#172d38',28,2,2);rect(c,light,25,12,8)
+      }else{
+        rect(c,shade,45,7,13,6);rect(c,light,49,4,5,9);
+        for(const u of [45,54]){
+          rect(c,light,u,5,4,2);rect(c,light,u+1,7,2,6)
+        }
+        for(const u of [49,51,53])rect(c,light,u,2,1,2);
+        rect(c,'#182938',50,10,3,3);rect(c,'#182938',51,9)
+      }
+    }
+    c.canvas.setAttribute('aria-hidden','true');
+    return c.canvas
+  }
+  function shoreProgress(e,town=e){
+    const group=el('div','shoreProgress'),head=el('div','shoreStep');
+    const title=['Establish camp','Light the mast','Breach the keep','Keep secured'][e.stage];
+    const gains=e.saved?e.gains.filter(s=>s!==title):[];
+    head.append(shoreRoute(e.stage),el('span','',title));
+    group.append(head);
+    let detail;
+    if(e.stage===0)detail='Bring timber or food home from the west wharf.';
+    if(e.stage===1){
+      const {seals,required,captured,silenced,prisoner}=town;
+      const deed=captured?'Standard taken':silenced?'Bell silenced':prisoner?'Captive freed':'';
+      group.append(text('Watch seals  '+seals+' / '+required+(deed&&!gains.includes(deed)?'  ·  '+deed:''),'shoreSeals'));
+      detail=deed?seals<required?'Defeat the marked watch, then light the mast on the street.':
+        'Light the mast on the street and fly home.':'Take a standard, silence the bell or free a captive.'
+    }
+    if(e.stage===2&&e.saved!==undefined)detail='Land at the forward mast or the west wharf.';
+    if(detail)group.append(text(detail,'seaFine'));
+    if(e.saved&&e.refund)gains.push('Travel refunded  +'+e.refund+' embers');
+    if(e.saved===false&&e.stage)gains.push('Your earlier progress stands.');
+    if(gains.length)group.append(text(gains.join('  ·  '),'shoreGains'));
+    return group
+  }
   function sea(run){
     const g=run.state,r=g.realm,a=g.drop?.raid,api=run.claims.world;
+    const harbor=unlocked(g,'harbor'),defense=unlocked(g,'defense');
+    const onward=harbor&&unlocked(g,'crossing'),chapter=g.campaign?.chapter===2;
     const [left,right]=open(run,'The Shrouded Sea','seaChart');
     heading(r);
     const w=510,h=300,sites=seaArt.sites;
     const at=a&&!a.defense?a.site:0;
-    const names=sites.map((_,i)=>i).filter(i=>r.seen&1<<i);
-    let sel=g.chartSite,drag=null,moved=false;
+    // The first chart records a bearing from the telescope. It gains a
+    // place name, heraldry and local knowledge only when the ship lands.
+    const signal=g.campaign?.flight===3,light='A light in the fog';
+    const names=signal?[0,1]:sites.map((_,i)=>i).filter(i=>r.seen&1<<i);
+    const landings=new Map();
+    let sel=names.includes(g.chartSite)?g.chartSite:0,drag=null,moved=false;
     const chart=el('div','seaPaper'),routes=el('div','seaRoutes'),pins=[],tabs=[];
     routes.setAttribute('role','group');routes.setAttribute('aria-label','Destinations');
     chart.setAttribute('role','group');chart.setAttribute('aria-label','Drag the chart to pan. Choose a destination with the left and right arrows.');
     left.append(chart,routes);
-    const state={cx:475,cy:370,seen:r.seen,scouted:r.scouted,spent:r.spent,selected:sel,at,links:r.links,starved:r.starved,keepsakes:r.keepsakes};
+    const state={cx:475,cy:370,seen:signal?3:r.seen,scouted:signal?1:r.scouted,spent:r.spent,selected:sel,at,links:r.links,starved:r.starved,keepsakes:r.keepsakes,signal};
     function move(x,y){
       state.cx=clamp(round(x),w/2,1100-w/2);state.cy=clamp(round(y),h/2,700-h/2);
       for(const i of names){
@@ -262,15 +322,16 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
     center(sel);
     illustrate(chart,w,h,(z,t)=>seaArt.draw(z,w,h,reduced.matches?0:t,state));
     for(const i of names){
-      const name=islandName(i),b=btn('',ev=>{if(!moved||!ev?.detail)choose(i)},'islePin');
-      b.append(el('span','',name));b.setAttribute('aria-label','Select '+name);
+      const unknown=signal&&i===1,name=unknown?light:islandName(i);
+      const b=btn('',ev=>{if(!moved||!ev?.detail)choose(i)},'islePin');
+      b.append(el('span','',unknown?'Signal':name));b.setAttribute('aria-label',unknown?'Select the light in the fog':'Select '+name);
       b.tabIndex=-1;pins[i]=b;chart.append(b);
       const tab=btn('',()=>choose(i),'routeTab');
-      tab.append(seaArt.badge(i),el('span','',name));
+      tab.append(seaArt.badge(i,false,unknown),el('span','',name));
       tab.style.setProperty('--route',i?shores[i-1].tint:'var(--teal)');
       routes.append(tab);tabs[i]=tab
     }
-    if(names.length<sites.length)routes.append(el('span','inFog',(sites.length-names.length)+' in fog'));
+    if(!g.campaign&&names.length<sites.length)routes.append(el('span','inFog',(sites.length-names.length)+' in fog'));
     chart.onpointerdown=ev=>{
       if(drag||ev.button!==0)return;
       moved=false;
@@ -305,7 +366,18 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
       const add=(s,cls)=>right.append(text(s,cls));
       function destination(status,name){
         const mast=el('div','chartMast');
-        mast.append(seaArt.badge(sel,true),text(status,'seaEyebrow'),el('h3','seaTitle',name));
+        mast.append(seaArt.badge(sel,true,signal&&sel===1),text(status,'seaEyebrow'),el('h3','seaTitle',name));
+        // Seeing an outline on the chart is not a visit. The first report
+        // comes from people met ashore, and follows later supply changes.
+        if(!signal&&known&&g.campaign&&unlocked(g,'diplomacy')&&typeof settlements!=='undefined'){
+          const town=settlements.get(g,sel);
+          if(town){
+            const people=el('div','seaPeople'),score=town.relationship;
+            const detail=sel?'Standing '+(score>0?'+':'')+score:town.happiness+'% happy';
+            people.append(el('span','',town.status),el('span','',town.population+' residents'),el('span','',detail));
+            mast.append(people)
+          }
+        }
         right.append(mast)
       }
       // Keep fares and the single return risk on separate lines.
@@ -321,15 +393,17 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
         entry(home?'Flight home':'Each way',api.distance(site)+'s  ·  '+rate,'seaFare');
         if(!home)entry('Round trip',cost+' embers'+(r.food?' + 1 food':'  ·  No rations'));
         const doomed=r.embers<=cost;
-        if(!home&&api.trade&&r.links&&!doomed){
+        if(!signal&&!home&&api.trade&&r.links&&!doomed){
           const plan=api.trade.forecast(fare);
           entry('Supply after fares',plan.covered+' / '+plan.total+' routes',plan.short?'seaLoss':'routeActive');
-          if(plan.short)add('Bring back supplies for '+shores[plan.short-1].name+' or change priority in the Harbor.','seaFine')
+          if(plan.short)add('Bring back supplies for '+shores[plan.short-1].name+(harbor?' or change priority in the Harbor.':'.'),'seaFine')
         }
-        if(!home&&r.vows&&api.trade)add('Vows   /   '+harborTrade.vows.filter((_,j)=>r.vows&1<<j).map(v=>v[0]).join(' + '),'seaFine');
+        if(!signal&&!home&&r.vows&&api.trade)add('Vows   /   '+harborTrade.vows.filter((_,j)=>r.vows&1<<j).map(v=>v[0]).join(' + '),'seaFine');
         let confirmed=false;
         if(doomed)add('The fire will go out before your cargo lands. Everything will be lost.','seaLoss');
-        else if(!home&&r.embers<=cost+2)add('Little fuel left for time ashore.','seaLoss');
+        else if(signal)add('The furnace holds steady while you’re ashore.','seaFine');
+        else if(!home&&!unlocked(g,'inventory'))add('No upkeep ashore until you bring your first cargo home.','seaFine');
+        else if(!home&&defense&&r.embers<=cost+2)add('Little fuel left for time ashore.','seaLoss');
         const b=action(label,()=>{
           if(doomed&&!confirmed){confirmed=true;b.dataset.danger='true';b.textContent='Risk everything';return}
           go()
@@ -337,23 +411,57 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
         right.append(b)
       }
       right.style.setProperty('--tint',q?q.tint:'#a7e9df');
+      if(signal){
+        if(!sel){
+          destination('Home waters','Sanctuary');
+          add('From the end of our pier you can see a light blinking through the eastern clouds.');
+          right.append(action('Plot a course',()=>choose(1)),link('Return',run.close))
+        }else{
+          destination('First crossing',light);
+          add('Two flashes. A pause. Then two more.');
+          depart('Set sail',1,()=>api.sail(1));
+          add('Walk east to load timber. Return to the western mooring and board the blimp to fly home.','seaFine')
+        }
+        return
+      }
       const nav=el('div','seaLinks');
       let navPlaced=false;
       const ending=api.trade?.win(),victory=ending&&harborTrade.victories[ending];
+      const sortie=a?.town?.expedition;
       if(!sel){
-        destination(a?.defense?'Under attack':victory?victory[0]:api.complete()?'The last light':'Home waters','Sanctuary');
+        destination(a?.defense?'Under attack':chapter?'Chapter II   ·   The Cinder Crown':victory?victory[0]:'Home waters','Sanctuary');
         if(a){
+          const canReturn=api.canReturn();
           if(a.defense)add(api.defenseText()+'  ·  Protect the Sanctuary.');
-          else if(api.canReturn()){
+          else if(canReturn&&defense){
             entry('Home raid risk',api.returnChance(at)+'% on return','seaRisk');
             add('If the bell rings on the flight home, defend the gate on arrival.')
-          }else add('Find the blimp on the western shore or take the castle fire to call it east.');
+          }else if(!canReturn){
+            if(sortie)add(a.drained?'Board at the castle fire.':
+              a.town.inner?'Take the castle fire to call the blimp east.':
+              sortie.raised?'Board on the street at the forward mast or west wharf.':
+              sortie.ready?'Light the mast on the street to board there, or return to the west wharf.':'Board at the west wharf.');
+            else add('Find the blimp on the western shore or take the castle fire to call it east.')
+          }
           right.append(stores(a));
-          if(api.canReturn())depart('Fly home',at,api.home,true);
+          if(canReturn){
+            depart('Fly home',at,api.home,true);
+            if(sortie?.stage===0)add(a.wood||a.food?'Supplies aboard. A safe return establishes camp.':
+              'Load timber or food before leaving to establish camp.','seaFine');
+            if(sortie?.stage===1)add(sortie.raised?'Mast lit. Return safely to land there next time.':
+              sortie.ready?'Light the mast before leaving to unlock the forward landing.':
+              'A safe return keeps the watch seals and deeds you earned.','seaFine')
+          }
           nav.append(link('Resume',run.close))
         }else{
-          add(victory?victory[1]+' The next crossing awaits.':api.complete()?'The last voice on the wind was ours. Another chain of islands drifts into reach.':
-            r.food?'The fire burns while you are away. At zero embers, everyone falls.':'Our people are hungry. The watch burns more fuel and fewer soldiers stand guard.');
+          if(chapter){
+            add('Chapter I   ·   '+g.campaign.ending,'seaLord');
+            add(r.starved?'Send relief to the routes marked in red.':
+              r.spent&~r.hearth?.settled?'Meet the families at the dock. Each room costs 2 wood.':
+              victory?victory[1]:'A red pennant flies beyond our chart.','seaFine')
+          }else if(!defense)add('The watch keeps four embers in reserve until you bring home your first hearth fire.');
+          else add(victory?victory[1]:
+            r.food?'The fire burns while you are away. At zero embers, everyone falls.':'Our people are hungry. The watch burns more fuel.');
           if(r.hearth){
             const news=homeLife.news(g);
             if(news)add(news,r.hearth.damage?'seaLoss':'routeActive')
@@ -362,48 +470,67 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
             const n=api.count(r.links);
             add(api.active()+' / '+n+' supplied'+(api.active()?'  ·  up to '+api.active()*6+'s earlier warning':''),'routeActive');
             add('Each return  ·  '+n+' ember'+(n>1?'s':'')+' + '+n+' food','routeBill');
-            if(r.starved)add('Select a red route to send relief.','seaLoss')
+            if(r.starved&&!chapter)add('Select a red route to send relief.','seaLoss')
           }
-          entry(['Gate unguarded','Timber palisade','Reinforced gate','Watchtower'][r.wall],r.wall+' / 3','seaFare');
-          if(r.wall<3){
-            const b=action('Fortify',()=>{if(api.fortify()){heading(r);describe()}});
-            b.disabled=r.wood<api.cost();right.append(b);add(api.cost()+' wood  ·  lowers raid risk','seaFine')
-          }else add('Watchtower ready. Raid risk reduced by 15 percentage points.','seaFine');
+          if(defense){
+            entry(['Gate unguarded','Timber palisade','Reinforced gate','Watchtower'][r.wall],r.wall+' / 3','seaFare');
+            if(r.wall<3){
+              const b=action('Fortify',()=>{if(api.fortify()){heading(r);describe()}});
+              b.disabled=r.wood<api.cost();right.append(b);add(api.cost()+' wood  ·  lowers raid risk','seaFine')
+            }else add('Watchtower ready. Raid risk reduced by 15 percentage points.','seaFine')
+          }
           if(r.keepsakes)right.append(cabinet(r.keepsakes,api.count(r.keepsakes)));
-          if(run.openBook)nav.append(link('The Seventh Seat',()=>run.openBook(0)));
-          if(api.complete())nav.append(link('Sail onward',()=>run.openHarbor?run.openHarbor(0,true):api.drift()));
+          if(run.openBook&&unlocked(g,'journal'))nav.append(link('The Seventh Seat',()=>run.openBook(0)));
+          if(onward&&api.complete()&&run.openHarbor)nav.append(link('Next crossing',()=>run.openHarbor(0,true)));
           nav.append(link('Return',run.close))
         }
       }else{
         const bound=!!(r.links&1<<sel),cut=!!(r.starved&1<<sel);
         const condition=lost?'Extinguished':cut?'Supply interrupted':bound?'Sanctuary territory':known?q.kind:'Through the mist';
         destination(condition,q.name);
+        const expedition=!a&&!lost&&api.expedition?.(sel);
         // Keep the fare, supply warning and primary action together at the
         // top. Extra records should never push departure below the chart.
         if(!lost&&!a){
-          entry('Home raid risk',api.returnChance(sel)+'% on return','seaRisk');
+          if(defense)entry('Home raid risk',api.returnChance(sel)+'% on return','seaRisk');
           if(g.equipped<0)add('Choose a weapon in the lodge first.','seaFine');
           else{
             if(r.links&&(!bound||api.count(r.links)>1)){
               const n=api.count(r.links);
               add('All routes  ·  '+n+' ember'+(n>1?'s':'')+' + '+n+' food on return','seaFine')
             }
-            depart('Set sail',sel,()=>api.sail(sel))
+            if(expedition?.stage>=2){
+              const row=el('div','shoreLanding'),site=sel;
+              row.setAttribute('role','group');row.setAttribute('aria-label','Landing');
+              function select(forward){
+                landings.set(site,forward);
+                west.setAttribute('aria-pressed',String(!forward));
+                mast.setAttribute('aria-pressed',String(forward))
+              }
+              const west=btn('West wharf',()=>select(false),'shoreStop');
+              const mast=btn('Forward mast',()=>select(true),'shoreStop');
+              select(landings.get(site)??true);
+              row.append(west,mast);right.append(row);
+              depart('Set sail',site,()=>api.sail(site,landings.get(site)))
+            }else depart('Set sail',sel,()=>api.sail(sel))
           }
           if(g.equipped>=0){right.append(nav);navPlaced=true}
         }
-        if(api.trade&&!lost&&known){
+        if(harbor&&api.trade&&!lost&&known){
           const port=harborTrade.ports[sel];
           add(port.name+'   /   '+harborTrade.manifest(port.cargo)+' per hearth delivery','seaFine')
         }
-        if(!lost)add((known&&!bound?'':['Village','Town','City'][q.size]+'  ·  ')+(q.size+1)+' watch seal'+(q.size?'s':''),'routeBill');
+        const here=at===sel&&sortie;
+        const early=(here||expedition)?.stage<2;
+        if(expedition)right.append(shoreProgress(expedition));
+        else if(!lost&&!here)add((known&&!bound?'':['Village','Town','City'][q.size]+'  ·  ')+(q.size+1)+' watch seal'+(q.size?'s':''),'routeBill');
         if(sel===1&&(bound||lost)){
           const signal=el('div','bellSignal');
           signal.append(lantern(lost||cut),text(lost?'You send the evening signal. Only the wind answers.':
             cut?'The lamps have dimmed. Send relief to bring the watch back.':
             'The evening bell answers. Their watch warns you of raids up to six seconds earlier.'));
           right.append(signal)
-        }else add(lost?'The fire is cold. Nothing answers our signal.':cut?'Their watch has gone silent.':bound?'Their lookouts signal raids up to six seconds earlier on the flight home.':q.rumor);
+        }else if(bound||!expedition&&!here)add(lost?'The fire is cold. Nothing answers our signal.':cut?'Their watch has gone silent.':bound?'Their lookouts signal raids up to six seconds earlier on the flight home.':q.rumor);
         if(bound){
           add('1 ember + 1 food per return',cut?'seaLoss':'routeActive');
           if(cut&&!a){
@@ -412,24 +539,26 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
             if(b.disabled)add(r.food?'Keep the last ember burning.':'Bring home food to reopen this route.','seaFine')
           }
         }
-        if(known&&!lost){
+        if(known&&!lost&&!early){
           add(q.lord,'seaLord');
-          const drop=run.growth?.prize?.(sel);
+          const drop=unlocked(g,'inventory')&&run.growth?.prize?.(sel);
           if(drop&&(!a||at!==sel||!a.defeated))add('Next drop  ·  '+treasury.piece(...drop).name,'routeActive');
           add(api.yieldFor(q,false)+' to '+api.yieldFor(q,true)+' embers  ·  '+q.stores.reduce((v,n,i)=>v+([0,2,4,5].includes(i)?n:0),0)+' wood  ·  '+q.stores.reduce((v,n,i)=>v+([1,3,6].includes(i)?n:0),0)+' food','seaFine')
         }
         if(known&&(r.keepsakes&1<<sel))right.append(souvenir(sel,'At Sanctuary'));
         if(a){
           if(at===sel){
-            add(a.drained?'The blimp waits at the castle.':a.defeated?'The hearth lies east.':districts.objective(a.town,g.x),'seaFine');
+            if(here?.stage===1&&here.raised)add('Mast lit. Fly home from here or the west wharf.','routeActive');
+            else if(here&&here.stage<2)right.append(shoreProgress(here,a.town));
+            else add(a.drained?'The blimp waits at the castle.':a.defeated?'The hearth lies east.':districts.objective(a.town,g.x),'seaFine');
             right.append(stores(a))
           }
           nav.append(link('Resume',run.close))
         }else if(lost) nav.append(link('Sanctuary',()=>choose(0)))
       }
       if(a&&!a.defense)nav.append(link('Raid map',api.atlas));
-      if(!a&&g.equipped>=0&&run.openHarbor)nav.append(link('Harbor',()=>run.openHarbor(sel)));
-      if(!a&&g.equipped>=0)nav.append(link('Old expeditions',api.archives));
+      if(!a&&g.equipped>=0&&run.openHarbor&&harbor)nav.append(link('Harbor',()=>run.openHarbor(sel)));
+      if(!a&&g.equipped>=0&&unlocked(g,'archives'))nav.append(link('Old expeditions',api.archives));
       if(!navPlaced)right.append(nav)
     }
     chartKey=code=>{
@@ -522,7 +651,7 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
     right.style.setProperty('--tint',q.tint);
     right.append(text(bellwake?"Orra's hearth":'The castle hearth','seaEyebrow'),
       text(bellwake?'Will the lamps stay lit?':'What will you leave them?','seaTitle'));
-    if(run.claims.world.trade){
+    if(run.claims.world.trade&&unlocked(g,'harbor')){
       const p=harborTrade.ports[a.site];
       right.append(text('A living port can build the '+p.name+' for '+harborTrade.manifest(p.cargo)+' per delivery.','seaFine'))
     }
@@ -547,12 +676,58 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
     if(!(g.realm.keepsakes&1<<a.site))right.append(text('Return safely with either choice to keep the '+q.keepsake+'.','seaFine'));
     right.append(link('Step away',run.close))
   }
+  // The last cargo still belongs to the same crossing. Mark the chapter in
+  // its ordinary report so closing it, skipping or reloading never drifts.
+  function chapterTurn(g,left,right){
+    const frame=el('div','crownWindow'),r=g.realm;
+    left.append(frame);
+    illustrate(frame,280,154,(c,time)=>{
+      const t=reduced.matches?0:time;
+      harborArt.scene(c,0,r,t,true);
+      // The watch tied the unfamiliar colors to the eastern post. Sample
+      // the folds column by column so both the hem and crest catch the wind.
+      const brass='#e9a254',coal='#231c31',gold='#ffe49a';
+      line(c,coal,244,23,244,98,3);
+      line(c,brass,243,23,243,86);oval(c,coal,244,22,4);
+      oval(c,brass,244,21,3);rect(c,gold,242,20,2,2);
+      for(let x=0;x<57;x++){
+        const u=x/56,v=sin(x*.17-2.4*t)*u;
+        const a=242-x,y=31+round(4*v+3*u),h=34;
+        const edge=17-round(Math.max(0,x-39)*.76);
+        const fill=v<-.34?'#722634':v>.13?'#c34a42':'#a6353c';
+        for(const top of [y,y+h-edge]){
+          rect(c,coal,a,top-1,1,edge+2);
+          rect(c,fill,a,top,1,edge)
+        }
+        for(const dy of [1,h-2])rect(c,brass,a,y+dy);
+        const dx=Math.abs(x-22);
+        if(dx<=12){
+          const point=dx<7?5+dx*2:19-dx;
+          rect(c,coal,a,y+point+1,1,23-point);
+          rect(c,dx<=1||dx>=10?gold:brass,a,y+point,1,22-point);
+          rect(c,gold,a,y+24,1,2);
+          if(dx<3)rect(c,'#862338',a,y+15+dx,1,6-2*dx)
+        }
+      }
+      for(const y of [31,63,80,84])rect(c,gold,241,y,6,2);
+    });
+    left.append(text('Bo fishes a crimson pennant from the tide. Someone stitched a chart of our six shores into the lining.','fireStory'));
+    right.append(text('Chapter I   ·   '+g.campaign.ending,'seaEyebrow'),
+      text('The Cinder Crown','seaTitle'),
+      text(r.starved?'Red pins mark the ports our shipments missed.':
+        r.spent===126?'Only our island still has a light. A red thread circles it.':
+        r.spent?'A red thread follows the ferry past each empty harbor.':
+        'Six strands of red thread follow our supply ships home.','seaNote'))
+  }
   function arrival(run){
     const g=run.state,b=g.report,a=b.raid,q=shores[a.site-1],won=b.reason==='safe';
-    const [left,right]=open(run,won?a.defense?'The gate holds':'Homecoming':'Lost cargo','seaReturn');
+    const turn=won&&a.chapterTurn&&g.campaign?.chapter===2;
+    const [left,right]=open(run,turn?'Chapter II':won?a.defense?'The gate holds':'Homecoming':'Lost cargo','seaReturn');
     heading(g.realm);
+    right.style.setProperty('--tint',turn?'#ffc881':q.tint);
     // Outcomes only become permanent when cargo reaches the Sanctuary.
-    if(a.site===1&&won&&a.drained){
+    if(turn)chapterTurn(g,left,right);
+    else if(a.site===1&&won&&a.drained){
       const state=a.extinguished?'dark':g.realm.starved&2?'dim':'spark';
       bellwakeView(left,a.town,state,state==='dark'?
         'The shutters closed one by one. You watched Bellwake sink into the clouds without a sound.':
@@ -563,15 +738,21 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
       left.append(text(won&&a.extinguished?q.name+' slipped beneath the clouds.':won&&a.drained?'A light still burns in '+q.name+'.':q.name,'fireStory'));
       if(a.site===1&&won)tally(left,a.town.lamps)
     }
-    right.style.setProperty('--tint',q.tint);
+    if(a.expedition&&!turn)left.append(shoreProgress(a.expedition));
     const manifest=el('div','holdList');
     manifest.append(text(won?'Blimp hold':'Lost at sea','seaEyebrow'),stores(a),
       text(b.coins+' gold  ·  '+b.xp+' XP'+(b.finds.length?'  ·  '+b.finds.length+' gear':''),'seaNote'));
     right.append(manifest);
+    if(g.campaign?.town&&a.firstKeepsake&&won&&a.site<=4){
+      right.append(text(['Bell glass','Tide brass','Echo crystal','Crown slate'][a.site-1]+'  ·  Delivered to Bram at Town Hall','routeActive'))
+    }
+    if(a.firstDelivery)right.append(text('Inventory and horse ready. Visit Bo’s anvil east of the furnace.','routeActive'));
+    if(a.firstHearth)right.append(text('The fire holds. Spend your saved points in Mastery.','seaNote'));
+    if(a.milestoneXP)right.append(text('Includes '+a.milestoneXP+' XP  ·  '+(a.firstDelivery&&a.firstHearth?'First delivery and hearth':a.firstDelivery?'First delivery':'First hearth'),'routeActive'));
     if(a.prize){
       const [k,i]=a.prize,name=treasury.piece(k,i).name;
       const packed=b.finds.some(([kind,id])=>kind===k&&id===i);
-      if(won&&packed)right.append(text(name+'  ·  '+treasury.builds[a.site-1].name+' build','routeActive'));
+      if(won&&packed)right.append(text(unlocked(g,'builds')?name+'  ·  '+treasury.builds[a.site-1].name+' build':name+' packed','routeActive'));
       else if(!packed)right.append(text('Left behind  ·  '+name,'seaFine'))
     }
     if(won&&a.firstKeepsake)right.append(souvenir(a.site,'New keepsake  ·  '+run.claims.world.count(g.realm.keepsakes)+' / '+shores.length,true));
@@ -581,7 +762,8 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
     if(a.raided)right.append(text('Pillaged at home  ·  -'+a.raided.embers+' embers, -'+a.raided.wood+' wood, -'+a.raided.food+' food','seaLoss'));
     else if(a.defense&&won)right.append(text('The watch saved our stores. Two rations recovered.','seaLord'));
     else if(!won)right.append(text('The rescue cost two embers. You kept your experience.','seaLoss'));
-    if(a.revealed)right.append(text('New route  ·  '+shores[a.revealed-1].name,'seaLord'));
+    const routes=[a.nextRoute,a.revealed].filter(site=>site&&(g.realm.seen&1<<site));
+    if(routes.length)right.append(text((routes.length===1?'New route':'New routes')+'  ·  '+routes.map(i=>shores[i-1].name).join(' + '),'seaLord'));
     if(a.freight&&Object.keys(a.freight).length)right.append(text('Harbor delivery   +'+harborTrade.manifest(a.freight),'routeActive'));
     if(a.ferryMeal)right.append(text('The kitchen boat brought 1 food.','routeActive'));
     if(a.recovered)right.append(text('The survivors brought a record from '+q.name+'.','seaFine'));
@@ -590,11 +772,13 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
       if(news)right.append(text(news,'seaNote'))
     }
     if(a.town.breach)left.append(text(({storm:'Front gate',roof:'Rooftop winch',tunnel:'Sluice passage'})[a.town.breach]+'  ·  '+(a.town.silenced?'Bell silenced':a.town.rang?'Watch alerted':'Unseen')+'  ·  '+a.town.captured+' / '+a.town.standards+' wards','seaFine'));
-    if(run.claims.world.complete())right.append(text((run.claims.world.trade?harborTrade.victories[run.claims.world.trade.win()][0]:'Last Light')+'   /   Open the Harbor to sail onward.','routeActive'));
-    if(run.openBook&&g.realm.ferry){
+    if(turn)right.append(text('Your choices stand. Return to the Sanctuary to tend your people.','routeActive'));
+    else if(run.claims.world.complete()&&unlocked(g,'harbor')&&unlocked(g,'crossing'))
+      right.append(text('An optional crossing is available at the Harbor.','routeActive'));
+    if(run.openBook&&g.realm.ferry&&unlocked(g,'journal')){
       const end=ferryTale.ending(g.realm)!=='open';
       if(end||g.realm.ferry.found&1<<a.site)
-        right.append(link(end?'Epilogue · '+ferryTale.page(g,0).title:'Read · '+ferryTale.records[a.site].title,()=>run.openBook(end?0:a.site)))
+        right.append(link(end?'Journal · '+ferryTale.page(g,0).title:'Read · '+ferryTale.records[a.site].title,()=>run.openBook(end?0:a.site)))
     }
     right.append(action('Return',run.close))
   }
@@ -602,7 +786,7 @@ function seaViews({open,el,btn,illustrate,stage,overlay}){
     const [left,right]=open(run,'The last ember','seaReturn');
     stage.firstElementChild.children[2].hidden=true;
     heading(run.state.realm);vignette(left,0,true);
-    if(run.openBook)left.append(link('Epilogue · Cold Water',()=>run.openBook(0)));
+    if(run.openBook&&unlocked(run.state,'journal'))left.append(link('Epilogue · Cold Water',()=>run.openBook(0)));
     right.append(text('The bells go quiet.','seaTitle'),
       text('The last fire dies. The Sanctuary falls, taking you and the watch with it.'),
       text('This journey is over. A new keeper starts with an empty pack, a fresh chart and no Mastery.','seaFine'),

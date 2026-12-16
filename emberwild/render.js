@@ -176,13 +176,38 @@ function render(g,t,fx,flash,hidden,sites=[]){
     }
   }
   const show=(x,width=65)=>abs(x-cam)<W/2+width;
+  const morning=!g.hall&&!g.mine&&!g.woods&&!g.floor&&g.campaign&&lastMorning.active(g);
   c.setTransform(1,0,0,1,floor(W/2),offset);
-  if(!g.floor){
-    sanctuaryArt.draw(c,cam,W,t,g);aurora();
-    if(g.realm)raidProps.home(c,cam,W,t,g,false);
+  if(g.hall){
+    townHall.inside(c,g,t,cam,W)
+  }else if(g.mine){
+    mineArt.draw(c,cam,W,weatherTime,g,offset,H);
     lamplight.scene(c,cam,W,t,g,site,sites);
+    mineSigns.seams(c,cam,W,weatherTime,g,hidden);
+    impact.ground(c,g,cam,W,t);
+    caveLife.draw(c,g,cam,W,t,hidden)
+  }else if(g.woods){
+    woodlandArt.draw(c,cam,W,weatherTime,g,offset,H);
+    lamplight.scene(c,cam,W,t,g,site,sites);
+    woodSigns.boughs(c,cam,W,weatherTime,g);
+    if(g.campaign?.mine&&!g.grove)mineSigns.fruit(c,cam,W,weatherTime,g);
+    impact.ground(c,g,cam,W,t);
+    mosslings.draw(c,g,cam,W,t,hidden)
+  }else if(!g.floor){
+    sanctuaryArt.draw(c,cam,W,t,g);aurora();
+    if(morning)lastMorning.washed(c,cam,W,t,g,offset,H);
+    else if(g.realm)raidProps.home(c,cam,W,t,g,false);
+    lamplight.scene(c,cam,W,t,g,site,sites);
+    if(g.campaign?.mine){
+      if(mine.open(g)&&show(mine.gate,90))mineArt.gate(c,cam,weatherTime,g);
+      if(!g.campaign.town&&show(135,57))mineSigns.grate(c,cam,weatherTime,g)
+    }
+    if(g.campaign?.stage&&show(woodland.gate,94))woodSigns.gate(c,cam,weatherTime,g);
+    if(show(210,55)&&(g.anvilStudy||g.campaign?.mine&&campaign.canVisit(g)))
+      anvil.draw(c,cam,weatherTime,g,!g.anvilStudy&&campaign.forging(g).ready);
     if(g.realm&&typeof homeLife!=='undefined')homeLife.draw(c,cam,W,t,g);
-    if(!g.mounted&&show(g.horseX)){
+    if(g.campaign?.stage<5||g.campaign?.flight<3)firstLight.draw(c,g,t,cam,W);
+    if(!g.mounted&&show(g.horseX)&&(!g.campaign||campaign.has(g,'horse'))){
       oval(c,'#1d10269c',g.horseX-cam,215,27,2);
       drawHorse(c,g.horseX-cam,216,t,0,0,1,false,g.look)
     }
@@ -205,6 +230,7 @@ function render(g,t,fx,flash,hidden,sites=[]){
           if(town&&cam+W/2>town.gate-180)keepArt.draw(c,cam,W,t,g)
         }else wardArt.draw(c,cam,W,t,g);
         if(town&&site)islandAir.drift(c,cam,W,t,g,site,offset);
+        const forward=raidProps.forwardShip(c,cam,W,t,g);
         if(town&&town.lane!=='spire'){
           if(!town.foundry)raidArt.platforms(c,cam,W,t,g);
           else if(town.lane!=='vault')bellwakeArt.draw(c,cam,W,t,g,sites);
@@ -221,7 +247,7 @@ function render(g,t,fx,flash,hidden,sites=[]){
             }
           }
         }
-        if(town?.lane!=='spire')raidProps.draw(c,cam,W,t,g,sites)
+        if(town?.lane!=='spire')raidProps.draw(c,cam,W,t,g,sites,forward)
       }
       if(site!=null)lamplight.scene(c,cam,W,t,g,site,sites);
       for(const point of sites)if(point.kind==='loot'&&show(point.x)){
@@ -327,16 +353,21 @@ function render(g,t,fx,flash,hidden,sites=[]){
         drawHorse(ctx,x,y,t,g.phase*travel,speed,travel,true,g.look,pose,face,g.equipped,action,g)
       }else drawHero(ctx,x,y,t,g.phase*face,speed,face,g.look,pose,g.equipped,action,g)
     };
-    if(site!=null)lamplight.keeper(c,g,hero,lift,paint);
+    if(site!=null&&!g.hall)lamplight.keeper(c,g,hero,lift,paint);
     else paint(c,hero,218-lift);
     c.globalAlpha=1;
   }
-  if(site!=null){
+  if(g.mine)mineArt.front(c,cam,W,weatherTime,g,offset,H);
+  else if(g.woods)woodlandArt.front(c,cam,W,weatherTime,g,offset,H);
+  else if(site!=null&&!g.hall){
     if(site&&typeof ponds!=='undefined')ponds.front(c,cam,W,weatherTime,g);
     tide.draw(c,cam,W,weatherTime,g,site,H,offset);
     verge.draw(c,cam,W,weatherTime,g,site,H,offset)
   }
-  if(!g.floor)props.particles(c,W,cam,weatherTime,n);
+  if(g.wildFind)woodlandLoot.draw(c,g,cam,quietWeather.matches);
+  if(g.campaign?.town&&!g.floor&&(!g.woods||g.grove===2))foundations.mark(c,g,cam,W,weatherTime);
+  if(morning)lastMorning.front(c,cam,W,weatherTime,g,offset);
+  else if(!g.floor&&!g.mine&&!g.woods&&!g.hall)props.particles(c,W,cam,weatherTime,n);
   if(g.floor&&g.build)aura.marks(c,cam,W,t,g);
   drawEffects(cam,fx,g);
   if(g.drop){

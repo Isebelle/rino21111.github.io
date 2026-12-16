@@ -21,6 +21,31 @@
   const playing=()=>!freeze&&!journey.playing&&g.mode==='play';
   const aboard=()=>!freeze&&!journey.playing&&g.mode==='passage';
   const inside=()=>g.mode==='create'||g.mode==='lodge';
+  const known=id=>campaign.has(g,id);
+  function firstGoal(){
+    let goal=null;
+    if(playing()&&g.campaign&&!g.floor){
+      if(g.hall||g.mine||g.woods||g.campaign.stage<5||g.campaign.flight<3)goal=firstLight.goal(g);
+      else if(g.campaign.town&&!g.campaign.town.built&&g.campaign.flight!==3)goal=foundations.goal(g);
+      else if(g.campaign.flight===3)
+        goal={text:coarse()?'Open the chart and follow the light':'M   ·   Follow the light in the fog',x:g.x};
+      else if(!g.campaign.legacy&&campaign.canVisit(g)&&!g.weapons.includes(18)&&
+        (!g.campaign.metSmith||campaign.forging(g).ready))
+        goal={text:campaign.forging(g).ready?'Forge Hearthblade':'Visit Bo’s anvil',x:campaign.anvilX};
+      else if(!known('inventory'))goal={text:coarse()?'Open the chart for Bellwake':'M   ·   Chart a course to Bellwake',x:g.x};
+      else if(!g.campaign.hearths&&g.campaign.expeditions?.[0]?.stage){
+        const camp=g.campaign.expeditions[0].stage===1;
+        goal={text:(coarse()?'Chart   ·   ':'M   ·   ')+(camp?'Return to Bellwake camp':'Fly to the forward mast'),x:g.x}
+      }
+    }
+    const el=$('firstGoal');
+    if(el.hidden!==!goal)el.hidden=!goal;
+    if(!goal)return;
+    text('goalName',goal.text);
+    const west=goal.x<g.x-24,east=goal.x>g.x+24;
+    if($('goalWest').hidden===west)$('goalWest').hidden=!west;
+    if($('goalEast').hidden===east)$('goalEast').hidden=!east
+  }
   function text(id,s){if($(id).textContent!==s)$(id).textContent=s}
   function notice(msg,seconds=2.4){
     const sameBeat=noticeEnd>t&&t-lastNotice<.08;
@@ -60,20 +85,39 @@
     text('coins',String(g.coins+(g.drop?.coins||0)));text('level','Lv '+g.level);
     $('xpFill').style.width=(g.level===g.cap?100:g.xp/xpCost(g.level)*100)+'%';
     $('xpTrack').setAttribute('aria-label',g.level===g.cap?'Max level':g.xp+' / '+xpCost(g.level)+' XP');
-    text('pointFlag','+'+g.points);$('pointFlag').hidden=!g.points;
+    text('pointFlag','+'+g.points);$('pointFlag').hidden=!g.points||!known('mastery');
     text('bottles',String(g.potions));
     $('drink').disabled=!g.potions||g.health>=g.max;
     ui.life(g.health,g.max);
-    ui.cargo(g,run.claims,panels.stores)
+    ui.cargo(g,run.claims,panels.stores);
+    const materials=$('localStock'),q=g.campaign?.town;
+    materials.hidden=!q||g.floor>0||!!g.drop||!(g.woods||g.mine||g.hall||!q.built&&(q.sticks||q.stone));
+    if(!materials.hidden){
+      if(!materials.firstElementChild){
+        for(const id of ['sticks','stone']){
+          const value=document.createElement('span');
+          materials.append(houseProjects.icon(id),value)
+        }
+      }
+      materials.children[1].textContent=String(q.sticks);materials.children[3].textContent=String(q.stone);
+      const timberOnly=q.quest==='sticks'&&!q.stone;
+      materials.children[2].hidden=materials.children[3].hidden=timberOnly;
+      materials.setAttribute('aria-label',q.sticks+' sticks'+(timberOnly?'':' and '+q.stone+' stone'))
+    }
   }
-  const dodgeButton=()=>g.floor||!g.mounted&&(g.lift>0||g.vy!==0);
+  const dodgeButton=()=>g.mine||g.woods||g.floor||!g.mounted&&(g.lift>0||g.vy!==0);
   function movementButton(){
     const roll=dodgeButton();
     ui.label('mountTouch',roll?'Dodge':g.mounted?'Dismount':'Mount',roll?'dodge':'mount')
   }
   function controls(){
     movementButton();
-    $('masteryToggle').hidden=!!g.trial;
+    $('player').hidden=!known('pack')&&!(g.campaign?.town&&g.weapons.some(n=>n===19||n===20));
+    $('vitals').hidden=!known('inventory')&&!g.floor;
+    $('drink').hidden=!known('healing');
+    $('mountTouch').hidden=!g.mine&&!g.woods&&!g.floor&&!known('horse');
+    $('bagToggle').hidden=!known('inventory');
+    $('masteryToggle').hidden=!!g.trial||!known('mastery');
     $('bagToggle').setAttribute('aria-label',g.trial?'Practice options (I)':'Inventory (I)');
     text('playerName',g.name);
     const el=$('weapon');
@@ -82,9 +126,11 @@
       el.width=16;el.height=16;el.setAttribute('aria-label',gear[g.equipped]?.name||'Unarmed');
       if(g.equipped>=0)arms.mini(el.getContext('2d'),g.equipped)
     }
+    if(g.campaign?.town)woodlandLoot.control(el,g,()=>{if(playing())run.cycleBlade()});
     $('strain').hidden=!g.drop;
     $('clock').hidden=!g.floor;$('dodgeTrack').hidden=!g.floor;
-    $('mapToggle').hidden=!!g.floor&&!g.drop?.raid;
+    $('questsToggle').hidden=!g.campaign?.town||!!g.trial||g.equipped<0;
+    $('mapToggle').hidden=g.hall||g.mine||g.woods||!known('map')||!!g.floor&&!g.drop?.raid;
     $('raidMapButton').hidden=!g.drop?.raid||g.drop.raid.defense;
     stock()
   }
@@ -105,6 +151,8 @@
         ui.collect(a,b.n,b.xp,true,b.parts);break;
       case 'harvest':
         stock();burst(a,198-(b||0),['#ffae54','#fff6cb','#ffd068'],24,43);break;
+      case 'wildFind':controls();break;
+      case 'discovery':controls();firstGoal();break;
       case 'progress':persist();stock();break;
       case 'health':stock();break;
       case 'map':
@@ -152,7 +200,7 @@
       case 'jump':
       case 'land':
         if(id==='land'){
-          tide.touch(g,a,true);
+          if(!g.mine&&!g.woods)tide.touch(g,a,true);
           const depth=terrain.water(g,a);
           if(depth>1)audioEngine.play('wade',depth,true)
         }
@@ -161,7 +209,7 @@
         break;
       case 'floorStep':audioEngine.play('step');break;
       case 'step':{
-        tide.touch(g,a,false);
+        if(!g.mine&&!g.woods)tide.touch(g,a,false);
         const depth=terrain.water(g,a);
         if(depth>1)audioEngine.play('wade',depth,false);
         else audioEngine.play('step',g.mounted,g.stand);
@@ -200,11 +248,19 @@
         $('context').hidden=true;$('notice').style.opacity='0';noticeEnd=0;
         if(inside()){
           house.open(run);audioEngine.update(g.light,1,0);
-          if(a==='lodge'&&journey.opening())cinematic(-1,()=>house.draw(0,key));
+          if(a==='lodge'&&journey.opening())cinematic(-1,()=>{
+            if(g.campaign?.stage===0&&!reduced.matches)g.waking={age:0};
+            house.draw(0,key)
+          });
           return
         }
-        $('indoors').hidden=!(a==='bag'&&g.returnedFrom==='lodge');
+        $('indoors').hidden=a!=='larder'&&!(['bag','quests'].includes(a)&&g.returnedFrom==='lodge');
         $('overlay').scrollTop=0;
+        if(a==='larder'){larder.show(run);return}
+        if(a==='anvil'){anvil.show(run);return}
+        if(a==='quests'){questBook.show(run);return}
+        if(a==='projects'){houseProjects.show(run);return}
+        if(a==='spyglass'){spyglass.show(run);return}
         if(a==='talk'){homeChat.show(run);return}
         if(g.trial&&a==='dead'){practiceMenu(true);return}
         if(a==='passage'){
@@ -230,7 +286,7 @@
             ['Return to town',run.town]
           ])
         }else if(a==='win'){
-          ui.menu('The summit','<p>The sun rises over Emberwild.</p><p>Level '+g.level+' · '+g.banished+' fallen · '+g.weapons.filter(i=>i>=3).length+' / 3 relics</p>',[
+          ui.menu('The summit','<p>The sun rises over Emberwild.</p><p>Level '+g.level+' · '+g.banished+' fallen · '+g.weapons.filter(i=>i>=3&&i<=5).length+' / 3 relics</p>',[
             ['Return to town',run.town]
           ])
         }
@@ -247,6 +303,7 @@
     panels.dismiss?.();
     ui.rewards.length=0;$('rewards').replaceChildren();
     idleKeys();run=prepared||newRun((Math.random()*0x7fffffff)|0,onEvent,saved,createClaims);g=run.state;
+    if(!demo)campaign.attach(g,saved);
     if(demo){
       Object.assign(g,{mode:'play',homeDemo:demo,active:true,weapons:[0],equipped:0,rooms:1});
       g.lodge.started=true;lodgePlan.settleHall(g.lodge);
@@ -264,13 +321,13 @@
     }
     run.openBook=openBook;
     run.openHarbor=(site=0,next=false)=>{
-      if(g.mode!=='sea'||g.drop||g.floor||g.equipped<0)return;
+      if(!known('harbor')||g.mode!=='sea'||g.drop||g.floor||g.equipped<0)return;
       idleKeys();
       window.harbor.open(run,site,next,()=>panels.sea(run))
     };
     run.tryBuild=armor=>{
       const plan=treasury.signature(armor);
-      if(!plan||g.mode!=='bag'||g.returnedFrom!=='play'||g.drop||g.floor||atHome)return false;
+      if(!known('builds')||!plan||g.mode!=='bag'||g.returnedFrom!=='play'||g.drop||g.floor||atHome)return false;
       atHome={run,t,fx,flash};
       practice(plan);return true
     };
@@ -325,7 +382,7 @@
     }
     if(g.mode==='ashes'){panels.ashes(run);return}
     freeze=true;
-    ui.menu('Emberwild','<p>The Last Sanctuary  ·  '+g.haven.claims+' claims  ·  Level '+g.level+'</p>'+(keeper.message?'<p>'+keeper.message+'</p>':''),[
+    ui.menu('Emberwild','<p>'+campaign.heading(g)+(known('inventory')?'  ·  '+g.haven.claims+' claims  ·  Level '+g.level:'')+'</p>'+(keeper.message?'<p>'+keeper.message+'</p>':''),[
       ['Continue',pause,g.name+'  ·  '+gear[g.equipped].name],['New keeper',confirmNew]
     ])
   }
@@ -388,7 +445,7 @@
     pauseMenu()
   }
   function openBook(site=0){
-    if(!g.realm?.ferry||g.trial||journey.playing||guidePage>=0)return;
+    if(!known('journal')||!g.realm?.ferry||g.trial||journey.playing||guidePage>=0)return;
     const paused=freeze,fromGame=playing()&&g.floor;
     idleKeys();freeze=true;pending=0;journey.hideTip();
     if(fromGame)audioEngine.pause(true);
@@ -407,7 +464,7 @@
       try{localStorage.setItem(mixKey,JSON.stringify(levels))}catch{}
     }})
   }
-  function openAccess(){window.gameAccess.open({close:pauseMenu})}
+  function openAccess(){window.gameAccess.open({g,close:pauseMenu})}
   function pauseMenu(){
     if(g.trial){practiceMenu();return}
     const options=[['Resume',pause]];
@@ -438,20 +495,21 @@
       options.push(['Next  ·  '+labels[next],()=>start(null,next)],['Open Emberwild',()=>window.location.assign(window.location.href.split('?')[0])]);
       ui.menu(labels[g.homeDemo],'<p>Sanctuary preview  ·  No progress saved</p>',options);return
     }
-    options.push(['Inventory',()=>{pause();run.inventory()}]);
-    options.push(['Mastery',()=>{pause();run.inventory('mastery')}]);
+    if(g.campaign?.town&&g.equipped>=0)options.push(['Quest book',()=>{pause();run.openQuests()}]);
+    if(known('inventory'))options.push(['Inventory',()=>{pause();run.inventory()}]);
+    if(known('mastery'))options.push(['Mastery',()=>{pause();run.inventory('mastery')}]);
     options.push(['Field guide',()=>openGuide()]);
-    if(!g.floor||g.drop?.raid)options.push(['Journal',()=>openBook(g.drop?.raid?.site||0)]);
+    if(known('journal')&&(!g.floor||g.drop?.raid))options.push(['Journal',()=>openBook(g.drop?.raid?.site||0)]);
     options.push(['Sound mix',openSound],['Access & controls',openAccess]);
-    if(!g.floor||g.drop?.raid)options.push(['World map',()=>{pause();run.claims.world.map()}]);
-    if(!g.floor&&g.equipped>=0)options.push(['Harbor',()=>{pause();run.claims.world.map(true);run.openHarbor()}]);
+    if(!g.hall&&!g.mine&&!g.woods&&known('map')&&(!g.floor||g.drop?.raid))options.push(['World map',()=>{pause();run.claims.world.map()}]);
+    if(!g.hall&&!g.mine&&!g.woods&&known('harbor')&&!g.floor&&g.equipped>=0)options.push(['Harbor',()=>{pause();run.claims.world.map(true);run.openHarbor()}]);
     if(g.drop?.raid&&!g.drop.raid.defense)options.push(['Raid map',()=>{pause();run.claims.world.atlas()}]);
     if(g.drop)options.push(['Backpack',()=>{pause();run.claims.openPack()}]);
     if(g.drop&&!g.drop.raid)options.push(['Field chart',()=>{pause();run.claims.chart()}]);
     if(g.floor)options.push([g.drop?'Abandon claim':'Return to town',confirmReturn]);
     else options.push(['New keeper',confirmNew]);
-    const place=g.drop?g.drop.node.name:g.floor?spireArt.names[g.floor-1]:'The Sanctuary';
-    ui.menu('Emberwild','<p>'+place+' · Level '+g.level+'</p>'+
+    const place=g.hall?'Town Hall':g.mine?'Abandoned Mine':g.woods?woodland.names[g.grove||0]:g.drop?g.drop.node.name:g.floor?spireArt.names[g.floor-1]:'The Sanctuary';
+    ui.menu('Emberwild','<p>'+(known('inventory')?place+' · Level '+g.level:g.mine||g.woods?place:campaign.heading(g))+'</p>'+
       (canSave?'':'<p>Saving unavailable</p>'),options)
   }
   function cinematic(id,done){
@@ -508,6 +566,12 @@
   $('skipJourney').onclick=()=>{if(aboard())run.claims.world.passage.land()};
   $('leaveRoom').onclick=()=>{if(aboard())run.claims.world.passage.leave()};
   $('masteryToggle').onclick=()=>{if(playing())run.inventory('mastery')};
+  const cover=document.createElement('canvas');
+  cover.width=cover.height=20;
+  questBook.icon(cover);
+  const shortcut=document.createElement('kbd');shortcut.textContent='Q';
+  $('questsToggle').append(cover,shortcut);
+  $('questsToggle').onclick=()=>{if(playing())run.openQuests()};
   $('mapToggle').onclick=()=>{if(playing())run.claims.world.map()};
   $('raidMapButton').onclick=()=>{if(playing())run.claims.world.atlas()};
   $('drink').onclick=()=>{if(playing())run.drink()};
@@ -547,8 +611,8 @@
     if(code==='KeyJ')run.attack(direction());
     if(code==='KeyR')run.mount();
     if(code==='Space'){goal=null;run.pressMove('dodge',direction())}
-    if(code==='KeyX')run.growth.invoke();
-    if(code==='KeyC')run.drink();
+    if(code==='KeyX'&&known('mastery'))run.growth.invoke();
+    if(code==='KeyC'&&known('healing'))run.drink();
     if(code==='KeyQ')g.trial?leavePractice():g.homeDemo&&!g.floor?pause():confirmReturn()
   }
   function handleKey(ev){
@@ -566,6 +630,8 @@
       }
       return
     }
+    if(g.mode==='quests'&&code!=='Tab'){questBook.key(ev);return}
+    if(g.mode==='spyglass'&&spyglass.key(ev))return;
     if(g.mode==='talk'&&homeChat.key(ev))return;
     if(g.mode==='carpentry'&&cabinMenu.key?.(ev)){ev.preventDefault();return}
     if(g.mode==='pack'||g.mode==='extract'){
@@ -589,7 +655,10 @@
       if(['ArrowLeft','ArrowRight','Escape','Slash'].includes(code)){
         ev.preventDefault();if(ev.repeat)return;
         if(code==='Escape'||code==='Slash')closeGuide();
-        else openGuide((guidePage+(code==='ArrowLeft'?3:1))%4)
+        else{
+          const count=journeyBook.pageCount(g);
+          openGuide((guidePage+(code==='ArrowLeft'?count-1:1))%count)
+        }
       }
       return
     }
@@ -605,7 +674,16 @@
         else pause();
         return
       }
-      if(code==='KeyT'&&!g.trial&&!freeze&&!g.drop&&!g.floor&&g.equipped>=0&&(playing()||g.mode==='sea')){
+      if(code==='KeyQ'&&g.campaign?.town&&!freeze){
+        ev.preventDefault();run.openQuests();return
+      }
+      if(code==='KeyB'&&!known('inventory')&&playing()&&g.campaign?.town){
+        ev.preventDefault();run.cycleBlade();return
+      }
+      if((code==='KeyT'&&!known('harbor'))||(code==='KeyL'&&!known('journal'))||
+          (code==='KeyM'&&!known('map'))||(code==='KeyK'&&!known('mastery'))||
+          ((code==='KeyI'||code==='KeyB')&&!known('inventory')))return;
+      if(code==='KeyT'&&!g.hall&&!g.mine&&!g.woods&&!g.trial&&!freeze&&!g.drop&&!g.floor&&g.equipped>=0&&(playing()||g.mode==='sea')){
         ev.preventDefault();if(playing())run.claims.world.map(true);run.openHarbor(g.chartSite);return
       }
       if(code==='KeyL'&&!g.trial&&!freeze&&g.equipped>=0&&
@@ -738,6 +816,12 @@
     const target=g.cam+W*(ev.clientX/innerWidth-.5);
     if(ev.pointerType==='touch'){
       if(abs(g.x-target)<19){const near=run.action(W);act(near?useCode(near):'KeyJ');return}
+      if(g.woods||g.mine){
+        const tree=g.mine?mine.nearest(g):woodland.nearest(g);
+        if(tree&&abs(tree.x-target)<25&&abs(tree.x-g.x)<=gear[g.equipped].reach+10){
+          run.attack(Math.sign(tree.x-g.x));return
+        }
+      }
       if(g.enemies.some(e=>abs(e.x-target)<21&&abs(e.x-g.x)<=gear[g.equipped].reach+18)){
         run.attack(Math.sign(target-g.x));return
       }
@@ -746,7 +830,7 @@
     if(a?.town&&!a.defense){
       const [west,east]=districts.limits(a.town,g.drop.age);
       goal=clamp(target,west,east)
-    }else goal=g.floor?clamp(target,-bound,bound):clamp(target,-95,1040)
+    }else goal=g.hall?clamp(target,-185,185):g.mine?clamp(target,mine.west,mine.east):g.woods?clamp(target,woodland.west,woodland.east):g.floor?clamp(target,-bound,bound):clamp(target,g.campaign?.stage?-128:-95,1040)
   });
   // Pointer previews use the object's silhouette, never the full interaction
   // radius. Moving the camera clears stale hovers, including after a dash.
@@ -762,7 +846,8 @@
     return y>base-height?a:null
   }
   function updateHUD(delta,sites){
-    const art=g.floor&&run.growth.art(),button=$('artCast');
+    firstGoal();
+    const art=g.floor&&known('mastery')&&run.growth.art(),button=$('artCast');
     if(button.hidden!==!art)button.hidden=!art;
     if(art){
       const ready=g.focus>=100&&!g.cleared,width=g.focus+'%';
@@ -801,8 +886,13 @@
         const prize=a.defeated&&!a.defense&&g.drop.loose.find(item=>item.prize&&!item.discarded&&item.room===g.drop.room);
         const prompt=prize&&(abs(prize.wx-g.x)<=46?(coarse()?'Use':'Z')+'  ·  Pack '+prize.name:
           prize.wx<g.x?'←  '+prize.name:prize.name+'  →');
+        const firstRun=city.expedition?city.expedition.stage===0:
+          !known('inventory')&&a.site===1&&city.lane==='street'&&!city.inner&&g.x<city.stores[0]+76&&!city.lamps&&!a.defeated;
+        const errand=firstRun&&(city.lane!=='street'?'Return to the street  ·  V':a.wood||a.food?
+          (run.claims.world.canReturn()?'Board with the supplies':'Carry supplies west to the blimp'):
+          g.x<city.stores[0]?'Gather timber east of the wharf':'Gather timber or provisions  ·  V');
         text('foes',a.defense?run.claims.world.defenseText():duel?label:boss?city.royal?.title||e.name:
-          prompt||(a.drained?'Blimp at the castle':a.defeated?'Take the fire to the east':watchTactics.cue(g)||districts.objective(city,g.x)));
+          prompt||errand||(a.drained?'Blimp at the castle':a.defeated?'Take the fire to the east':watchTactics.cue(g)||districts.objective(city,g.x)));
         const charge=!duel?0:opening?e.exposed/e.openSpan:city.royal?city.royal.age/city.royal.time:
           e.cast?1-e.cast.left/e.cast.time:combo?1:0;
         const width=round(duel?100*clamp(charge):100*at)+'%';
@@ -905,8 +995,9 @@
     const near=p.near(),room=s.kind==='room',deck=s.kind==='deck';
     const alert=s.home&&g.realm.watch;
     $('crossing').classList.toggle('raidAlert',!!alert);
-    text('crossingTitle',room?roomNames[s.id]:alert?'Sanctuary under attack':s.home?'Sanctuary':shores[(s.shipTo||s.site)-1].name);
-    text('crossingInfo',room?'':(deck?'Upper deck':'Cabin')+'  ·  '+Math.ceil(s.duration-s.t)+'s');
+    text('crossingTitle',room?s.id===4&&g.campaign?.town?'Observatory':roomNames[s.id]:alert?'Sanctuary under attack':s.home?'Sanctuary':s.firstFlight?'A light in the fog':shores[(s.shipTo||s.site)-1].name);
+    const lamp=s.firstFlight&&deck?(s.answered?'Windows light up':'Signal lamp to the right'):'';
+    text('crossingInfo',room?s.id===4&&g.campaign?.town&&g.campaign.flight===2?'Telescope  ·  E':'':(lamp||(deck?'Upper deck':'Cabin'))+'  ·  '+Math.ceil(s.duration-s.t)+'s');
     if(!room){
       const width=round(s.k*100)+'%';
       if($('skyDistance').style.width!==width)$('skyDistance').style.width=width
@@ -939,7 +1030,7 @@
       audioEngine.place?.(g,t);
       if(inside()){
         house.draw(delta,key);
-        if(!hidden&&g.mode==='lodge')journey.hints(g,delta)
+          if(!hidden&&g.mode==='lodge'&&!g.waking)journey.hints(g,delta)
       }
       else if(aboard())passageFrame(delta);
       else if(g.mode==='talk'){
@@ -955,7 +1046,11 @@
           pacing.painted();
           paintedRevision=viewportRevision;hudTime=0
         }
-      }else if(window.harbor.visible)window.harbor.advance(delta);
+      }else if(g.mode==='anvil')anvil.paint(delta);
+      else if(g.mode==='projects')houseProjects.paint(delta);
+      else if(g.mode==='quests')questBook.paint(delta);
+      else if(g.mode==='spyglass')spyglass.paint(delta);
+      else if(window.harbor.visible)window.harbor.advance(delta);
       else panels.paint(delta);
       let cost=performance.now()-before;
       paint+=cost;slowest=Math.max(slowest,cost);frames++;benchmark+=delta;
@@ -967,19 +1062,22 @@
     requestAnimationFrame(frame)
   }
   // Opening an isolated demonstration also skips reading the keeper's save.
-  const exhibit=window.location?.search?.match(/^\?(harbor|storm|trail)=([a-z]+)$/i);
+  // Development scenes are local, throwaway tests. Published URLs and
+  // the offline game always use the keeper's single campaign.
+  const localScene=['127.0.0.1','localhost','[::1]'].includes(window.location?.hostname)?window.location.search:'';
+  const exhibit=localScene.match(/^\?(harbor|storm|trail)=([a-z]+)$/i);
   if(exhibit&&(exhibit[1]==='harbor'?['trade','onward'].includes(exhibit[2]):storms.includes(exhibit[2]))){
     canSave=false;start(null,(exhibit[1]==='harbor'?'':exhibit[1]+'-')+exhibit[2]);requestAnimationFrame(frame);return
   }
-  const story=window.location?.search?.match(/^\?story=(ione|bellwake)$/)?.[1];
+  const story=localScene.match(/^\?story=(ione|bellwake)$/)?.[1];
   if(story){
     canSave=false;start(null,story);requestAnimationFrame(frame);return
   }
-  const street=window.location?.search?.match(/^\?home=([a-z]+)$/i)?.[1].toLowerCase();
+  const street=localScene.match(/^\?home=([a-z]+)$/i)?.[1].toLowerCase();
   if(street&&Object.hasOwn(homeLife.stations,street)){
     canSave=false;start(null,street);requestAnimationFrame(frame);return
   }
-  const sample=window.location?.search?.match(/^\?practice=([a-z]+)$/i)?.[1].toLowerCase();
+  const sample=localScene.match(/^\?practice=([a-z]+)$/i)?.[1].toLowerCase();
   const preview=sample&&treasury.builds.find(b=>armors[b.armor].name.toLowerCase()===sample);
   if(preview){
     canSave=false;practice(preview);requestAnimationFrame(frame);return

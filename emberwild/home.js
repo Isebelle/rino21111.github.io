@@ -1,7 +1,6 @@
 'use strict';
 // Interior coordinates are art pixels, independent of screen size or camera.
-// The two walkable floors and ladder are structural. Contents are placed by
-// their floor anchor so drawing and proximity use the same layout.
+// The cutaway, walking bounds and nearby actions all use the same floor plan.
 const lodgePlan=(()=>{
   const loft=112,hall=224,ladder=380,left=18,right=462;
   const layout=[
@@ -13,10 +12,32 @@ const lodgePlan=(()=>{
     ['sword',174,hall,'rack',31,0],['spear',238,hall,'rack',31,1],
     ['greatsword',302,hall,'rack',31,2],['banner',348,hall],['bench',436,hall]
   ];
+  const furnish=([kind,x,y,action,radius,slot])=>({kind,x,y,action,radius,slot});
   function create(){
-    const items=layout.map(([kind,x,y,action,radius,slot])=>({kind,x,y,action,radius,slot}));
-    return {items,started:false,x:151,y:loft,floor:loft,vx:0,vy:0,face:1,phase:0,
+    return {items:layout.map(furnish),started:false,x:151,y:loft,floor:loft,vx:0,vy:0,face:1,phase:0,
       climbing:false,stride:0}
+  }
+  // Rebuild only on a change of footprint or furnishings. The actual keeper
+  // survives each repair, including whether they have taken down the sword.
+  function arrange(g){
+    const p=g.lodge,town=g.campaign?.town;
+    if(!p||!town)return;
+    const level=town.house||0;
+    if(p.level===level)return;
+    p.level=level;p.single=level<5;
+    p.width=level<2?288:level===2?364:level<5?456:480;
+    const plan=p.single?[
+      ['door',40,hall,'door',23],['mirror',117,hall,'mirror',22],
+      ['provisions',159,hall],['bed',216,hall],['nightstand',265,hall],
+      ['sword',169,hall,'rack',30,0]
+    ]:layout;
+    if(!level)plan.push(['books',78,hall]); // Pail under a split shingle
+    if(p.single&&level>=2)plan.push(['hearth',319,hall]);
+    if(p.single&&level>=3)plan.push(['table',387,hall],['chair',441,hall]);
+    p.items=plan.map(furnish).filter(o=>o.action!=='rack'||(g.equipped===-1&&o.slot===0));
+    if(p.single){
+      stop(p);p.x=clamp(p.x,left,p.width-left);p.y=p.floor=hall
+    }
   }
   // After the keeper claims one weapon, retire all three interaction zones.
   // Keep any other furnishings (and their individual positions) intact.
@@ -30,7 +51,8 @@ const lodgePlan=(()=>{
     const door=p.items.find(o=>o.action==='door');
     stop(p);p.x=door.x;p.y=p.floor=door.y;p.face=1
   }
-  function atLadder(p){return abs(p.x-ladder)<=18}
+  function atLadder(p){return !p.single&&abs(p.x-ladder)<=18}
+  function edge(p){return p.single?p.width-left:right}
   function near(p){
     if(p.climbing||p.y!==p.floor)return null;
     let found=null,dist=Infinity;
@@ -62,8 +84,8 @@ const lodgePlan=(()=>{
       const v=dx*speed,accel=(dx?1230:2200)*dt;
       p.vx+=clamp(v-p.vx,-accel,accel);
       const last=p.x;
-      p.x=clamp(p.x+p.vx*dt,left,right);
-      if(p.x===left||p.x===right)p.vx=0;
+      p.x=clamp(p.x+p.vx*dt,left,edge(p));
+      if(p.x===left||p.x===edge(p))p.vx=0;
       if(dx)p.face=dx;
       if(p.y<p.floor||p.vy){
         p.vy+=775*dt;
@@ -77,5 +99,5 @@ const lodgePlan=(()=>{
     const interval=p.climbing?16:fast?24:15;
     if(p.stride>=interval){p.stride%=interval;emit('floorStep')}
   }
-  return {loft,hall,ladder,left,right,create,enter,near,atLadder,step,stop,settleHall}
+  return {loft,hall,ladder,left,right,create,arrange,enter,near,atLadder,edge,step,stop,settleHall}
 })();

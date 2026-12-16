@@ -37,7 +37,8 @@ window.homeChat=(()=>{
     }
     speck(z,22,2,2,copper);speck(z,22,2,1,light);
     z.save();z.translate(22,38);
-    residents.draw(z,{...actor,dir:1},1.4);
+    if(actor.builder)townHall.bram(z,0,0,1.4,false,1);
+    else residents.draw(z,{...actor,dir:1},1.4);
     z.restore();
     return tile
   }
@@ -98,15 +99,14 @@ window.homeChat=(()=>{
       if(run.reply()&&active===conversation)show(run)
     });
     const leave=choice('talkLeave','Leave',false,()=>run.close());
-    leave.setAttribute('aria-keyshortcuts','E Escape');
+    leave.setAttribute('aria-keyshortcuts',d.task?'Escape':'E Escape');
     panel.append(row);overlay.hidden=panel.hidden=false;overlay.scrollTop=0;
     if(!resize&&typeof ResizeObserver!=='undefined'){
       resize=new ResizeObserver(frame);resize.observe(panel);resize.observe(overlay)
     }
     frame();
-    // Do not preselect an exchange when someone opened the conversation
-    // by tapping the Use button or holding E.
-    speaker.focus({preventScroll:true});
+    // Only free opening tasks preselect a reply. Exchanges never do.
+    (d.task?conversation.choices[0]:speaker).focus({preventScroll:true});
     return true
   }
   function key(ev){
@@ -121,7 +121,8 @@ window.homeChat=(()=>{
     if(delta){
       const from=index<0&&delta<0?0:index;
       choices[(from+delta+choices.length)%choices.length].focus()
-    }else if(code==='KeyE'||code==='Escape')run.close();
+    }else if(code!=='Escape'&&run.state.talk?.task)choices[Math.max(0,index)].click();
+    else if(code==='KeyE'||code==='Escape')run.close();
     else if(index>=0)choices[index].click();
     else if(choices.length===1)run.close();
     return true

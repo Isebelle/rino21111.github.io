@@ -56,7 +56,7 @@ const harborTrade=(()=>{
         relief:!!(r.links&r.starved&b&&r.food>0&&r.embers>1)}
     }
     function act(i,operation){
-      if(!ready())return false;
+      if(!ready()||typeof campaign!=='undefined'&&!campaign.has(g,'harbor'))return false;
       const status=orders(i);
       if(!status)return false;
       const p=ports[i],b=1<<i,s=r.trade;
@@ -107,6 +107,7 @@ const harborTrade=(()=>{
     }
     // No random roll, offline clock or UI visit grants a fresh offer.
     function next(v=0){
+      if(typeof campaign!=='undefined'&&(!campaign.has(g,'harbor')||!campaign.has(g,'crossing')))return false;
       const win=result(r);
       if(!ready()||!win||!Number.isInteger(v)||v<0||v>7)return false;
       const history=r.trade.history|2<<Object.keys(victories).indexOf(win);

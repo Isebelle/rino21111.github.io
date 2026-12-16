@@ -14,6 +14,7 @@
 .roadPin:first-of-type::before{left:0;transform:none}
 .roadPin:last-of-type::before{left:auto;right:0;transform:none}
 .foundrySheet .smallPin{width:4.2%;height:8.8%}
+.foundrySheet .streetPin{height:11%}
 .foundrySheet .westPin::before{left:0;transform:none}
 /* The overhead bell and the small bell on the floor share a single tab stop. */
 .foundrySheet .bellPin::after{content:"";position:absolute;left:-69%;width:238%;top:-336%;height:172%}
@@ -24,8 +25,11 @@
 .roadKey .routeTab{color:var(--route)}
 .roadKey .routeTab[aria-pressed=true]{color:var(--paper)}
 .roadKey .routeTab canvas{width:26px;flex:none}
+.roadKey .deedDone span:after{content:"";display:inline-block;width:.55em;height:.28em;vertical-align:.2em;margin-left:.45em;transform:rotate(-45deg);border:solid var(--teal);border-width:0 0 2px 2px}
 .mapKey{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.28em 1.3em;font:var(--fine);color:var(--soft)}
 .mapKey span{display:flex;align-items:center;gap:.55em}
+.mapKey .mastLink{color:var(--teal);font:inherit;padding:.2em .4em;border-bottom:1px solid currentColor}
+.mapKey .mastLink:is(:hover,:focus-visible){color:var(--paper)}
 .mapKey .keeperKey:before,.mapKey .sealKey:before{content:"";width:8px;height:8px;transform:rotate(45deg);background:var(--teal)}
 .mapKey .sealKey:before{background:var(--gold);outline:1px solid #412138;outline-offset:-3px}
 .mapKey .guardKey:before{content:"";width:3px;height:6px;background:#ff8677;box-shadow:5px 0 #ff8677;margin-right:5px}

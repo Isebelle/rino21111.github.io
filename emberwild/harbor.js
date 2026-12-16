@@ -27,6 +27,8 @@ window.harbor=(()=>{
   function open(run,first,next,close){
     const g=run.state,r=g.realm,w=run.claims.world,trade=w.trade,data=harborTrade;
     if(!trade||g.mode!=='sea'||g.floor||g.drop||g.equipped<0)return;
+    if(typeof campaign!=='undefined'&&!campaign.has(g,'harbor'))return;
+    const canCross=typeof campaign==='undefined'||campaign.has(g,'crossing');
     hide();
     const world=$('game'),root=el('section'),desk=el('div','harborDesk');
     root.id='harbor';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
@@ -34,7 +36,7 @@ window.harbor=(()=>{
     const p=page={root,world,before:world.inert,exit:()=>{hide();close()}};
     world.inert=true;
     const initial=first||r.trade.priority||1;
-    let site=(r.seen&1<<initial)?initial:1,tab=!!next,vows=0,confirm=false;
+    let site=(r.seen&1<<initial)?initial:1,tab=canCross&&!!next,vows=0,confirm=false;
     const head=el('div','portHead'),nav=el('div','portTabs'),stock=el('div','portStock');
     const pane=el('div','portPane'),art=el('canvas','portArt'),capt=el('div','portCaption');
     art.width=280;art.height=154;
@@ -53,13 +55,15 @@ window.harbor=(()=>{
     const ports=btn('Harbor',b=>{tab=false;draw();focus(b);sound()}),
       onward=btn('Next crossing',b=>{tab=true;draw();focus(b);sound()});
     const quit=btn('Back',p.exit,'portQuit');
-    nav.append(ports,onward);
+    nav.append(ports);
+    if(canCross)nav.append(onward);
     head.append(nav,stock,quit);
     aside.append(art,capt);pane.append(aside,body);
     desk.append(head,route,pane,feedback);root.append(desk);document.body.append(root);
     const pins=[];
     for(let i=1;i<=6;i++){
       const known=!!(r.seen&1<<i),name=known?shores[i-1].name:'In fog';
+      if(g.campaign&&!known)continue;
       const b=btn('',()=>{site=i;draw();focus(b);sound()},'portPin',!known);
       b.append(seaArt.badge(known?i:0,true),el('span','',name),el('small'));
       b.setAttribute('aria-label',name);pins[i]=b;route.append(b)
@@ -79,7 +83,9 @@ window.harbor=(()=>{
       toggle(ports,!tab);toggle(onward,tab);
       route.hidden=tab;
       for(let j=1;j<=6;j++){
-        const o=trade.orders(j),pin=pins[j];
+        const pin=pins[j];
+        if(!pin)continue;
+        const o=trade.orders(j);
         toggle(pin,j===i);
         const state=pin.disabled?'':o.lost?'Lost':!o.bound?'Unbound':!o.live?'Needs aid':o.first?'First call':o.built?'Working':'Allied';
         pin.children[2].textContent=state;pin.dataset.status=state
@@ -101,7 +107,12 @@ window.harbor=(()=>{
       if(tab){
         cap('Crossing '+r.cycle+'   /   '+live+' supplied   /   '+closed+' dark',
           resolution?resolution[1]:'Supply every remaining port. If some fires went out, house every displaced family. Or take all six fires.');
-        title(status?'Victory   ·   Crossing '+r.cycle:'Chart the next sea',resolution?resolution[0]:'An unfinished voyage');
+        title(g.campaign?'Optional crossing   ·   '+(r.cycle+1):
+          status?'Victory   ·   Crossing '+r.cycle:'Chart the next sea',resolution?resolution[0]:'An unfinished voyage');
+        if(g.campaign){
+          copy('Stay to keep your routes and workshops. A new crossing resets the chart and leaves your chapter record intact.');
+          body.append(btn('Stay in the Sanctuary',()=>{p.exit();run.close()},'portPrimary'))
+        }
         if(resolution){
           copy({
             alliance:'At dusk six lanterns rise. For once the ferryman has no names to collect.',
@@ -121,7 +132,7 @@ window.harbor=(()=>{
             if(trade.win()!==status){draw();return}
             hide();w.drift(vows)
           }
-          const go=btn('Sail onward',leave,'portPrimary');
+          const go=btn('Sail onward',leave,g.campaign?'':'portPrimary');
           data.vows.forEach(([name,tip],j)=>{
             const b=btn('',()=>{
               vows^=1<<j;toggle(b,!!(vows&1<<j));confirm=false;go.textContent='Sail onward';
@@ -154,7 +165,7 @@ window.harbor=(()=>{
             const ok=id==='relief'?w.supply(i):trade.act(i,id);
             if(!ok){draw('Stores or routes changed. Check this shipment.');return}
             const msg={relief:q.name+' is supplied.',build:port.name+' is ready.',exchange:'Received '+data.label(port.sell)+'.',priority:st.first?'Chart order restored.':q.name+' will be supplied first.'}[id];
-            draw(msg+(trade.win()?'   ·   Victory ready in Next crossing.':''),id)
+            draw(msg+(canCross&&trade.win()?'   ·   A new crossing is available.':''),id)
           },style,disabled);
           if(target===id)selected=b;body.append(b)
         }
@@ -173,7 +184,7 @@ window.harbor=(()=>{
         }else if(!st.lost)copy('Keep the fire lit to open this workshop. Taking all the embers closes this port.');
       }
       feedback.textContent=message||(tab?(status?'Choose any vows for the next crossing, or sail without them.':'Return to the chart whenever you are ready.'):
-        status?'Victory ready   ·   Open Next crossing to choose your vows.':'Each supplied ally makes one offer per safe hearth delivery.')
+        status&&canCross?'Keep tending this coast or choose Next crossing.':'Each supplied ally makes one offer per safe hearth delivery.')
     }
     draw();focus(tab?onward:pins[site]);
   }

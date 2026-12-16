@@ -90,6 +90,10 @@ const homeLife=(()=>{
       add('gardener',531,'shelter',1,0,0,206);add('child',546,'shelter',-1,0,0,207);
       add('merchant',973,'shelter',-1,0,0,207);return out
     }
+    if(g.campaign&&!g.campaign.legacy&&!g.campaign.returns){
+      lastMorning.cast(g,add);
+      return out
+    }
     // The workers walk their actual route in both directions. Only run
     // errands when nobody needs the emergency harvest back at the garden.
     function errand(role,start,from,to,travel,stay,job,enabled){
@@ -101,12 +105,12 @@ const homeLife=(()=>{
     }
     if(!errand('elder',13,-65,97,4,7,'idle',!v.damage&&!v.poor))
       add('elder',-65,v.poor||!day?'rest':greet?'wave':'idle',1);
-    if(!errand('gardener',10,67,615,8,5,'sell',!v.scarce))
+    if(!errand('gardener',10,67,615,8,5,'sell',!v.scarce&&g.campaign?.stage!==0))
       add('gardener',67,day&&woods?'tend':v.scarce?'carry':day?'tend':'idle',1);
     add('musician',190,v.festival||day&&!v.poor&&!v.damage?'play':'rest',1,0,25);
     if(v.guest)add('visitor',367,greet?'wave':day?'sell':'idle',-1,v.guest,30);
-    add('merchant',559,v.scarce?'wait':meal?'eat':day||v.plenty?'sell':'idle',-1,0,29);
-    if(!errand('carpenter',16,718,994,6,6,'mend',!v.damage&&!greet))
+    add('merchant',g.campaign?.town?534:559,v.scarce?'wait':meal?'eat':day||v.plenty?'sell':'idle',-1,0,29);
+    if(!errand('carpenter',16,718,994,6,6,'mend',!v.damage&&!greet&&g.campaign?.stage!==3))
       add('carpenter',718,v.damage?'mend':v.victory||greet?'wave':day?'idle':'rest',1,0,18);
     if(v.damage){
       add('patient',770,'rest',-1,0,0);add('nurse',788,'tend',-1,0,0)
@@ -165,12 +169,16 @@ const homeLife=(()=>{
   function draw(c,cam,w,t,g){
     if(!g.realm)return;
     const v=view(g),now=still?.matches?0:t;
-    if(typeof streetArt!=='undefined')streetArt.draw(c,cam,w,now,g,v);
+    const morning=g.campaign&&!g.campaign.legacy&&!g.campaign.returns;
+    if(!morning&&typeof streetArt!=='undefined')streetArt.draw(c,cam,w,now,g,v);
+    if(g.campaign?.lantern===2)lastMorning.lantern(c,cam,now);
     if(typeof residents==='undefined')return;
     for(const a of cast(g,v)){
       if(Math.abs(a.x-cam)>w*.5+32)continue;
       c.save();c.translate(a.x-cam,a.y);
-      residents.draw(c,a,now);c.restore()
+      residents.draw(c,a,now);
+      if(morning&&a.role==='child'&&g.campaign.lantern!==2)lastMorning.paper(c,a,now,g.campaign);
+      c.restore()
     }
   }
   return {restore,clock,view,land,stage,stations,cast,near,draw,news}

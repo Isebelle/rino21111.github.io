@@ -29,6 +29,12 @@ function createHomeStories(g,emit,progress,modal){
     const {role,site,name}=actor,h=r.hearth,v=homeLife.view(g),bit=1<<site;
     const words=(title,line,note='')=>({actor,name,title,line,note});
     const choice=(title,line,note,offer,key,disabled=false)=>({...words(title,line,note),offer,key,disabled});
+    if(g.campaign&&!g.campaign.legacy&&!g.campaign.returns){
+      const opening=lastMorning.story(g,role,words);
+      if(opening)return opening
+    }
+    if(g.campaign?.lantern===2&&(role==='child'||role==='friend')&&g.reception>0)
+      return words('Dock runners',role==='child'?'We hung the lantern high so you could see it from the ship. Did you see it?':'Pip kept watch last night. I took over when he fell asleep.');
     if(role==='refugee'||role==='visitor'){
       const [job,i,hello,lost,moved]=visitors[site],place=shores[site-1].name;
       const recollection=tale&&r.ferry?.found&bit?tale.witness(r,site):null;
@@ -73,7 +79,10 @@ function createHomeStories(g,emit,progress,modal){
     if(role==='carpenter'){
       if(v.damage)return choice('Gate carpenter','Tavi held the post until the children were through. Help me brace it so he can go home.',
         'Two planks will patch the gate. You have '+r.wood+' wood.','Repair the gate  ·  2 wood','repair',r.wood<2);
-      return words('Gate carpenter',v.victory?'Did you hear them cheering? I thought the whole rail was going to go over. Tavi’s got his boots up for the evening.':'Run your fingers over this beam. Each little nick is a ship we saw coming in time.','Open the map at the gate to fortify the Sanctuary.')
+      if(g.campaign?.beacon&&g.campaign.returns===1&&!g.campaign.hearths)
+        return words('Gate carpenter','I saw two green lights on the far side of the clouds. Haven’t seen that since my father made the crossing.',
+          'I left the anvil ready, just past the furnace.');
+      return words('Gate carpenter',v.victory?'Did you hear them cheering? I thought the whole rail was going to go over. Tavi’s got his boots up for the evening.':'Run your fingers over this beam. Each little nick is a ship we saw coming in time.',g.campaign&&!campaign.has(g,'defense')?'':'Open the map at the gate to fortify the Sanctuary.')
     }
     if(role==='musician'){
       if(v.poor||v.damage)return words('Street musician',v.damage?'Tonight I’ll take my turn on the wall. Keep the strings dry for me.':'I’ll play again when we can spare a candle. I keep losing the frets in the dark.');
@@ -84,7 +93,7 @@ function createHomeStories(g,emit,progress,modal){
     return words('Dock runners',v.scarce?'My brother’s still in line. Can I keep a place for him?':v.festival?'Three steps to the left. Then you turn. Then Lio gets it wrong and we all start again.':'If you run fast enough you can get from the bell to the ferry before your shadow catches you.')
   }
   function begin(actor){
-    if(g.mode!=='play'||g.floor||g.drop||!r.hearth)return false;
+    if(g.mode!=='play'||g.hall||g.mine||g.woods||g.floor||g.drop||!r.hearth)return false;
     g.talk=story(actor);return modal('talk')
   }
   function reply(){

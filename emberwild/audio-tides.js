@@ -12,6 +12,8 @@ window.createMusicDirector=()=>{
     if(!g)return null;
     if(g.mode==='ashes')return 'ashes';
     if(g.passage)return null;
+    if(g.mine&&!g.drop&&!g.floor)return 'mine';
+    if(g.woods&&!g.drop&&!g.floor)return 'woods';
     if(g.heardDemo!=null&&raid)return ['explore','suspicion','combat','boss','aftermath'][g.heardDemo];
     if(!g.floor&&!g.drop&&g.realm&&g.haven&&g.equipped>=0)return 'home';
     if(!raid||!town||!raid.site)return null;

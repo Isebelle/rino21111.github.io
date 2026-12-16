@@ -153,19 +153,19 @@ window.gameAccess=(()=>{
     ['Sprint','Shift','LB'],
     ['Dash','Space','B'],
     ['Attack','J / click','X'],
-    ['Art','X','RT'],
-    ['Potion','C','LT'],
+    ['Art','X','RT','mastery'],
+    ['Potion','C','LT','healing'],
     ['Use','E','Y'],
-    ['Loot','Z','RB'],
-    ['Backpack','Z','Y away from objects'],
-    ['Mount','R','L stick press'],
-    ['Raid map','V','R stick press'],
-    ['Journal','L','D-pad up'],
-    ['Inventory','I','View'],
+    ['Loot','Z','RB','pack'],
+    ['Backpack','Z','Y away from objects','pack'],
+    ['Mount','R','L stick press','horse'],
+    ['Raid map','V','R stick press','map'],
+    ['Journal','L','D-pad up','journal'],
+    ['Inventory','I','View','inventory'],
     ['Pause','Esc','Start'],
-    ['Skip ride','Enter','Start'],
-    ['Rotate item','R','X in pack'],
-    ['Mastery','K','X in inventory']
+    ['Skip ride','Enter','Start','map'],
+    ['Rotate item','R','X in pack','pack'],
+    ['Mastery','K','X in inventory','mastery']
   ];
   function node(parent,tag,name,txt){
     const el=document.createElement(tag);
@@ -179,18 +179,22 @@ window.gameAccess=(()=>{
     b.type='button';b.onclick=fn;
     return b
   }
-  function guide(content){
+  function guide(content,g){
+    const knows=id=>!g?.campaign||typeof campaign==='undefined'||campaign.has(g,id);
     const table=node(content,'table');
     const head=node(node(table,'thead'),'tr');
     for(const label of ['Action','Keyboard','Controller'])node(head,'th','',label).scope='col';
     const body=node(table,'tbody');
-    for(const [action,code,pad] of controls){
+    for(const [action,code,pad,feature] of controls){
+      if(feature&&!knows(feature))continue;
       const tr=node(body,'tr');
       node(tr,'th','',action).scope='row';node(tr,'td','',code);node(tr,'td','',pad)
     }
     node(content,'p','','Use the left stick or D-pad to move, A to choose and B to go back. Cycle with LB / RB. Scroll with the right stick.');
-    node(content,'p','','In the lodge, climb with D-pad up and press Y at the door to leave. B exits shops. Hold RB to gather loot.');
-    node(content,'p','','On a keyboard, M opens the world map, T opens the Harbor at home, N toggles sound and F toggles full screen.');
+    node(content,'p','','In the lodge, climb with D-pad up or down and press Y at the door to leave.'+
+      (knows('pack')?' Hold RB to gather loot.':'')+(knows('inventory')?' B exits shops.':''));
+    node(content,'p','',(knows('map')?'M opens the world map. ':'')+(knows('harbor')?'T opens the Harbor at home. ':'')+
+      'N toggles sound and F toggles full screen.');
     node(content,'p','','With high contrast, jump over the low stripes. Move outside the tall rails. Paired arrows show which way a shot travels.')
   }
 
@@ -202,7 +206,7 @@ window.gameAccess=(()=>{
     if(game)game.inert=wasInert;
     from?.focus?.({preventScroll:true})
   }
-  function open({close}={}){
+  function open({g,close}={}){
     hide();
     const game=document.getElementById('game'),wasInert=game?.inert,from=document.activeElement;
     const el=node(document.body,'section');
@@ -234,7 +238,7 @@ window.gameAccess=(()=>{
       return {b,id,hint,value,note,label}
     });
     const controlsPage=node(sheet,'div','accessGuide');
-    guide(controlsPage);
+    guide(controlsPage,g);
     const foot=node(sheet,'div','accessFoot');
     const reset=button(foot,'accessReset','Reset',()=>{
       if(menu?.el!==el)return;

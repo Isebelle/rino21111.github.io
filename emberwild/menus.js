@@ -44,8 +44,9 @@ const panels=(()=>{
   }
   function keeperTabs(run,header,study){
     const tabs=el('div','keeperTabs'),g=run.state;
+    const unlocked=!g.campaign||typeof campaign==='undefined'||campaign.has(g,'mastery');
     tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Character');
-    const choices=['Inventory','Mastery'].map((title,i)=>{
+    const choices=(unlocked?['Inventory','Mastery']:['Inventory']).map((title,i)=>{
       const active=!!i===study,b=btn('',()=>{if(!active)page(run,!!i)},'keeperTab');
       b.append(glyph(i?'mastery':'bag'),el('span','',title));
       b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-keyshortcuts',i?'K':'I');
@@ -58,7 +59,7 @@ const panels=(()=>{
     count.setAttribute('aria-live','polite');
     header.append(tabs,study?count:purse(g.coins+(g.drop?.coins||0)));
     return ()=>{
-      choices[1].setAttribute('data-points',g.points?'+'+g.points:'');
+      choices[1]?.setAttribute('data-points',g.points?'+'+g.points:'');
       count.textContent=g.points+' skill point'+(g.points===1?'':'s')
     }
   }
@@ -78,6 +79,8 @@ const panels=(()=>{
     if(mode==='equipment'||mode==='mastery'){
       overlay.scrollTop=0;
       refreshTabs=keeperTabs(run,header,mode==='mastery');refreshTabs()
+    }else if(mode==='handbook'&&run.state.campaign&&typeof campaign!=='undefined'&&!campaign.has(run.state,'inventory')){
+      total.hidden=true;header.append(h,total)
     }else header.append(h,mode.startsWith('voyage')?total:purse(run.state.coins+(run.state.drop?.coins||0)));
     header.append(close);stage.append(header);
     const spread=el('div','spread'),left=el('div','folio'),right=el('div','ledger');
@@ -136,7 +139,10 @@ const panels=(()=>{
     })
   }
   function bag(run){
-    const g=run.state,[left,right,refreshTabs]=open(run,'Inventory','equipment');
+    const g=run.state,known=id=>!g.campaign||typeof campaign==='undefined'||campaign.has(g,id);
+    if(!known('inventory'))return false;
+    const [left,right,refreshTabs]=open(run,'Inventory','equipment');
+    const train=known('mastery');
     const stand=el('div','stand'),name=el('div','signature',g.name),bio=el('div','bio');
     const xp=el('span','experience'),bar=el('i',''),level=el('div','caption','Level '+g.level);
     bar.style.width=(g.level===g.cap?100:100*g.xp/xpCost(g.level))+'%';
@@ -153,9 +159,9 @@ const panels=(()=>{
       const val=el('span','result'),plus=el('span','rankUp');
       b.append(el('span','',label),val,plus);stats.append(b);
       ranks.push(()=>{const max=g[key+'Rank']>=10;
-        b.disabled=!g.points||max;
+        b.disabled=!train||!g.points||max;
         val.textContent=hp?g.health+' / '+g.max:round(g.speed*100)+'%';
-        plus.textContent=max?'Max':g.points?(hp?'+1':'+6%'):'';
+        plus.textContent=!train?'':max?'Max':g.points?(hp?'+1':'+6%'):'';
         b.setAttribute('aria-label',label+' '+val.textContent+(b.disabled?'':', increase by '+(hp?'1':'6 percent')))
       })
     }
@@ -165,7 +171,7 @@ const panels=(()=>{
     stats.append(points,links);
     wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collection,refresh,mastery,wardrobeOpen});
     wardrobeOpen=true;
-    if(g.drop){
+    if(g.drop&&known('pack')){
       const load=el('div','cargoLine'),d=g.drop;
       load.append(btn('Backpack  ·  '+d.pack.used+' / '+run.claims.space(d.kit),()=>run.claims.openPack(),'vLink'),
         btn(g.drop.raid?'World map':'Chart',run.claims.chart,'vLink'));
@@ -174,7 +180,7 @@ const panels=(()=>{
     function refresh(){
       refreshTabs();
       ranks.forEach(update=>update());
-      points.textContent=g.points?g.points+(g.points===1?' skill point':' skill points'):'';
+      points.textContent=train&&g.points?g.points+(g.points===1?' skill point':' skill points'):'';
       num.textContent=String(g.potions);sip.disabled=g.health===g.max||!g.potions
     }
   }
@@ -225,7 +231,9 @@ const panels=(()=>{
     choose(selected);go.focus({preventScroll:true})
   }
   const collection=collectionViews({open,el,btn,glyph,purse,artwork,illustrate,vitals,overlay});
-  const mastery=masteryView({open,el,btn,illustrate});
+  const showMastery=masteryView({open,el,btn,illustrate});
+  const mastery=(run,skill)=>run.state.campaign&&typeof campaign!=='undefined'&&!campaign.has(run.state,'mastery')?
+    bag(run):showMastery(run,skill);
   const pack=run=>packView(run,{open,el,btn,glyph,artwork,illustrate,overlay});
   const guide=(run,opts)=>journeyBook(run,opts,{open,el,btn,artwork,illustrate,island});
   const old=voyageViews({open,el,btn,illustrate,artwork,glyph,stage,overlay});

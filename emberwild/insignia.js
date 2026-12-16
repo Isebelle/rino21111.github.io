@@ -293,10 +293,11 @@ const insignia=(()=>{
     $('overlay').dataset.screen=mode.split(' ')[0];horizon(false);
     $('overlay').dataset.shop=mode==='trade'?name:''
   }
-  const shortcuts={'Resume':'Esc','Inventory':'I','Mastery':'K','Field guide':'/','World map':'M','Raid map':'V','Backpack':'Z','Field chart':'V','Journal':'L','Harbor':'T'};
+  const shortcuts={'Resume':'Esc','Quest book':'Q','Inventory':'I','Mastery':'K','Field guide':'/','World map':'M','Raid map':'V','Backpack':'Z','Field chart':'V','Journal':'L','Harbor':'T'};
   const signs={'Resume':'right','Continue':'right','Inventory':'bag','Mastery':'mastery','Field guide':'guide','World map':'chart','Raid map':'chart','Field chart':'chart','Backpack':'bag',
     'Sound mix':'sound','Journal':'guide','New keeper':'fire','Abandon claim':'left','Return to town':'left'};
   function waymark(c,label){
+    if(label==='Quest book'){c.width=c.height=20;return questBook.icon(c)}
     if(label!=='Harbor'&&label!=='Access & controls')return icon(c,signs[label]||'right');
     c.width=c.height=12;
     const z=c.getContext('2d');

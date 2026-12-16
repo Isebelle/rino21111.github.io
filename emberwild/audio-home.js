@@ -41,10 +41,10 @@ window.createHearthSong=({tone,rustle,pluck,hz,harp,reed,gain,ctx,scenery,string
   function begin(t,phase){
     reset(t);
     state=phase;step=0;
-    at=t+(phase==='ashes'?.65:.04);
+    at=t+(phase==='cold'?2.7:phase==='ashes'?.65:.04);
     level=backing=detail=1;
     bus=gain(scenery,1);
-    if(phase!=='ashes'){
+    if(phase==='home'){
       band=gain(bus,1);
       ornaments=gain(band,1)
     }
@@ -62,6 +62,74 @@ window.createHearthSong=({tone,rustle,pluck,hz,harp,reed,gain,ctx,scenery,string
     const late=step/12;
     if(n)lead(t,n,.053-.018*late,step===12?4.8:1.32+late*1.56);
     at=t+.40+late*late*.55;step++
+  }
+  // Only the first two notes of Lio's call reach the house through the
+  // rain. Leave the resolving D for the instant the furnace catches.
+  function cold(t){
+    const pitch=hz(step?60:57);
+    tone(t,reed,pitch,.015,.24,3.1,step?.12:-.17,pitch*.995,bus);
+    at=t+(step?16.8:.94);step=1-step
+  }
+  // The same pickup carried through the boughs. Pluck a low string, then
+  // answer it from the other side of the canopy. The last note of the
+  // call stays silent until the furnace has been lit back in town.
+  const path=[
+    [45,57,60,0], [41,65,60,57], [43,55,60,0], [45,57,60,62],
+    [41,53,57,60], [43,60,55,0], [45,57,60,62], [0,0,0,0]
+  ];
+  function woods(t,warm){
+    const i=Math.floor(step/4),j=step%4,n=path[i][j];
+    const side=i%2?.36:-.36;
+    if(!j&&n){
+      const f=hz(n);
+      tone(t,reed,f,.018,.33,4.6,side*.5,f*.998,bus);
+      tone(t+.18,'sine',f*1.5,.011,.25,3.8,-side,f*1.5,bus)
+    }else if(n&&(warm||n!==62)){
+      strings(t,n,warm?.021:.015,j===2?-side:side,2.1,bus);
+      if(warm&&j===3)tone(t+.12,'sine',hz(n+12),.008,.16,2.6,-side,hz(n+12),bus)
+    }
+    at=t+[1.27,.65,.64,2.56][j];step=(step+1)%32
+  }
+  // A bowed bass and the hollow ring of a suspended rail. Each phrase
+  // reaches the far wall on the opposite side. The warden's chamber
+  // adds a pulse, replaced by the waylamp notes once the stone settles.
+  const shafts=[
+    [38,65,62,57], [34,62,57,53], [36,60,55,0], [38,57,53,50],
+    [41,69,65,60], [36,67,64,60], [33,64,60,57], [38,62,57,0]
+  ];
+  function mine(t,g){
+    const i=Math.floor(step/4),j=step%4,side=i%2?.34:-.34;
+    const deep=Math.max(0,Math.min(1,((g.x||0)-1120)/250));
+    const cleared=g.campaign?.mine?.cleared;
+    const pulse=cleared?0:deep,n=cleared&&i===7&&j?[57,60,62][j-1]:shafts[i][j];
+    if(!j){
+      const f=hz(n);
+      tone(t,reed,f,.021,.53,6.4,side*.3,f*.997,bus);
+      tone(t+.17,'sine',2*f,.011,.6,4.8,-side,2.006*f,bus)
+    }else if(n){
+      const f=hz(n);
+      tone(t,harp,f,.016,.013,3.2,side,f,bus);
+      tone(t+.006,'sine',f*2.66,.004,.019,1.41,side,f*2.65,bus);
+      tone(t+.29,'sine',f,.008,.09,2.36,-side,f*.998,bus)
+    }
+    if(pulse>.02){
+      tone(t,'sine',110,.03*pulse,.042,.39,0,58,bus);
+      tone(t+.23,reed,99,.012*pulse,.034,.26,-.14,66,bus)
+    }
+    at=t+[1.85,1.26,.92,2.84][j]*(1-.4*pulse);step=(step+1)%32
+  }
+  function kindle(t){
+    // Start a fresh bar only on the live action. Continuing a save halfway
+    // through the walk to the pier simply starts the normal home score.
+    begin(t,'home');
+    const root=hz(50);
+    tone(t,reed,root,.041,.26,4.3,-.09,root,bus);
+    tone(t+.16,'sine',root*1.5,.026,.31,3.62,.16,root*1.5,bus);
+    for(const [delay,note,pan] of [[.32,57,-.24],[.73,60,.08],[1.14,62,.28]]){
+      strings(t+delay,note,.032,pan,2.6,bus)
+    }
+    lead(t+1.22,62,.034,3.6);
+    at=t+3.5
   }
   function town(g){
     if(g.realm&&typeof homeLife!=='undefined')return homeLife.view(g);
@@ -164,13 +232,16 @@ window.createHearthSong=({tone,rustle,pluck,hz,harp,reed,gain,ctx,scenery,string
     }
   }
   function tick(g,t,phase){
-    if(phase!=='home'&&phase!=='ashes'){reset(t);return}
+    if(phase!=='home'&&phase!=='cold'&&phase!=='woods'&&phase!=='mine'&&phase!=='ashes'){reset(t);return}
     if(state!==phase)begin(t,phase);
     if(phase==='ashes'&&step>12)return;
     // Schedule one eighth ahead. A sleeping tab never sends its missed
     // notes in a burst, and moving past Lio never restarts the phrase.
     if(at>t+.17)return;
     const start=Math.max(at,t+.012);
+    if(phase==='mine'){mine(start,g);return}
+    if(phase==='woods'){woods(start,!(g.campaign?.stage<3));return}
+    if(phase==='cold'){cold(start);return}
     if(phase==='ashes'){ending(start);return}
     const v=town(g),feel=mix(g,v);
     const beat=step%6,i=Math.floor(step/6)%18;
@@ -189,6 +260,6 @@ window.createHearthSong=({tone,rustle,pluck,hz,harp,reed,gain,ctx,scenery,string
     // resident's voice to become the foreground again.
     at=start+pace;step=(step+1)%216
   }
-  return {tick,reset}
+  return {tick,reset,kindle}
 };
 

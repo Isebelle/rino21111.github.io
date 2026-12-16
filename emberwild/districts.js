@@ -300,7 +300,10 @@ const districts=(()=>{
     if((s.kind==='ride'||s.kind==='courtDoor')&&!c.rung)return 'Ring the great bell first';
     return ''
   }
+  const earlyGate=(t,s)=>t.expedition?.stage<2&&['gate','winch','sluice'].includes(s.kind);
   function locked(t,s){
+    if(earlyGate(t,s))return true;
+    if(s.kind==='mast')return !t.expedition.ready&&!t.expedition.raised;
     if(s.lane==='forge'&&shiftLock(t,s))return true;
     if(s.kind==='liftCall')return !t.foundry.shortcut;
     if(needsSeal(t,s))return true;
@@ -323,6 +326,11 @@ const districts=(()=>{
     for(const s of nodes){
       s.done=!!t.taken[s.id]||!!t.breach&&(s.kind==='winch'||s.kind==='gate'||s.kind==='sluice');
       s.locked=locked(t,s);
+      if(s.kind==='mast'||earlyGate(t,s)){
+        s.text=s.kind!=='mast'||s.locked?expeditions.hint(t):
+          t.expedition.raised?'Board at the forward mast':'Light the forward mast';
+        continue
+      }
       if(shiftNames[s.kind]){
         s.text=s.locked?shiftLock(t,s)||guardHint(t,s.key,x??s.x)||'Defeat the watch':shiftNames[s.kind];
         continue
@@ -413,6 +421,13 @@ const districts=(()=>{
     }
     function use(s){
       if(!s||s.lane!==t.lane||s.done||t.taken[s.id]||locked(t,s)||abs(s.x-g.x)>s.radius||abs(s.y-g.lift)>=14)return false;
+      if(s.kind==='mast'){
+        const e=t.expedition;
+        if(e.raised||e.stage!==1||t.inner||!e.ready||abs(g.x-e.mast)>28||g.lift)return false;
+        e.raised=true;e.raisedAt=d.age;t.track=null;
+        emit('sound','forwardMast');msg('Signal lit  ·  Board here to secure the landing',3.5);
+        return true
+      }
       if(s.kind==='alcove'||s.kind==='vaultExit'){
         const entering=s.kind==='alcove',target=t.roads[s.dest].sites.find(p=>p.dest===s.lane&&p.kind!=='liftCall');
         t.foundry.visited=true;
@@ -623,7 +638,15 @@ const districts=(()=>{
       if(t.lane==='below'&&!t.foundry.visited&&abs(x+170)<118)return 'A chime echoes overhead…'
     }
     if(t.inner)return post(t,'court').done||post(t,'court').skipped?'Enter the great hall':guardHint(t,'court',x)||'Break the inner guard';
+    if(t.expedition?.stage===0)return expeditions.hint(t);
     if(t.seals<t.required)return sealHint(t,x);
+    if(t.expedition?.stage===1){
+      const e=t.expedition,dx=e.mast-x;
+      if(!e.ready)return expeditions.hint(t);
+      if(t.lane!=='street')return 'Return to the street mast  ·  V';
+      const label=e.raised?'Board at mast':'Light the mast';
+      return abs(dx)<=28?label:label+'  '+(dx<0?'← ':'')+Math.ceil(abs(dx)/10)+' m'+(dx>0?' →':'')
+    }
     if(t.lane==='below')return 'Sluice  ·  East';
     if(t.lane==='roof')return t.silenced?'Gate winch  ·  East':'Watch bell  ·  Gate winch';
     if(t.breach)return 'Into the keep';

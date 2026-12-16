@@ -243,6 +243,7 @@ function packCount(z,n,x,y){
 // Cancelled gestures never remove an item from its original location.
 function packView(run,{open,el,btn,glyph,artwork}){
   const g=run.state,d=g.drop,api=run.claims,p=d.pack,extract=g.mode==='extract';
+  const known=id=>!g.campaign||typeof campaign==='undefined'||campaign.has(g,id);
   const [left,right]=open(run,extract?'Extraction':'Backpack','rucksack');
   const island=islands[d.island],header=$('panel').firstElementChild.children[1];
   const shell=packLining(p.w,p.h),{unit,left:X,top:Y,width,height,W,H}=shell;
@@ -396,6 +397,7 @@ function packView(run,{open,el,btn,glyph,artwork}){
     status.classList.toggle('fresh',!owned&&!active);
     const trait=k===0&&treasury.traits[i];
     effect.textContent=trait?trait[0]+'  ·  '+trait[1]:item.summary;
+    if(!known('builds'))return;
     const key=['weapon','armor','charm'][k],build=treasury.builds?.find(b=>b[key]===i);
     if(build){
       pairing.hidden=false;
@@ -424,7 +426,7 @@ function packView(run,{open,el,btn,glyph,artwork}){
     const m=chosen;
     itemName.textContent=m?shownName(m):'Empty pack';
     describe(m);
-    const craft=m?.kind==='gear'?treasury.craftMark?.(m.k,m.i):null;
+    const craft=m?.kind==='gear'&&known('builds')?treasury.craftMark?.(m.k,m.i):null;
     origin.textContent=craft?.maker||'';origin.hidden=!craft;
     pic.replaceChildren();description.replaceChildren();
     if(m){

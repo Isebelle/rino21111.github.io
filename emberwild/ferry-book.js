@@ -211,9 +211,13 @@ window.ferryBook=(()=>{
       place.textContent=p.place;
       number.textContent=index?'0'+index:'';
       art.setAttribute('aria-label',p.place+' · '+p.title);
-      kicker.textContent=p.kicker;heading.textContent=p.title;body.textContent=p.text;
+      // The chapter record remembers the first six decisions. The ferry
+      // story below still reflects later relief and newly housed families.
+      const chapter=!index&&!sample&&g.campaign?.chapter===2&&p.state!=='ashes';
+      kicker.textContent=chapter?'Chapter I   ·   '+g.campaign.ending:p.kicker;
+      heading.textContent=p.title;body.textContent=p.text;
       by.textContent=p.by;voice.textContent=p.voice;quote.hidden=!p.voice;
-      note.textContent=p.note;tip.textContent=p.foot;
+      note.textContent=chapter?p.note+'   ·   Chapter II   /   The Cinder Crown':p.note;tip.textContent=p.foot;
       live.textContent=[p.place,p.title,p.note].filter(Boolean).join('. ');
       if(sample){
         picker.hidden=!!index;

@@ -6,22 +6,26 @@
   <meta name="theme-color" content="#101c28">
   <title>Emberwild · The Last Sanctuary</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDI0IDI0IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPgogPHBhdGggZmlsbD0iIzBiMWMyOCIgZD0iTTAgMGgyNHYyNEgweiIvPgogPHBhdGggZmlsbD0iI2IzMzczMiIgZD0iTTEwIDE2aDRsNCA3LTMtMS0xIDItMi01LTIgNS0xLTItMyAxeiIvPgogPHBhdGggZmlsbD0iI2NjODc0YSIgZD0iTTEgNmgyMnYyaC0ydjJoLTJ2MmgtMnYySDd2LTJINXYtMkgzVjhIMXoiLz4KIDxwYXRoIGZpbGw9IiNmZmU3YTMiIGQ9Ik0wIDVoOHYySDJWNkgwem0xNiAwaDh2MWgtMnYxaC02ek0zIDhoNHYxSDN6bTE0IDBoNHYxaC00eiIvPgogPHBhdGggZmlsbD0iIzE3NGQ1MCIgc3Ryb2tlPSIjMDYxNDIxIiBkPSJNOSA0aDZ2MmgydjEwaC0ydjJIOXYtMkg3VjZoMnoiLz4KIDxwYXRoIGZpbGw9IiNmYWM1NzUiIGQ9Ik0xMSAxaDJ2MmgtMnptMCA1aDJ2MWgydjVoMXYySDh2LTJoMVY3aDJ6Ii8+CiA8cGF0aCBmaWxsPSIjZmZmNGNhIiBkPSJNMTAgOGgxdjRoLTF6bS0yIDVoOHYxSDh6Ii8+CiA8cGF0aCBmaWxsPSIjZmY2MTQ2IiBkPSJNMTEgMTVoMnYyaC0yeiIvPgo8L3N2Zz4=">
-  <link rel="stylesheet" href="game.css?v=ca67b57973dc">
+  <link rel="stylesheet" href="game.css?v=76c19bd02fb2">
   <link rel="stylesheet" href="pack.css?v=71359387df09">
   <link rel="stylesheet" href="atlas.css?v=574586a94187">
   <link rel="stylesheet" href="armory.css?v=c13d7d7a1006">
   <link rel="stylesheet" href="wardrobe.css?v=fbe927fedbad">
   <link rel="stylesheet" href="journey.css?v=9bf773f5a80e">
   <link rel="stylesheet" href="mastery.css?v=3ed30b49ef03">
-  <link rel="stylesheet" href="seas.css?v=319919fd5c79">
+  <link rel="stylesheet" href="seas.css?v=9383f9d073bb">
   <link rel="stylesheet" href="home-chat.css?v=1918fdf77882">
   <link rel="stylesheet" href="audio-panel.css?v=afaaa7366567">
   <link rel="stylesheet" href="ferry-book.css?v=74ea84edb998">
   <link rel="stylesheet" href="passage.css?v=1c8c0aefd7d7">
-  <link rel="stylesheet" href="raid-plan.css?v=dc729b8744c9">
+  <link rel="stylesheet" href="raid-plan.css?v=06d5f97d2a70">
   <link rel="stylesheet" href="insignia.css?v=960a901ddeb3">
-  <link rel="stylesheet" href="watch.css?v=52ac921ec6f5">
+  <link rel="stylesheet" href="watch.css?v=d59ae3c3b5d6">
   <link rel="stylesheet" href="harbor.css?v=5d4930c8ce5d">
+  <link rel="stylesheet" href="larder.css?v=d9c53a339eee">
+  <link rel="stylesheet" href="anvil.css?v=722987f4d5d0">
+  <link rel="stylesheet" href="house-projects.css?v=524e2ffc0ec1">
+  <link rel="stylesheet" href="quest-book.css?v=be33d51d979b">
   <link rel="stylesheet" href="presentation.css?v=569bfd0e5d17">
   <link rel="stylesheet" href="access.css?v=bc4e622ccad6">
 </head>
@@ -39,18 +43,21 @@
     <div id="status">
       <div id="player"><canvas id="weapon"></canvas><span id="playerName"></span><canvas id="chain" width="33" height="11" aria-hidden="true" hidden></canvas></div>
       <div id="hearts" role="img" aria-label="Player health"></div>
-      <div class="vitals"><span id="level"></span><span id="xpTrack"><i id="xpFill"></i></span><canvas data-icon="coin"></canvas><span id="coins">0</span></div>
+      <div class="vitals" id="vitals"><span id="level"></span><span id="xpTrack"><i id="xpFill"></i></span><canvas data-icon="coin"></canvas><span id="coins">0</span></div>
       <span id="emberCount" hidden></span>
       <div id="homeStock" hidden aria-label="Sanctuary stores"></div>
+      <div id="localStock" hidden></div>
       <span id="dodgeTrack" hidden><i id="dodgeFill"></i></span>
       <button id="artCast" hidden><span id="artTitle"></span><i id="artMeter"><i id="artFill"></i></i></button>
     </div>
     <div id="clock" hidden><span id="floorTitle"></span><span id="strain" hidden><i id="balance"></i></span><span id="foes"></span><span id="bossBar" hidden><i id="bossFill"></i></span><button id="raidMapButton" aria-label="Raid map (V)" hidden>Raid map · V</button></div>
+    <div id="firstGoal" hidden><span id="goalWest" aria-hidden="true">←</span><span id="goalName"></span><span id="goalEast" aria-hidden="true">→</span></div>
     <nav>
       <button id="drink" aria-label="Healing draught (C)"><canvas data-icon="potion"></canvas><span id="bottles">2</span></button>
       <button id="bagToggle" aria-label="Inventory (I)"><canvas data-icon="bag"></canvas></button>
       <button id="masteryToggle" aria-label="Mastery (K)"><canvas data-icon="mastery"></canvas><span id="pointFlag" hidden></span></button>
       <button id="mapToggle" aria-label="World map (M)"><canvas data-icon="chart"></canvas></button>
+      <button id="questsToggle" class="hudToggle" type="button" aria-label="Quest book (Q)" hidden></button>
       <button id="sound" aria-label="Mute (N)"><canvas data-icon="sound"></canvas></button>
       <button id="full" aria-label="Fullscreen (F)"><canvas data-icon="full"></canvas></button>
       <button id="pause" aria-label="Pause (Esc)"><canvas data-icon="pause"></canvas></button>
@@ -64,7 +71,7 @@
     <div class="actions"><button id="mountTouch" data-hold="KeyR" aria-label="Mount"><canvas data-icon="mount"></canvas></button><button id="buildTouch" data-hold="KeyE" aria-label="Use"><canvas data-icon="use"></canvas></button><button id="attackTouch" data-hold="KeyJ" aria-label="Attack"><canvas data-icon="attack"></canvas></button><button id="jumpTouch" data-hold="KeyW" aria-label="Jump"><canvas data-icon="jump"></canvas></button></div>
   </div>
   <section id="indoors" aria-label="Lodge">
-    <div id="stage"><canvas id="room" width="630" height="354" aria-label="Two-story lodge. Walk right on the upper floor to reach the ladder."></canvas></div>
+    <div id="stage"><canvas id="room" width="630" height="354" aria-label="Home. Walk to the door to go outside."></canvas></div>
     <form id="creator" autocomplete="off">
       <div class="emblem" aria-hidden="true"></div>
       <h1 id="nameplate">Emberwild</h1><p class="caption" id="mirrorTitle">The Last Sanctuary</p>
@@ -108,113 +115,135 @@
     <button id="skipFilm" aria-label="Skip scene">Skip</button>
   </section>
 </main>
-<script defer src="access.js?v=516b7a0d9746"></script>
+<script defer src="access.js?v=4a513d0a41fa"></script>
 <script defer src="brush.js?v=f01fd122e874"></script>
-<script defer src="terrain.js?v=cbbe64262793"></script>
+<script defer src="terrain.js?v=9850552bbb96"></script>
 <script defer src="hills-art.js?v=f249d58db175"></script>
 <script defer src="ponds.js?v=89a5c504a1df"></script>
 <script defer src="sky.js?v=663762d58b11"></script>
 <script defer src="forest.js?v=da0eef84ab23"></script>
 <script defer src="lodge.js?v=8c773a6286e7"></script>
 <script defer src="rider.js?v=01fd76cb3c33"></script>
-<script defer src="arsenal.js?v=8a6e3fbc1f13"></script>
+<script defer src="arsenal.js?v=9494212a53b4"></script>
 <script defer src="hero.js?v=90e28f5f8a4e"></script>
 <script defer src="regalia.js?v=3e26f44f8c57"></script>
-<script defer src="gear-art.js?v=5ed0bda7a4fa"></script>
-<script defer src="home.js?v=936af3f145d8"></script>
-<script defer src="homestead.js?v=3d56b6283e4e"></script>
-<script defer src="loft-art.js?v=3fcf14a22ef4"></script>
-<script defer src="workshop-art.js?v=3a624510ad75"></script>
-<script defer src="interior.js?v=4a56cb7e9360"></script>
-<script defer src="village.js?v=bbb85a1a4545"></script>
+<script defer src="gear-art.js?v=a146b5602464"></script>
+<script defer src="woodland-loot.js?v=d1a7d90435d0"></script>
+<script defer src="home.js?v=7dba8afd29ee"></script>
+<script defer src="homestead.js?v=088ac47cc4af"></script>
+<script defer src="loft-art.js?v=b94777d2475a"></script>
+<script defer src="workshop-art.js?v=7bd1686c24df"></script>
+<script defer src="interior.js?v=0f79e4ce7780"></script>
+<script defer src="village.js?v=3cc066d6917b"></script>
 <script defer src="spire.js?v=4a4ab9a29d4a"></script>
 <script defer src="creatures.js?v=4fb995bc5940"></script>
-<script defer src="audio-tides.js?v=f86e20050c03"></script>
-<script defer src="audio-home.js?v=ee615a85f5e2"></script>
+<script defer src="audio-tides.js?v=5c18f00d60fa"></script>
+<script defer src="audio-home.js?v=ef937b09400d"></script>
 <script defer src="audio-ferry.js?v=c1bdef7b13bd"></script>
 <script defer src="audio-watch.js?v=3da878b84f4c"></script>
 <script defer src="audio-space.js?v=d08cbd71a946"></script>
-<script defer src="audio-surfaces.js?v=19c7e4e18b8e"></script>
+<script defer src="audio-surfaces.js?v=8db4ac723838"></script>
 <script defer src="audio-panel.js?v=10601132434d"></script>
-<script defer src="audio.js?v=acf0d48e6a0b"></script>
-<script defer src="hud.js?v=ee8bf609b7de"></script>
+<script defer src="audio.js?v=3e7d5036a794"></script>
+<script defer src="hud.js?v=9cc38c538ca0"></script>
 <script defer src="props.js?v=ea7a851bd0de"></script>
 <script defer src="tempest.js?v=c00cbd89e077"></script>
 <script defer src="encounters.js?v=67b2da313b01"></script>
-<script defer src="sanctuary.js?v=59c58b3723d2"></script>
+<script defer src="sanctuary.js?v=2e65c1d1622d"></script>
 <script defer src="orchard.js?v=02ad998c0d4a"></script>
 <script defer src="claim-art.js?v=fbd1e911902c"></script>
 <script defer src="trails.js?v=b87606399f70"></script>
 <script defer src="backpack.js?v=2713458f2f9b"></script>
-<script defer src="claims.js?v=4da459caa682"></script>
-<script defer src="patrols.js?v=71c7419142e8"></script>
-<script defer src="passage.js?v=f7ccb74bbf23"></script>
-<script defer src="districts.js?v=8011ac62fef4"></script>
+<script defer src="claims.js?v=1a017cbb130c"></script>
+<script defer src="patrols.js?v=7e48bda5e4ad"></script>
+<script defer src="passage.js?v=90244d498228"></script>
+<script defer src="districts.js?v=3d6d8dc9cfe3"></script>
 <script defer src="royal.js?v=8f2440ae1059"></script>
 <script defer src="duel-art.js?v=6ccef279c057"></script>
 <script defer src="hall-magic.js?v=262dd747559c"></script>
-<script defer src="trade.js?v=7844f8059ff6"></script>
-<script defer src="realm.js?v=3b2da12b4511"></script>
+<script defer src="trade.js?v=e1e29861cd29"></script>
+<script defer src="realm.js?v=606f44ffa115"></script>
 <script defer src="ferry-tale.js?v=1164e6c86848"></script>
 <script defer src="waymarks.js?v=81ae2fec8028"></script>
 <script defer src="folio-art.js?v=2f0572eb37a7"></script>
-<script defer src="ferry-book.js?v=0eceb9223a4a"></script>
-<script defer src="home-life.js?v=32ccaea7bbbe"></script>
-<script defer src="home-stories.js?v=a25f77999625"></script>
-<script defer src="street-art.js?v=e1e084b9f35b"></script>
+<script defer src="ferry-book.js?v=82462b9f0c09"></script>
+<script defer src="home-life.js?v=ee94febd146f"></script>
+<script defer src="woodland.js?v=901bcd51cdf5"></script>
+<script defer src="wood-signs.js?v=05e4474b5dea"></script>
+<script defer src="woodland-art.js?v=13674fe27897"></script>
+<script defer src="king-slime.js?v=b0cc3ace0c4f"></script>
+<script defer src="mosslings.js?v=42c113bcb830"></script>
+<script defer src="mine.js?v=c889f7b14efd"></script>
+<script defer src="mine-art.js?v=7095461ece9a"></script>
+<script defer src="mine-signs.js?v=00a001bfe069"></script>
+<script defer src="cave-life.js?v=d35d89ade327"></script>
+<script defer src="larder.js?v=414526066f29"></script>
+<script defer src="anvil.js?v=1898a7f620ff"></script>
+<script defer src="last-morning.js?v=7b2eba399707"></script>
+<script defer src="foundations.js?v=666c79e0f56d"></script>
+<script defer src="town-hall.js?v=fef59845f138"></script>
+<script defer src="house-projects.js?v=ebd3e1f6db50"></script>
+<script defer src="quest-book.js?v=61b743bf6719"></script>
+<script defer src="firstlight.js?v=2b30836403dd"></script>
+<script defer src="spyglass.js?v=9f34cfc9ef6f"></script>
+<script defer src="settlements.js?v=3b24cb62bf2f"></script>
+<script defer src="expeditions.js?v=12681f8392af"></script>
+<script defer src="campaign.js?v=baabb932af48"></script>
+<script defer src="home-stories.js?v=6b457c31704b"></script>
+<script defer src="street-art.js?v=9916d3a649f9"></script>
 <script defer src="residents.js?v=a2ea6b3e834d"></script>
-<script defer src="run.js?v=bbfe070ff47e"></script>
-<script defer src="treasury.js?v=13e42ef014d5"></script>
-<script defer src="progression.js?v=f9078ea3adae"></script>
+<script defer src="run.js?v=802173c1cc53"></script>
+<script defer src="treasury.js?v=8599ebad6202"></script>
+<script defer src="progression.js?v=f758ad90ff18"></script>
 <script defer src="impact.js?v=4651a3517a3e"></script>
 <script defer src="aura.js?v=fc4131629140"></script>
 <script defer src="island-air.js?v=7e9b8786ec3c"></script>
-<script defer src="lamplight.js?v=792c55d1b910"></script>
+<script defer src="lamplight.js?v=ceb818fd35d8"></script>
 <script defer src="tide.js?v=252dfa6706e6"></script>
 <script defer src="verge.js?v=3c1fcc22e605"></script>
 <script defer src="vista.js?v=bafd693279a5"></script>
-<script defer src="render.js?v=a2c952f12357"></script>
+<script defer src="render.js?v=a5e9f5459e92"></script>
 <script defer src="raid-art.js?v=8c9c66573417"></script>
 <script defer src="raid-folk.js?v=9a7a4665b852"></script>
-<script defer src="raid-props.js?v=7b8b6fd81d9a"></script>
+<script defer src="raid-props.js?v=5fff8476a33f"></script>
 <script defer src="ward-art.js?v=a8473a3e7b08"></script>
 <script defer src="keep-art.js?v=c2e0ac9d7762"></script>
 <script defer src="town-props.js?v=ea28bbaf623f"></script>
-<script defer src="bellwake-art.js?v=62c6ae767452"></script>
+<script defer src="bellwake-art.js?v=30dc19f07325"></script>
 <script defer src="casting-art.js?v=6b43150080c5"></script>
 <script defer src="shift-art.js?v=9811d47d3df3"></script>
 <script defer src="bellmaker.js?v=95b0c6e54961"></script>
 <script defer src="belfry-art.js?v=10a57157adad"></script>
-<script defer src="flight-art.js?v=888d85e900ef"></script>
+<script defer src="flight-art.js?v=a79aa63663b2"></script>
 <script defer src="cabin-art.js?v=771a4b1a6ee8"></script>
 <script defer src="shop-rooms.js?v=61ef3d594ac3"></script>
 <script defer src="passage-view.js?v=1ad87eb08afd"></script>
-<script defer src="rooms.js?v=b00642ae0d3e"></script>
-<script defer src="pack-ui.js?v=93cb66f24387"></script>
-<script defer src="voyage.js?v=16377773b4f5"></script>
+<script defer src="rooms.js?v=4b05b941ed24"></script>
+<script defer src="pack-ui.js?v=fa2ae3a078cc"></script>
+<script defer src="voyage.js?v=a0d0decf390b"></script>
 <script defer src="temper-ui.js?v=700227e36245"></script>
-<script defer src="collection.js?v=04423909998f"></script>
-<script defer src="wardrobe.js?v=3229d0326a63"></script>
-<script defer src="mastery-icons.js?v=4c068d1f48ec"></script>
-<script defer src="mastery-art.js?v=d4f19360992a"></script>
+<script defer src="collection.js?v=454544523ffc"></script>
+<script defer src="wardrobe.js?v=ab29d7f8d137"></script>
+<script defer src="mastery-icons.js?v=727de9dd39cc"></script>
+<script defer src="mastery-art.js?v=8a086b536c7f"></script>
 <script defer src="mastery.js?v=166037398b5b"></script>
-<script defer src="sea-art.js?v=0ae6e5d7bdaa"></script>
+<script defer src="sea-art.js?v=7df05a0731dd"></script>
 <script defer src="harbor-art.js?v=e260c5bb2be8"></script>
-<script defer src="seas.js?v=92ee2fd50cec"></script>
-<script defer src="raid-plan.js?v=ea03126670c3"></script>
-<script defer src="insignia.js?v=0ccd4bcb984c"></script>
-<script defer src="menus.js?v=e0c0353b9664"></script>
-<script defer src="prologue.js?v=066bc7588931"></script>
+<script defer src="seas.js?v=5493620a02dd"></script>
+<script defer src="raid-plan.js?v=398da3b0cbf3"></script>
+<script defer src="insignia.js?v=2ec5877f1af3"></script>
+<script defer src="menus.js?v=8248889d0389"></script>
+<script defer src="prologue.js?v=374502ed22c8"></script>
 <script defer src="rebuilding.js?v=5fa1a2a73bb7"></script>
-<script defer src="journey.js?v=8cf4ee992616"></script>
+<script defer src="journey.js?v=1d8cbbbe8866"></script>
 <script defer src="trial.js?v=c7c512e1e2fb"></script>
-<script defer src="home-chat.js?v=5d46cf890e5e"></script>
-<script defer src="harbor.js?v=6cca926339cf"></script>
-<script defer src="gamepad.js?v=a75689b0037d"></script>
-<script defer src="keeper-save.js?v=d2a8b36c8d30"></script>
+<script defer src="home-chat.js?v=08bc8b6735f9"></script>
+<script defer src="harbor.js?v=4b70aa8952c9"></script>
+<script defer src="gamepad.js?v=069edf56dd0a"></script>
+<script defer src="keeper-save.js?v=f3d434ca4ac5"></script>
 <script defer src="pacing.js?v=b5fc47f571f1"></script>
 <script defer src="presentation.js?v=41553ad99021"></script>
-<script defer src="game.js?v=66e09bcf88c5"></script>
+<script defer src="game.js?v=7acc045377e3"></script>
 </body>
 </html>
 

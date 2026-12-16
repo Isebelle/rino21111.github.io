@@ -19,12 +19,13 @@ const treasury=(()=>{
     ['Sap rising','A finisher on a foe below half health restores a heart every 5s.'],
     ['Meteor','Air attacks call a meteor for 5 area damage every 3s.'],
     ['Wild bloom','Finishers root and poison. Dash attacks siphon a heart every 5s.'],
-    ['Eventide','Finishers pull foes inward and burst for 4 damage. Double below 25%.']
+    ['Eventide','Finishers pull foes inward and burst for 4 damage. Double below 25%.'],
+    ['Long point','The finishing thrust deals +2 damage from 60 steps away or farther.']
   ];
   // Makers are descriptive, not extra crafting requirements. These marks
   // also appear on the coat, cloak and fastenings of each family.
   const weaponMakers=[
-    ['Sanctuary Forge','A bell guard for the keepers on foot.'],
+    ['Sanctuary Forge','Sailcloth holds the grip together. The tip is long gone.'],
     ['Sanctuary Forge','Red cord flies under a leaf of sea glass.'],
     ['Sanctuary Forge','Two brass rivets bind the quarry steel.'],
     ['Briar Walk Smiths','The green hook curls like a new frond.'],
@@ -41,7 +42,10 @@ const treasury=(()=>{
     ['Orchard Coopers','Red sap runs through the heartwood.'],
     ['Dawn Conservatory','A fallen star points the way up.'],
     ['Briar Walk Smiths','A single rose hides a hooked thorn.'],
-    ['Hushwell Choir','Two crescents close around an empty sky.']
+    ['Hushwell Choir','Two crescents close around an empty sky.'],
+    ['Bo’s anvil','A strip of the old sword’s sailcloth lines the grip.'],
+    ['Forest slimes','Two tiny eyes watch from the hilt of a blade of living gel.'],
+    ['Mine golems','A warm seam runs through the slate of a golem’s knuckle.']
   ].map(([maker,detail])=>({maker,detail}));
   const weaponCraft=index=>weaponMakers[index];
   const workshops=[
@@ -230,12 +234,16 @@ const treasury=(()=>{
     recipes.push({kind:1,index:i,gold:(small?10:18)+tier*14+f%3*3,parts,gate:f===11?'forge':''})
   }
   function tier(k,i){
+    if(k===0&&[18,19,20].includes(i))return 1;
     if(k===1)i%=12;
     if(k===0)return i<3?0:i<6?3:Math.floor(i/3)-1;
     if(k===1)return i===11?4:i<3?i:Math.floor(i/3);
     return k===2?Math.min(3,1+Math.floor(i/4)):0
   }
   function origin(k,i){
+    if(k===0&&i===19)return 'Western woods  ·  Slimes';
+    if(k===0&&i===20)return 'Abandoned Mine  ·  Rock golems';
+    if(k===0&&i===18)return 'Sanctuary  ·  Bo’s anvil';
     if(k===0&&i>=3&&i<=5)return 'Tower  ·  Floor '+(i-2)*5;
     return ['Blacksmith','Armory','General Store'][k]||''
   }

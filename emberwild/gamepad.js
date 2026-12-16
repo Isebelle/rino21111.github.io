@@ -91,13 +91,16 @@ window.createPad=({getState,press})=>{
       hint.setAttribute('aria-hidden','true');parent.append(hint)
     }
     const label=scope?.id==='creator'?'A Choose|Start Begin|LB/RB Cycle':
+      mode==='quests'?'D-pad Browse|B Back|LB/RB Bookmarks|RS Scroll':
       mode==='pack'||mode==='extract'?'A Place|X Rotate|LB/RB Cycle|B Back':
       mode==='sea'?'A Choose|B Back|LB/RB Cycle':
       mode==='bag'?'A Select|B Back|X Tabs|LB/RB Cycle':
       scope?'A Select|B Back|LB/RB Cycle':
       mode==='lodge'?'A Jump|Y Use|Up/Down Climb|Start Guide':
       mode==='passage'?(g.passage?.site?'Y Use|Start Skip ride':'Y Use|B Outside'):
-      g.floor?'X Attack|B Dodge|Y Use|RB Loot':'Y Use|A Jump|View Inventory|Start Pause';
+      g.woods||g.mine?'X Attack|A Jump|B Dodge|Y Use':
+      g.floor?'X Attack|B Dodge|Y Use|RB Loot':
+      g.campaign&&!campaign.has(g,'inventory')?'Y Use|A Jump|Start Pause':'Y Use|A Jump|View Inventory|Start Pause';
     if(caption!==label){
       caption=label;hint.replaceChildren();
       for(const item of label.split('|')){
@@ -118,7 +121,7 @@ window.createPad=({getState,press})=>{
       window.getComputedStyle(n).visibility!=='hidden')
   }
   function scroll(scope,y,dt){
-    const reader=scope.querySelector('.fjRoll,.harborDesk,.accessGuide:not([hidden]),.accessChoices:not([hidden])');
+    const reader=scope.querySelector('.qbLeaf,.fjRoll,.harborDesk,.accessGuide:not([hidden]),.accessChoices:not([hidden])');
     const first=reader||(scope.contains(document.activeElement)?document.activeElement:scope);
     for(let n=first;n&&n!==document.body;n=n.parentElement){
       if(n.scrollHeight>n.clientHeight&&/auto|scroll/.test(window.getComputedStyle(n).overflowY)){
@@ -169,6 +172,10 @@ window.createPad=({getState,press})=>{
     }
     if(bit===START&&scope.id==='creator'){get('begin').click();return}
     if(bit===B||bit===START||bit===VIEW){send('Escape');return}
+    if(scope.id==='panel'&&g.mode==='quests'){
+      if(bit===LB||bit===RB){send(bit===LB?'ArrowLeft':'ArrowRight');return}
+      if(arrows[bit]){send(arrows[bit]);return}
+    }
     const pack=g.mode==='pack'||g.mode==='extract';
     if(bit===X&&scope.id==='panel'){
       if(pack)send('KeyR');
@@ -203,6 +210,7 @@ window.createPad=({getState,press})=>{
         change(target,bit===LEFT?-1:1);return
       }
       if(has(target,'cabinFloor')){send(code);return}
+      if(g.mode==='spyglass'&&scope.id==='panel'){send(code);return}
       if(g.mode==='sea'&&scope.id==='panel'){
         send(code);
         focus(scope.querySelector('.routeTab[aria-pressed="true"]'));return

@@ -56,7 +56,8 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   const routes=shores.map((_,i)=>i+1),allSites=(2<<shores.length)-2;
   const count=mask=>routes.filter(i=>mask&1<<i).length;
   const active=()=>count(r.links&~r.starved);
-  const returnChance=site=>shores[site-1]?Math.max(0,20+10*shores[site-1].size-5*r.wall-(economy?.produces(r,5)?5:0)):0;
+  const knows=id=>!g.campaign||campaign.has(g,id);
+  const returnChance=site=>knows('defense')&&shores[site-1]?Math.max(0,20+10*shores[site-1].size-5*r.wall-(economy?.produces(r,5)?5:0)):0;
   function signalRaid(landing=false){
     // Only a paid voyage home can carry a Sanctuary attack.
     if(!r.homebound||!g.passage?.home||!g.drop?.raid||r.watch)return;
@@ -109,7 +110,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     }
     passage.restore(old);
     for(const k of ['wood','food','journeys','cycle','falls','plundered','wall','scouted','spent','seen','links','starved','keepsakes']){
-      if(Number.isSafeInteger(old[k])&&old[k]>=0&&old[k]<1e9)r[k]=old[k]
+      if(Number.isSafeInteger(old[k])&&old[k]>=0&&old[k]<=1e9)r[k]=old[k]
     }
     r.cycle=Math.max(1,r.cycle);r.wall=Math.min(3,r.wall);
     r.seen=(r.seen&allSites)|3;r.scouted=(r.scouted&r.seen)|1;r.spent&=r.scouted&allSites;
@@ -133,11 +134,15 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     }
     r.watch=false
   }
+  const expedition=site=>typeof expeditions!=='undefined'?expeditions.chart(g,site):null;
   function map(home=false){
+    if(g.hall||g.woods||g.mine)return false;
     if(!['play','lodge','bag','passage'].includes(g.mode)||g.passage?.site||g.floor&&!g.drop?.raid||g.drop?.arrival>0)return false;
+    if(!knows('map'))return false;
     previous=g.mode==='bag'?g.returnedFrom:g.mode;
     const a=g.drop?.raid;
-    const next=routes.find(i=>r.seen&1<<i&&!(r.scouted&1<<i))??
+    const next=routes.find(i=>r.seen&1<<i&&!(r.links&1<<i)&&expedition(i)?.stage>0)??
+      routes.find(i=>r.seen&1<<i&&!(r.scouted&1<<i))??
       routes.find(i=>r.seen&1<<i&&!(r.spent&1<<i))??0;
     g.chartSite=home||a?0:next;
     return modal('sea')
@@ -149,7 +154,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   }
   const cost=()=>[6,10,14,0][r.wall];
   function fortify(){
-    if(g.mode!=='sea'||g.drop||r.wall>=3||r.wood<cost())return false;
+    if(!knows('defense')||g.mode!=='sea'||g.drop||r.wall>=3||r.wood<cost())return false;
     r.wood-=cost();r.wall++;if(r.hearth)r.hearth.damage=false;
     emit('sound','build');progress();return true
   }
@@ -158,8 +163,8 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     if(!g.drop?.raid||g.drop.raid.defense||g.drop.arrival>0||!['sea','play'].includes(g.mode))return false;
     return modal('raidplan')
   }
-  function sail(site){
-    if(g.mode!=='sea'||g.drop||g.floor||g.equipped<0||!routes.includes(site)||
+  function sail(site,forward){
+    if(!knows('map')||g.campaign?.flight===3&&site!==1||g.mode!=='sea'||g.drop||g.floor||g.equipped<0||!routes.includes(site)||
       !(r.seen&1<<site)||(r.spent&1<<site)||!r.embers)return false;
     const q=shores[site-1];
     r.embers-=q.fare;
@@ -167,12 +172,13 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     const hungry=!r.food;
     if(r.food)r.food--;
     r.returnFare=q.fare;r.journeys++;h.attempts++;h.warped=true;
-    passage.board(q.index+1,false,distance(site),()=>landOn(site,hungry));g.passage.shipTo=site;
+    passage.board(q.index+1,false,distance(site),crossing=>landOn(site,hungry,crossing,forward));g.passage.shipTo=site;
     progress();return true
   }
-  function landOn(site,hungry){
+  function landOn(site,hungry,crossing,forward){
     const q=shores[site-1],index=q.index,extra=Math.min(2,g.potions);
     const town=districts.plan(index,q.size,r.journeys+r.cycle*41+site*13);
+    if(typeof expeditions!=='undefined')expeditions.prepare(g,site,town,forward);
     // Keep the seven automatic hold pickups separate from interactive sites.
     // Testing their reach never rebuilds the district's signs or route labels.
     stores=town.roads.street.sites.filter(p=>p.kind==='wood'||p.kind==='food');
@@ -185,15 +191,29 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     const d=g.drop={kit,island:index,raid,room:0,node,arrival:1.5,stability:100,age:0,
       visited:1,clear:0,ward:!!h.lantern,taken:{},goods:[],cinders:0,coins:0,earned:0,
       original:{weapon:g.equipped,armor:g.armor},reserve:g.potions-extra,stage:0,foeId:0};
-    r.scouted|=1<<site;if(site<3)r.seen|=1<<(site+1);
+    if(crossing?.firstFlight&&g.campaign?.flight===3&&site===1){
+      g.campaign.flight=4;
+      g.campaign.beacon=!!crossing.answered;
+      raid.firstLanding=true
+    }
+    r.scouted|=1<<site;
+    if(site<3&&!g.campaign)r.seen|=1<<(site+1);
     g.draft=null;g.potions=extra+(raid.hungry?0:free())+Number(r.trade?.legacy==='refuge');
     // A packed meal is consumed once, at landfall. Like garden draughts
     // this extra charge cannot be banked by turning straight back.
     if(r.hearth?.meal){r.hearth.meal=false;g.potions++;raid.supper=true}
     pack.start(d,space(kit)/6);growth?.prepare(d);
     city=districts.attach(g,{msg,emit,mode,progress});
-    enter(town.landing);
-    if(raid.supper)msg('Mina’s supper  ·  +1 draught for this island',2.4);
+    const leg=town.expedition;
+    enter(leg?.forward?leg.mast:town.landing);
+    if(leg?.forward)g.guard=Math.max(g.guard,3);
+    if(raid.firstLanding){
+      emit('sound','waylamp3');
+      msg(g.campaign.beacon?'Bellwake  ·  Two lamps wait for you on the wharf.':'Bellwake  ·  A village above the clouds',3.8)
+    }else if(leg?.stage){
+      emit('sound',leg.forward?'waylamp2':'restore');
+      msg((leg.forward?'Forward mast':leg.stage===1?'Shore camp':'West wharf')+'  ·  '+q.name+(raid.supper?'  ·  +1 draught':''),2.7)
+    }else if(raid.supper)msg('Mina’s supper  ·  +1 draught for this island',2.4);
     progress();return true
   }
   function enter(x){
@@ -225,6 +245,10 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     return out
   }
   function interact(o){
+    if(o.kind==='mast'&&g.drop?.raid?.town.expedition?.raised){
+      const t=g.drop.raid.town;
+      return !t.inner&&abs(g.x-t.expedition.mast)<=28&&canReturn()&&map(true)
+    }
     if(o.kind==='exit')return map(true);
     if(o.kind==='heartfire')return modal('heartfire');
     if(o.kind!=='wood'&&o.kind!=='food')return city.use(o);
@@ -253,7 +277,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   }
   function atHeart(){
     const d=g.drop,a=d?.raid;
-    if(g.mode!=='heartfire'||!a||a.defense||!a.defeated||a.drained||abs(g.x-2240)>44)return false;
+    if(g.mode!=='heartfire'||!a||a.defense||!a.defeated||a.town.expedition?.stage<2||a.drained||abs(g.x-2240)>44)return false;
     return true
   }
   function yieldFor(land,all){
@@ -271,7 +295,8 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   function canReturn(){
     const a=g.drop?.raid;
     return !!a&&!a.defense&&a.town.lane==='street'&&!g.lift&&
-      (abs(g.x-a.town.landing)<=48||a.drained&&abs(g.x-a.town.heart)<=54)
+      (!a.town.inner&&(abs(g.x-a.town.landing)<=48||
+       a.town.expedition?.raised&&abs(g.x-a.town.expedition.mast)<=28)||a.drained&&abs(g.x-a.town.heart)<=54)
   }
   function home(){
     if(g.mode!=='sea'||!canReturn())return false;
@@ -345,7 +370,7 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     // No offline drain. Only time actually spent raiding feeds these clocks.
     // Each family brought to shelter takes a watch at the shared fire.
     // Only stores slow down. Enemies, steam and the alarm stay in real time.
-    const watch=a.walk&&g.homeDemo?0:dt*(watchRates[a.town.lamps]??1);
+    const watch=a.walk&&g.homeDemo||!knows('inventory')?0:dt*(watchRates[a.town.lamps]??1);
     r.hunger+=watch;r.burn+=watch*(h.bell?.75:1)*(r.food?1:1.6)*
       (economy?.produces(r,6) ? .8 : 1)*(r.vows&4?1.5:1);
     if(r.hunger>=32){
@@ -354,7 +379,8 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
       progress()
     }
     if(r.burn>=36){
-      r.burn-=36;r.embers--;
+      r.burn-=36;
+      if(knows('defense')||r.embers>4)r.embers--;
       if(r.embers<=3)msg('Sanctuary fire  ·  '+r.embers+' embers left');
       progress()
     }
@@ -377,6 +403,10 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
     r.embers-=r.returnFare;r.returnFare=0;
     if(r.homebound&&r.watch&&!landed)a.raided=plunder();
     r.homebound=false;r.watch=false;
+    if(a.town.expedition){
+      a.expedition=expeditions.settle(g,a,landed);
+      r.embers+=a.expedition.refund
+    }
     if(landed){
       r.wood+=a.wood;r.food+=a.food;
       // Heart embers travel in the ship's sealed hold, as does the seal of
@@ -408,12 +438,13 @@ function createRealm(g,roll,{emit,msg,progress,stats,mode,modal,growth,pack,fini
   function drift(vows=0){
     if(g.drop||g.mode!=='sea'||!complete())return false;
     if(trade&&!trade.next(vows))return false;
+    if(g.campaign?.expeditions)g.campaign.expeditions=expeditions.blank();
     r.cycle++;r.spent=0;r.seen=3;r.scouted=1;g.chartSite=1;
     if(r.hearth){r.hearth.gifts=0;r.hearth.site=0}
     emit('sound','takeoff');progress();return modal('sea')
   }
-  function archives(){return g.mode==='sea'&&!g.drop&&g.equipped>=0&&modal('dock')}
-  return {trade,restore,map,back,cost,fortify,sail,points,interact,take,yieldFor,canReturn,home,advance,settle,fall,drift,archives,
+  function archives(){return knows('archives')&&g.mode==='sea'&&!g.drop&&g.equipped>=0&&modal('dock')}
+  return {trade,restore,expedition,map,back,cost,fortify,sail,points,interact,take,yieldFor,canReturn,home,advance,settle,fall,drift,archives,
     passage,distance,count,active,tend,supply,oldFare,oldQuote,complete,atlas,defenseText,returnChance,sweep,restart:()=>g.mode==='ashes'&&emit('newKeeper'),
     strike:(swing,zones)=>city?.strike(swing,zones),clear,remaining:()=>patrols?.remaining()||0}
 }

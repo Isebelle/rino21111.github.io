@@ -253,6 +253,18 @@ const bellwakeArt=(()=>{
       if(!high)flyRibbon(z,x-46,92,t*.8);
       if(lit)glow(z,x-25,132,30,'#ff7f29',.23+.035*cos(t*2+i))
     }
+    // These two lamps remember a greeting from the bow. They stand on
+    // the return route, apart from the brass lamps of the foundry quest.
+    if(g.campaign?.beacon&&g.drop.raid.site===1)for(const u of [-2012,-1870]){
+      if(!near(u))continue;
+      const x=round(u-cam);
+      rect(z,night,x-3,154,6,62);rect(z,wood,x-2,155,4,59);rect(z,brass,x-2,156,1,48);
+      line(z,night,x-1,169,x+12,155,2);
+      rect(z,night,x-6,153,24,4);rect(z,brass,x-5,153,22);pin(z,x,155);
+      chain(z,x+12,156,10);lamp(z,x+12,169,t);
+      rect(z,sea,x+10,167,5,5);rect(z,mint,x+11,166,3,6);rect(z,cream,x+12,167,1,4);
+      glow(z,x+12,169,22,'#48ffdf',calm?.matches?.56:.55+.15*sin(t*3));
+    }
   }
   const brackets=[-61,48,48,-41];
   function rowhouse(z,i,high){

@@ -670,7 +670,7 @@ const villageArt=(()=>{
       if(j%6===0)r(z,['#cf7852','#879dc3','#e5866f'][id],x,v-1,2)
     }
   }
-  function remnant(z,id,t){
+  function remnant(z,id,t,cold=false){
     if(id===0){
       // A slow iron pendulum and a few embers under the ash.
       let x=1;
@@ -679,6 +679,7 @@ const villageArt=(()=>{
         r(z,outline,x-1,-60+j*3,3,5);r(z,'#927685',x,-59+j*3,1,2)
       }
       oval(z,outline,x,-34,4);oval(z,'#736077',x,-34,3);oval(z,outline,x,-34,2);
+      if(cold)return;
       for(let i=0;i<6;i++)r(z,i%2?'#ca4e37':'#ec874b',-53+i*3,-13+round(1.4*sin(i*3)),2);
       glow(z,-45,-14,20,'#f55225',.38+.12*cos(t*2.6),10)
     }else if(id===1){
@@ -1150,10 +1151,14 @@ const villageArt=(()=>{
     for(let u of [-3,1])r(z,gold,u,-1,1,blink?1:2);
     z.restore()
   }
-  function streetLamp(c){
+  function streetLamp(c,broken=false){
     const x=0;
     timber(c,x,-54,54);
     for(let s of [-1,1]){
+      if(broken&&s<0){
+        l(c,outline,-5,-50,0,-50,3);r(c,oak,-4,-50,4);
+        r(c,chestnut,-4,-49,2);continue
+      }
       brace(c,x,-39,10*s,-10);
       l(c,outline,x,-51,x+s*18,-51,3);
       l(c,copper,x,-51,x+s*18,-51);
@@ -1176,12 +1181,128 @@ const villageArt=(()=>{
       }else r(z,gold,i*9+4,round((a+b)*.5)+1,2,2)
     }
   }
-  function draw(c,cam,W,t,n,haven,alarm=false,life=null,power=1){
+  // The two surviving households and the empty shells on the far side
+  // of the street. Keep each silhouette separate from the windows so a
+  // ripple of firelight never puts an intermediate frame in the atlas.
+  const cottages=[
+    {x:79,w:27,eave:-43,rise:26,flue:16,glass:[[-12,-34],[7,-34]]},
+    {x:366,w:36,eave:-63,rise:31,flue:-22,glass:[[-20,-52],[1,-52],[21,-52]]},
+    {x:563,w:30,eave:-47,rise:23},
+    {x:808,w:35,eave:-56,rise:32}
+  ];
+  function tenement(z,rand,id){
+    const {w,eave:y,rise,flue,glass}=cottages[id],top=y-rise;
+    const rail='#433047',wet='#755059',rim='#a9796b';
+    const wall=['#694757','#78525a','#89595b','#61465b'][id];
+    const tiles=[['#293447','#344759','#456267','#567674','#8e9d8c'],
+      ['#3d2e48','#5e3b4c','#804957','#a0655e','#bb8171'],slate,roofs[1]][id];
+    r(z,deep,-w,y,2*w+1,-y);
+    for(let v=y+4;v<-2;v+=4){
+      r(z,wall,2-w,v,2*w-3,3);
+      r(z,wet,2-w,v,2*w-3);r(z,rim,rand(3-w,w-10),v,rand(3,9))
+    }
+    for(let u=-w+2;u<w;u+=Math.floor((w-2)/2)){
+      r(z,rail,u-1,y,4,-y);r(z,wet,u+1,y+1,1,-y-2)
+    }
+    for(const s of [-1,1]){
+      l(z,rail,s*(w-4),y+13,s*(w-16),y+1,3);
+      l(z,wet,s*(w-4),y+13,s*(w-16),y+1)
+    }
+    if(glass){
+      const a=flue;
+      blocks(z,rand,a-5,top-12,11,28,slate);
+      for(const v of [top-15,top-11]){
+        r(z,deep,a-6,v,14,3);r(z,'#b78e87',a-5,v,12)
+      }
+      roof(z,rand,0,y,w+4,w-10,rise,tiles);
+      // Tarred felt pinned over a missing course of shingles.
+      const u=id?9:-19;
+      p(z,rail,[u,top+6,u+11,top+7,u+15,y-9,u-4,y-7]);
+      l(z,wet,u-3,y-10,u+15,y-14,3);l(z,rim,u-3,y-10,u+15,y-14);
+      r(z,'#cab0a2',u,y-9);r(z,'#cab0a2',u+13,y-12);
+      for(const [x,v] of glass){
+        r(z,deep,x-7,v-2,15,17);
+        r(z,'#3a374f',x-5,v,11,12);
+        for(let i=-4;i<5;i+=6)r(z,'#685f78',x+i,v+1,2,4);
+        r(z,rail,x-8,v+12,17,3);r(z,rim,x-7,v+12,15)
+      }
+      if(id===1){
+        // One boarded storey below the windows of the shared rooms.
+        beam(z,-w-1,-35,2*w+3);
+        for(const x of [-20,0,20]){
+          r(z,deep,x-6,-27,13,19);
+          for(let i=-5;i<6;i+=4)r(z,wet,x+i,-26,3,17);
+          brace(z,x-8,-13,15,-9)
+        }
+        ivy(z,rand,23,-35,12)
+      }else{
+        // Nell's old planting boxes and the last few seed heads.
+        for(let i=-23;i<24;i+=3){
+          const v=floor(rand(-19,-9));
+          l(z,'#394351',i,-5,i+2,v);
+          r(z,i%3?'#bb925e':'#7f815a',i+1,v,3,2)
+        }
+        beam(z,-24,-8,49);ivy(z,rand,-29,-43,8)
+      }
+    }else{
+      // Roof tiles slid into a V. Three broken rafters protrude at
+      // different heights above the skyline, with daylight in between.
+      brace(z,-w-2,y,-1+w,-rise+3);brace(z,-2,top+3,w+6,rise);
+      for(const x of [-15,1,13]){
+        const v=round(top+rand(1,16));
+        l(z,rail,x,y,x-4,v,4);l(z,wet,x,y,x-4,v);
+        r(z,rim,x-4,v,3)
+      }
+      shards(z,rand,-w-1,y-4,w+5,id===2?5:8,tiles);
+      shards(z,rand,5,y+2,w+4,-10,tiles);
+      beam(z,-w-3,y,2*w+7);
+      for(const x of [-15,13]){
+        r(z,deep,x-8,y+10,17,24);
+        for(let i=-6;i<=6;i+=4)r(z,'#493e53',x+i,y+11,2,22);
+        brace(z,x-10,y+17,19,6);brace(z,x-9,y+31,18,-15)
+      }
+      ivy(z,rand,-w+7,y+2,13);ivy(z,rand,w-14,y,14)
+    }
+    z.globalCompositeOperation='source-atop';
+    r(z,vertical(z,-86,0,[[0,'#5860872b'],[1,'#2d2a46c2']]),-50,-116,100,118);
+    z.globalCompositeOperation='source-over'
+  }
+  function morningLane(c,cam,w,t,warmth,g){
+    for(const [id,house] of cottages.entries()){
+      if(id===2&&g?.campaign?.town)continue;
+      const {x,eave,rise,flue,glass}=house,u=round((x-cam)*.94);
+      if(abs(u)>w/2+78)continue;
+      c.save();c.translate(u,209);
+      stamp(c,50+id,0,0,102,127,(z,rand)=>tenement(z,rand,id));
+      if(glass){
+        const heat=warmth(x);
+        if(heat>0){
+          smoke(c,flue,eave-rise-16,t+id*.8,.78,.76*heat);
+          c.globalAlpha=heat;
+          for(const [a,b] of glass){
+            r(c,'#f07739',a-5,b,11,12);
+            r(c,'#ffb34f',a-4,b+1,9,11);
+            r(c,'#ffed98',a-4,b+4,9,7);
+            // A face comes to the window to see the lamps come on.
+            const lean=sin(.79*t+id*1.8);
+            if(a===glass[0][0]&&lean>-.6){
+              const q=a+round(2*lean);
+              oval(c,dusk,q,b+6,2);r(c,dusk,q-2,b+8,5,4)
+            }
+            r(c,oak,a,b,1,12);r(c,oak,a-5,b+4,11);
+            glow(c,a,b+6,26,'#ff8624',.53+.06*sin(t*4+a))
+          }
+        }
+      }
+      c.restore()
+    }
+  }
+  function draw(c,cam,W,t,n,haven,alarm=false,life=null,power=1,warmth=null,g){
     if(cam+W*.5<10||cam-W*.5>913)return;
     if(still?.matches)t=0;
     c.save();
     c.translate(0,214);
-    lane(c,round((470-cam)*.94),W,t,n,haven,life,power);
+    if(!warmth)lane(c,round((470-cam)*.94),W,t,n,haven,life,power);
     const restored=haven?haven.restored:7;
     for(let i=0;i<2;i++){
       if(((restored>>i)&3)!==3)continue;
@@ -1193,12 +1314,17 @@ const villageArt=(()=>{
     if(!alarm&&!life&&restored&1&&abs(361-cam)<W*.5+43){
       minstrel(c,361-cam,t);glowStreet(c,352-cam,-37,t,n,352)
     }
-    if((!haven||haven.bell)&&abs(565-cam)<W*.5+43)fountain(c,565-cam,t);
+    if(!g?.campaign?.town&&(!haven||haven.bell)&&abs(565-cam)<W*.5+43)fountain(c,565-cam,t);
     for(let x of [158,784]){
       if(abs(x-cam)>W*.5+43)continue;
       const u=round(x-cam);
-      stamp(c,6,u,0,50,66,streetLamp);
-      for(const s of [-1,1])glowStreet(c,u+s*15,-40,t,n,x+s*15,power)
+      const broken=!!warmth&&x===158;
+      stamp(c,broken?54:6,u,0,50,66,z=>streetLamp(z,broken));
+      for(const s of [-1,1]){
+        if(broken&&s<0)continue;
+        const at=x+s*15;
+        glowStreet(c,u+s*15,-40,t,n,at,warmth?warmth(at):power)
+      }
     }
     for(let id=0;id<shops.length;id++){
       const x=round(shops[id]-cam);
@@ -1215,7 +1341,7 @@ const villageArt=(()=>{
       }
       if(!(restored&(1<<id))){
         stamp(c,10+id,0,0,188,122,(z,rand)=>ruin(z,rand,id));
-        remnant(c,id,t);c.restore();continue
+        remnant(c,id,t,!!warmth);c.restore();continue
       }
       if(!id)smoke(c,-46,-126,t,1,power?1:.21);
       stamp(c,id,0,0,188,148,(z,rand)=>storefront(z,rand,id));
@@ -1252,7 +1378,8 @@ const villageArt=(()=>{
       if(!alarm)merchant(c,id,t);
       c.restore()
     }
-    c.restore()
+    c.restore();
+    if(g?.campaign?.town)townHall.outside(c,g,t,cam,W)
   }
-  return {draw,merchant,cat,smoke}
+  return {draw,merchant,cat,smoke,morningLane}
 })();

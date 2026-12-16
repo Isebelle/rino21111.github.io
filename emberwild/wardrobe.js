@@ -16,6 +16,10 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   const filters=['','top','hat','pants','boots','gloves','shoulders','cape','earring','necklace'];
   const names=['All armor','Tops','Hats','Pants','Boots','Gloves','Shoulders','Capes','Earrings','Necklaces'];
   const tabNames=['All','Weapons','Armor','Charms','Supplies','Builds'];
+  // Before the collection opens, only make room for families already found.
+  // Keep the original indices for clicks, shoulder buttons and slot filters.
+  const collections=!g.campaign||typeof campaign==='undefined'||campaign.has(g,'builds');
+  const visibleTab=[true,true,collections||g.armors.length>0,collections||b.charms.length>0,true,collections];
   const doll=el('div','paperDoll'),figure=el('div','figure');
   const tabs=el('div','leafTabs'),bar=el('div','pocketBar'),grid=el('div','pocketGrid');
   const picker=el('div','patternTabs pocketFilters');
@@ -36,22 +40,24 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   // This is browsing state and never changes a keeper's save.
   const pageState=wardrobePlan.get(g)||{plan:null,member:0};
   wardrobePlan.set(g,pageState);
-  if(run.resumeBuilds||wardrobeOpen&&pageState.open)tab=buildTab;
+  if(collections&&(run.resumeBuilds||wardrobeOpen&&pageState.open))tab=buildTab;
   delete run.resumeBuilds;
 
   stand.append(counterDisplay.portrait());
   figure.append(stand,bio);doll.append(figure);
   left.append(doll,stats);
-  links.append(summary);
+  if(collections||g.armors.length)links.append(summary);
   right.append(tabs,picker,bar,grid,plans,detail);
   detail.setAttribute('aria-live','polite');
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Belongings');
   grid.setAttribute('role','group');grid.setAttribute('aria-label','Gear and supplies');
   const tabButtons=tabNames.map((name,n)=>{
+    if(!visibleTab[n])return null;
     const button=btn(name,()=>choose(n),'leafTab');
     tabs.append(button);return button
   });
   function choose(n,filter=0,destination=null){
+    if(!visibleTab[n])return;
     if(n!==2||destination)bySet=false;
     audioEngine.play('click');tab=n;part=filter;page=0;selected=null;pendingSlot=destination;paint()
   }
@@ -62,7 +68,7 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   function info(k,i){
     selected=key(k,i);highlight(tiles.get(selected));
     const panel=collection.inspect(detail,run,k,i);
-    if(tab===buildTab||k>2)return;
+    if(!collections||tab===buildTab||k>2)return;
     const plan=db.builds.find(row=>[row.weapon,row.armor,row.charm][k]===i);
     if(plan)panel.append(btn('View build  ·  '+plan.name,ev=>{
       pageState.plan=plan;pageState.member=[1,0,2][k];choose(buildTab);
@@ -119,6 +125,10 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     slots.clear();
     for(const [slot,label,x,y] of forms){
       const k=type(slot),i=run.worn(slot),locked=!openSlot(slot);
+      if(!collections&&i<0){
+        if(k===1&&!g.armors.some(id=>db.fits(slot,id)))continue;
+        if(k===2&&(locked||b.charms.length<=charmIndex(slot)))continue
+      }
       const button=btn('',ev=>{
         if(i>=0){
           if(remove(slot))after(k,i,ev.detail===0,slot);
@@ -211,8 +221,8 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     },'bookToggle');
     toggle.setAttribute('aria-pressed',String(catalog));
     const group=el('div','pocketGroup');
-    if(tab===2)filterArmor(group);
-    else group.append(span(catalog?'Collection':'Personal items','pocketTitle'));
+    if(tab===2&&collections)filterArmor(group);
+    else group.append(span(tab===2?filterName(part):catalog?'Collection':'Personal items','pocketTitle'));
     group.append(span(String(count),'pocketCount'));
     const nav=el('div','pocketNav');
     if(pages>1){
@@ -225,7 +235,8 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
         nav.append(button)
       }
     }
-    bar.replaceChildren(group,nav,toggle)
+    bar.replaceChildren(group,nav);
+    if(collections)bar.append(toggle)
   }
   function pocket(k,i,n){
     const item=db.piece(k,i),amount=num(k,i),owned=k<3?p.owned(k,i):amount>0;
@@ -352,10 +363,10 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
   function paint(){
     const building=tab===buildTab;
     pageState.open=building;
-    tabButtons.forEach((button,n)=>button.setAttribute('aria-pressed',String(tab===n)));
+    tabButtons.forEach((button,n)=>button?.setAttribute('aria-pressed',String(tab===n)));
     plans.hidden=!building;bar.hidden=grid.hidden=building;
     detail.classList.toggle('buildReadout',building);
-    picker.replaceChildren();picker.hidden=tab!==2;
+    picker.replaceChildren();picker.hidden=!collections||tab!==2;
     plans.replaceChildren();bar.replaceChildren();grid.replaceChildren();tiles.clear();
     equipment();refresh();
     if(building)return buildBook();
@@ -374,7 +385,7 @@ function wardrobe(run,{left,right,stand,bio,stats,links,el,btn,artwork,collectio
     else{
       const name=tab===2&&part?filterName(part):tabNames[tab];
       const note=el('div','itemInfo');
-      note.append(span(name,'detailName'),span('None collected. Open the catalog to see where to find them.','bondText'));
+      note.append(span(name,'detailName'),span(collections?'None collected. Open the catalog to see where to find them.':'Nothing here yet.','bondText'));
       const emptyIcon=tab===2&&bySet&&part?artwork(1,part-1):regalia.empty(tab===2?filters[part]||'top':tab===1?'weapon':'charm',true);
       detail.replaceChildren(emptyIcon,note)
     }

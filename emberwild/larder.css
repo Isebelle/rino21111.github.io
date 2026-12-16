@@ -1,0 +1,59 @@
+#overlay[data-screen=larder]{
+  background:radial-gradient(ellipse at 24% 20%,#432932bd,transparent 59%),
+    linear-gradient(110deg,#111a26f2,#081725fa)
+}
+#overlay[data-screen=larder] #horizon{display:none}
+#panel.larder{
+  width:min(100%,710px);font:var(--copy);text-shadow:var(--shadow);
+  overflow-wrap:anywhere;--distance:clamp(10px,2.5vh,23px)
+}
+.larder .panelTop{gap:14px;padding-bottom:9px}
+.larder .panelTop canvas{width:108px}
+.larder .panelTop h2{font:var(--lead);color:#ffe2a8}
+.larder .panelTop .dismiss{min-width:44px;min-height:44px}
+.chestNote{margin:var(--distance) 0;color:var(--soft)}
+.chestRow{
+  display:grid;align-items:center;grid-template-columns:1.2fr .9fr .95fr 1.75fr;
+  text-align:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)
+}
+.chestRow>*{min-width:0}
+.chestHead,.chestDetail{color:var(--soft);font:var(--fine)}
+.chestHead span:first-child{text-align:left}
+.chestName,.chestBalances span,.chestMoves,.chestBalances{display:flex;align-items:center;gap:8px}
+.chestName canvas,.chestBalances canvas{width:32px;flex:none}
+.chestSaved,.chestMessage,.chestGain{color:var(--teal)}
+.chestMoves{justify-content:space-around}
+.chestMoves button,.chestCraft button{
+  min-height:44px;color:var(--gold);background:linear-gradient(90deg,transparent,#e6402015,transparent)
+}
+.chestMoves button{flex:1;min-width:44px}
+.chestMoves button:enabled:is(:hover,:focus-visible),.chestCraft button:enabled:is(:hover,:focus-visible){
+  color:#ffffdb;background:linear-gradient(90deg,#9c694222,#cf803e37,#9c694222)
+}
+.chestBalances{justify-content:space-evenly;flex-wrap:wrap;margin:var(--distance) 0}
+.chestRecipe{display:grid;grid-template-columns:1.6fr .85fr 1.1fr;width:100%;gap:6px;text-align:left;padding:5px 1%}
+.chestRecipe+.chestRecipe{border-top:1px solid var(--line)}
+.chestCost{color:var(--soft)}
+.chestGain{text-align:right}
+.chestGain::before{content:"→ ";color:var(--gold)}
+.chestMoves button:disabled,.chestCraft button:disabled,.chestCraft button:disabled span{color:#9fa3a8;background:none}
+.chestDetail{margin-top:var(--distance)}
+.chestMessage{margin-top:5px;min-height:1.2em}
+@media(max-width:620px),(max-height:540px){
+  #panel.larder{font:var(--fine);--distance:10px}
+  .larder .panelTop canvas{width:81px}
+  .chestName canvas,.chestBalances canvas{width:24px}
+  .chestRow{gap:2px;padding:2px 0}
+  .chestMoves,.chestName,.chestBalances span{gap:4px}
+  .chestRecipe{grid-template-columns:1.6fr .85fr 1.3fr}
+}
+@media(max-width:410px){
+  .chestRow{grid-template-columns:1.1fr .8fr 1fr minmax(106px,1.65fr)}
+  .chestName canvas,.chestBalances canvas{width:16px}
+  .larder .panelTop{gap:8px}
+  .larder .panelTop canvas{width:54px}
+}
+@media(max-width:345px){
+  .larder .panelTop h2{font:var(--copy)}
+  .chestName canvas{display:none}
+}

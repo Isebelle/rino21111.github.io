@@ -111,7 +111,7 @@ window.sanctuaryArt=(()=>{
     }
     c.globalAlpha=1
   }
-  function sky(c,w,cam,t,n){
+  function sky(c,w,cam,t,n,cloud){
     const left=-floor(w/2);
     rect(c,vertical(c,-120,334,[
       [0,ink('#23285c','#080c28',n)],[.26,ink('#4759a3','#181e52',n)],
@@ -128,19 +128,26 @@ window.sanctuaryArt=(()=>{
     c.globalAlpha=1;
     bank(c,w,cam,t,0,-16,1.25,.032,.56);
     bank(c,w,cam,t,1,74,1.77,.055,.57);
-    glow(c,sun,sy,185,'#ff7744',.64-.24*n,135);
-    glow(c,sun,sy,79,'#ffb747',.79-.28*n);
+    glow(c,sun,sy,185,'#ff7744',(.64-.24*n)*(1-cloud),135);
+    glow(c,sun,sy,79,'#ffb747',(.79-.28*n)*(1-cloud));
     // The disk and four shafts move together. Keep the bottom of the rays
     // pinned to the path while the sun sinks, using just two shared plates.
+    c.globalAlpha=1-.89*cloud;
     c.drawImage(plate(38,100,54,48,24,z=>{
       oval(z,cream,0,0,23);oval(z,'#fffef2',-1,-1,21);
       for(let j=0;j<6;j++)rect(z,'#ffefb6aa',-27+round(sin(j*5)*16),12+j*3,38+round(cos(j*7)*16))
     }),sun-48,sy-24);
+    c.globalAlpha=1-cloud;
     c.drawImage(plate(39,460,140,230,0,z=>{
       z.globalAlpha=.06;
       for(const d of [-2,-1,1,2])poly(z,cream,[-3,0,2,0,d*104+21,140,d*104-19,140])
     }),sun-230,sy,460,214-sy);
-    bank(c,w,cam,t,2,148,2.5,.10,.57)
+    bank(c,w,cam,t,2,148,2.5,.10,.57);
+    if(cloud){
+      c.globalAlpha=cloud;
+      rect(c,vertical(c,-48,207,[[0,'#18163396'],[.6,'#33527492'],[1,'#889bb693']]),left,-120,w,475);
+      c.globalAlpha=1
+    }
   }
   function ruin(z,r,id){
     const big=id%3!==2;
@@ -288,9 +295,9 @@ window.sanctuaryArt=(()=>{
       glow(c,x,264+sin(i*2)*10,42,'#10e9bc',.32+.14*sin(t*1.8+i*.87))
     }
   }
-  function horizon(c,w,cam,t,n,anchored){
+  function horizon(c,w,cam,t,n,anchored,cloud=0){
     if(still?.matches)t=0;
-    sky(c,w,cam,t,anchored?Math.max(.72,n):n);
+    sky(c,w,cam,t,anchored?Math.max(.72,n):n,cloud);
     if(anchored)aurora(c,cam,w,t);
     for(let layer=0;layer<2;layer++){
       for(const [u,y,id] of islands){
@@ -298,7 +305,7 @@ window.sanctuaryArt=(()=>{
         const x=round(u-cam*(layer?.52:.24));
         if(abs(x)>w/2+88)continue;
         const v=round(y+3*sin(t*.37+u));
-        c.globalAlpha=layer?.86:.56;
+        c.globalAlpha=(layer?.86:.56)*(1-.56*cloud);
         c.drawImage(plate(10+id,154,164,77,90,(z,r)=>ruin(z,r,id)),x-77,v-90);
         if(id%3!==2){
           for(const d of [-1,1]){
@@ -316,6 +323,7 @@ window.sanctuaryArt=(()=>{
     }
     bank(c,w,cam,t,5,314,-4.2,.73,.96);
     // Swifts turn in the thermal above the cloud deck.
+    if(cloud>.5)return;
     for(let j=0;j<7;j++){
       const x=round((t*11+340)%1050-445+j*10-cam*.13),y=round(64+7*sin(t*.5+j*.4)+abs(j-3)*3);
       const v=round(1.5*sin(t*6+j));
@@ -695,6 +703,66 @@ window.sanctuaryArt=(()=>{
     }
     c.globalAlpha=1
   }
+  // The keeper's roof still has its missing slates and the old pennant
+  // has come down. Save the cold shell once. Windows and lamp are live.
+  function weatheredLodge(z,r){
+    drawLodge(z,0,0,0,0);
+    z.globalCompositeOperation='destination-out';
+    rect(z,night,-22,-121,43,29);
+    z.globalCompositeOperation='source-atop';
+    rect(z,'#2023464b',-64,-120,128,122);
+    z.globalCompositeOperation='source-over';
+    for(const [x,y,w] of [[-24,-70,10],[-31,-65,15],[-34,-60,8],[-40,-50,11]]){
+      rect(z,inkstone,x,y,w,5);rect(z,night,x,y,w-2,2);
+      rect(z,plum,x+1,y+3,w-4);rect(z,'#bd8b73',x+w-4,y,3)
+    }
+    for(const [x,y,u,v] of [[-33,-64,-12,-69],[-32,-61,-16,-60],[-50,-46,-29,-50],[-55,-11,-42,-33]]){
+      line(z,inkstone,x-1,y-1,u-1,v-1,5);
+      line(z,'#754044',x,y,u,v,3);line(z,'#b66b53',x,y,u,v);
+      rect(z,night,x+2,y+1);rect(z,'#dec09c',u-1,v+1)
+    }
+    // A torn piece of the blue roof tarp now covers the empty log rack.
+    poly(z,inkstone,[-62,-7,-55,-17,-39,-17,-34,-8,-34,0,-62,0]);
+    poly(z,'#36415b',[-61,-7,-54,-16,-40,-16,-35,-8,-35,-2,-61,-1]);
+    for(let i=0;i<4;i++){
+      const x=-54+4*i;
+      line(z,'#586877',x,-16,x-6+i*3,-6,2);
+      rect(z,'#6c8998',x,-16,3)
+    }
+    line(z,night,-60,-6,-36,-8,2);line(z,'#98745d',-60,-6,-36,-8);
+    for(let i=0;i<25;i++){
+      const x=r(-61,-36),y=r(-5,-1);
+      rect(z,i%2?'#495366':night,x,y,2)
+    }
+    for(const [x,y,w,h] of [[-43,-27,13,12],[7,-59,11,11],[8,-26,9,8],[33,-24,5,7]]){
+      rect(z,'#29253b',x,y,w,h);
+      rect(z,'#454660',x+1,y+1,w-2,h-2);
+      rect(z,'#8291a3',x+1,y+1,1,3);
+      if(w>5){
+        rect(z,night,x+floor(w/2),y,1,h);rect(z,night,x,y+floor(h/2),w)
+      }
+    }
+    poly(z,night,[7,-59,12,-64,17,-59]);
+    rect(z,'#633d3b',11,-23,3,4);rect(z,'#bd6843',12,-22)
+  }
+  function oldLodge(c,t,heat){
+    c.save();c.translate(-12,214);
+    villageArt.smoke(c,-25,-91,t+.45,.93,.88*heat);
+    c.drawImage(plate(42,128,124,64,121,weatheredLodge),-64,-121);
+    if(heat>0){
+      c.globalAlpha=heat;
+      for(const [x,y,w,h] of [[-43,-27,13,12],[7,-59,11,11],[8,-26,9,8]]){
+        rect(c,'#ef6929',x,y,w,h);rect(c,'#ffce51',x+1,y+2,w-2,h-2);
+        rect(c,'#fff9af',x+1,y+3,w-2,h-5);
+        rect(c,umber,x+floor(w/2),y,1,h);rect(c,umber,x,y+floor(h/2),w);
+        glow(c,x+floor(w/2),y+5,31,'#ff751b',.62+.08*sin(5*t+x))
+      }
+      rect(c,honey,33,-24,5,7);rect(c,cream,34,-23,3,5);
+      glow(c,35,-21,25,'#ff922d',.71+.11*sin(6*t));
+      glow(c,20,-1,50,'#ff7e1b',.58,13)
+    }
+    c.restore()
+  }
   // An air merchant's lateen-rigged skiff and its stitched lifting sail.
   // Rigging attached to the quay is drawn separately as the ship heaves.
   function airship(z,r){
@@ -786,13 +854,63 @@ window.sanctuaryArt=(()=>{
     rect(z,copper,-60,-12,9,3);
     for(let i=0;i<24;i++)rect(z,r()<.5?honey:plum,r(-35,36),r(-5,0),r(2,5))
   }
-  function pier(z,r){
+  // A hull still sealed with tar. Staggered thread on each patch follows
+  // the curve of a different rib. The wheelhouse stays dark until lift.
+  function patchedShip(z,r){
+    airship(z,r);
+    z.globalCompositeOperation='source-atop';
+    rect(z,'#21284766',-111,-159,222,170);
+    z.globalCompositeOperation='source-over';
+    for(const [x,y,w,h,slant] of [[-56,-106,18,17,-4],[23,-134,20,15,3],[51,-97,14,11,4]]){
+      for(let i=0;i<w;i++){
+        const a=x+i,b=y+round(i*slant/w);
+        rect(z,inkstone,a,b-1,1,h+3);
+        if(i&&i<w-1){
+          rect(z,i%6?'#6b524e':'#765e58',a,b,1,h+1);rect(z,'#b78c70',a,b);
+          if(i%3===1){
+            line(z,'#d2b696',a,b-2,a-1,b+2);
+            line(z,'#b28c6b',a,b+h-2,a-1,b+h+2)
+          }
+        }
+      }
+      for(let j=3;j<h;j+=4)for(const i of [0,w])rect(z,'#e0b07c',x+i-2,y+j+(i?slant:0),4)
+    }
+    // Two haul ropes and an empty eyelet where the gilded trim split.
+    cable(z,-74,-95,-17,-90,21,inkstone);cable(z,-74,-96,-17,-91,21,'#a76343');
+    line(z,inkstone,20,-19,34,-8,3);line(z,wood,20,-19,34,-8);
+    oval(z,inkstone,31,-9,3);oval(z,'#68505a',31,-9,2);
+    for(let x=-36;x<-6;x+=9){
+      rect(z,night,x+1,-34,6,10);rect(z,'#5e6680',x+2,-33,1,3);rect(z,umber,x,-29,8)
+    }
+    for(let i=-4;i<=4;i++)oval(z,night,10*i,-9,2);
+    for(const s of sides)light(z,s*46,-31,0,0,0)
+  }
+  function pier(z,r,broken=false){
     for(let j=0;j<5;j++){
       const x=10+j*42;
+      if(broken&&j===3){
+        // The stanchion has snapped off just above the walking boards.
+        const y=-17;
+        for(let u=-5;u<=5;u++){
+          const v=y+floor(r(-4,4));
+          rect(z,inkstone,x+u,v,1,23-v);rect(z,plum,x+u,v+2,1,18-v);
+          rect(z,'#c4845a',x+u,v+1,1,3)
+        }
+        line(z,inkstone,x-3,11,x-20,26,5);line(z,wood,x-2,12,x-19,27,2);
+        rect(z,inkstone,x-4,y,10,12);rect(z,plum,x-3,y+1,8,12);
+        rect(z,'#a36d5d',x+3,y,2,12);
+        line(z,inkstone,x-2,y,x+24,y-15,6);
+        line(z,wood,x-1,y+1,x+25,y-14,4);line(z,'#af7c64',x,y+1,x+26,y-14);
+        continue
+      }
       rect(z,inkstone,x-5,-27,11,51);rect(z,wood,x-3,-26,6,45);rect(z,copper,x-3,-23,2,43);
       rect(z,inkstone,x-6,-28,13,5);rect(z,honey,x-5,-28,11);
       if(j<4){
-        for(let k of [-20,-13])cable(z,x,k,x+42,k,5,umber);
+        if(broken){
+          const span=j===2?84:42,sag=j===2?18:10;
+          cable(z,x,-20,x+span,-20,sag,inkstone);cable(z,x,-21,x+span,-21,sag,'#ae7554');
+          cable(z,x,-15,x+16,-7,15,night)
+        }else for(let k of [-20,-13])cable(z,x,k,x+42,k,5,umber);
         line(z,inkstone,x,8,x+23,31,5);line(z,wood,x,8,x+23,31,2);
         line(z,inkstone,x+42,8,x+24,31,5);line(z,wood,x+42,8,x+24,31,2)
       }
@@ -805,6 +923,18 @@ window.sanctuaryArt=(()=>{
       if(x%32===0){rect(z,night,x,1,5,10);rect(z,honey,x+1,4,2,2)}
     }
     rect(z,honey,0,2,188);
+    if(broken){
+      rect(z,'#23233e65',0,-5,188,17);
+      for(const x of [28,70,111,146,176]){
+        const h=round(r(4,9));
+        poly(z,inkstone,[x,12,x+3,12-h,x+5,11,x+9,8,x+12,12]);
+        line(z,'#bf8363',x,11,x+3,11-h)
+      }
+      for(const x of [21,55,146]){
+        line(z,night,x,5,x+22,0,5);line(z,wood,x+1,6,x+23,1,3);
+        line(z,'#cd9362',x+1,6,x+23,1);rect(z,'#795b66',x+3,7,2);rect(z,night,x+19,3,2)
+      }
+    }
     for(let x=0;x<4;x++)rect(z,umber,0,-5-x*2,21-5*x,3)
   }
   // Gold trim and a tiny embroidered sigil for each working route. A faded
@@ -843,27 +973,166 @@ window.sanctuaryArt=(()=>{
       if(live)glow(c,x,225,10,'#ff8529',.37+.14*sin(t*3+i))
     }
   }
-  function dock(c,t,n,realm,power){
-    const x=966+round(2*sin(t*.55)),y=175+round(3*sin(t*.93));
+  // The gap and the two new planks share the hull's origin so they travel
+  // with the ship when the winch starts to turn.
+  function splitKeel(z){
+    poly(z,inkstone,[-15,-18,-6,-15,1,-19,8,-16,26,-17,21,-12,31,-9,19,-6,24,-2,17,1,-8,1,-4,-5,-16,-9,-8,-13]);
+    for(const [x,y,dx] of [[-14,-16,8],[-9,-12,6],[-12,-8,9],[-11,-4,8],[25,-16,-9],[28,-10,-6],[24,-5,-8]]){
+      line(z,wood,x,y,x+dx,y+2,2);line(z,'#d29158',x,y,x+dx-1,y+1)
+    }
+    for(const x of [-1,13]){
+      rect(z,plum,x,-14,3,13);rect(z,wood,x,-14,1,11);
+      rect(z,copper,x,-13,1,2);rect(z,umber,x,-6,3,3)
+    }
+    cable(z,-12,-10,18,-13,13,night);cable(z,-12,-11,18,-14,13,'#b47449');
+    line(z,inkstone,23,-8,32,5,5);line(z,wood,24,-8,33,5,3);
+    line(z,'#cb8956',25,-8,34,5);rect(z,inkstone,25,-6,2,2)
+  }
+  function plank(z,r,low){
+    const w=low?40:48;
+    rect(z,inkstone,0,0,w,9);rect(z,'#87402b',1,1,w-2,6);
+    rect(z,low?copper:'#e7974d',1,1,w-2,4);rect(z,low?honey:'#ffd481',2,1,w-4);
+    for(let i=0;i<10;i++)rect(z,i%3?wood:'#ffe499',r(4,w-9),r(2,5),r(1,5));
+    for(const x of [3,w-5]){
+      rect(z,umber,x,3,3,3);rect(z,night,x,3,2,2);rect(z,cream,x,3)
+    }
+  }
+  function bindHull(c,x,y,g,flight){
+    const age=still?.matches?6:g.braceAge??6;
+    if(!flight||age<.48)c.drawImage(plate(45,60,33,20,22,splitKeel),x-20,y-22);
+    if(!flight)return;
+    for(let j=0;j<2;j++){
+      const a=age-j*.2;
+      if(a<0)continue;
+      const u=x-18+j*3,v=y-17+j*8;
+      c.drawImage(plate(46+j,48,9,0,0,(z,r)=>plank(z,r,j)),u+round((j?18:-18)*(1-smooth(0,.23,a))),v);
+      if(a>.2&&a<.62){
+        const f=(a-.2)/.42;
+        for(let i=0;i<10;i++){
+          const s=i%2?1:-1;
+          rect(c,i%3?gold:cream,u+(s<0?3:41-8*j)+s*f*(5+i),v+5-4*(i+5)*f*(1-f)+8*f*f,2,1)
+        }
+      }
+    }
+    if(flight<2)return;
+    for(const u of [-9,20]){
+      rect(c,inkstone,x+u-1,y-18,6,19);rect(c,'#557288',x+u,y-17,4,17);
+      rect(c,'#a2ccce',x+u,y-17,1,14);
+      for(const v of [-15,-4]){
+        rect(c,night,x+u+1,y+v,2,2);rect(c,cream,x+u+1,y+v)
+      }
+    }
+    jewel(c,x+5,y-9,7,night);jewel(c,x+5,y-9,5,gold);
+    jewel(c,x+5,y-9,4,jade);jewel(c,x+5,y-9,2,mint)
+  }
+  function windlass(c,x,y,t,lift){
+    oval(c,inkstone,x,y,9);oval(c,'#8498aa',x,y,7);oval(c,night,x,y,6);
+    for(let i=0;i<6;i++){
+      const a=t*2+i*tau/6;
+      line(c,copper,x,y,x+6*cos(a),y+6*sin(a),2)
+    }
+    oval(c,night,x,y,4);oval(c,honey,x,y,3);rect(c,cream,x-1,y-2,2,2);
+    if(lift>0&&lift<1){
+      // A short vent of steam as the last mooring pays out.
+      c.save();c.globalAlpha*=.62*sin(PI*lift);
+      for(let i=0;i<11;i++){
+        const f=(lift*1.65+i*.29)%1;
+        oval(c,i%2?'#c5dbdf':'#fff2d8',x-5-31*f,y-7-i*.4-f*f*22,2+5*f,1+4*f)
+      }
+      c.restore()
+    }
+  }
+  function spyglass(z){
+    // Brass, green enamel and an ivory ring around the objective.
+    for(const d of [-1,1,0]){
+      line(z,inkstone,-1,-22,-1+d*11,-4,3);
+      line(z,d===0?wood:honey,0,-22,d*11,-4);
+      rect(z,inkstone,d*11-2,-4,5,2)
+    }
+    rect(z,inkstone,-3,-31,7,12);rect(z,copper,-2,-30,5,8);rect(z,gold,-2,-28,2,5);
+    line(z,inkstone,-14,-26,13,-35,6);line(z,wood,-14,-25,13,-34,4);
+    line(z,gold,-14,-25,13,-34);rect(z,inkstone,-15,-26,3,6);rect(z,copper,-14,-25,1,4);
+    line(z,inkstone,-4,-31,13,-37,9);line(z,jade,-3,-30,14,-36,7);
+    line(z,teal,-3,-30,14,-36,3);line(z,mint,-3,-30,14,-36);
+    for(const u of [-4,3,13]){
+      const v=-30-round((u+4)/3);
+      line(z,umber,u,v-1,u+2,v+6,3);
+      line(z,honey,u,v-1,u+2,v+6,2);rect(z,cream,u,v-1,2,2)
+    }
+    oval(z,inkstone,19,-33,4,6);oval(z,gold,19,-33,3,5);
+    oval(z,jade,20,-33,2,4);rect(z,blue,19,-36,2,5);rect(z,cream,19,-36,2,2);
+    oval(z,night,0,-23,4);oval(z,copper,0,-23,3);rect(z,cream,-1,-25,2)
+  }
+  function signal(c,g,t,on){
+    if(!g.campaign?.town)c.drawImage(plate(48,44,45,17,45,spyglass),978,173);
+    const age=still?.matches?6:g.signalAge??6;
+    if(!on){
+      const pulse=Math.max(0,sin(t*2));
+      glow(c,1015,184,12,'#90fefa',.4*pulse);
+      if(pulse>.8)speck(c,1015,182,2,mint);
+      return
+    }
+    // A little forked flag above the end of the pier marks the bearing.
+    rect(c,inkstone,1047,137,4,41);rect(c,copper,1048,138,2,39);rect(c,gold,1048,138,1,34);
+    for(let i=0;i<27;i++){
+      const u=1051+i,v=145+round(1.6*sin(i*.25-t*3)),h=13-Math.max(0,i-17);
+      rect(c,night,u,v-1,1,h+2);rect(c,i%11<5?'#177875':jade,u,v,1,h);
+      rect(c,mint,u,v);rect(c,teal,u,v+h-1)
+    }
+    const knot=151+round(1.6*sin(1.75-t*3));
+    jewel(c,1058,knot,4,gold);jewel(c,1058,knot,2,cream);
+    lamp(c,1049,135);glow(c,1049,135,27,'#ff932b',.53+.1*sin(t*3));
+    if(age<2.6){
+      const f=smooth(0,1.3,age),a=1049+94*f,b=135-114*f+39*f*f;
+      c.save();c.globalAlpha*=1-smooth(1.3,2.6,age);
+      for(let i=0;i<13;i++){
+        const u=Math.max(0,f-i*.027);
+        rect(c,i%3?gold:cream,1049+94*u,135-114*u+39*u*u,2,1)
+      }
+      speck(c,a,b,3,cream);glow(c,a,b,22,'#ff992c',.6);c.restore()
+    }
+  }
+  function dock(c,t,n,g,power,warmth,lift,flight){
+    const realm=g.realm;
+    const x=966+round(2*lift*sin(t*.55)),y=175+round(29*(1-lift)+lift*3*sin(t*.93));
     for(const s of sides){
       cable(c,x+s*45,y-9,965+s*84,193,9,night);
-      cable(c,x+s*45,y-10,965+s*84,192,9,honey)
+      cable(c,x+s*45,y-10,965+s*84,192,9,warmth?wood:honey)
     }
-    c.drawImage(plate(30,222,170,111,159,airship),x-111,y-159);
-    glow(c,x,y-104,23,'#51ffff',.34+.14*sin(t*2));
-    glow(c,x-21,y-30,39,'#ff8529',.46);
-    for(const s of sides)light(c,x+s*46,y-31,t,n);
-    const a=t*3.5;
+    c.drawImage(plate(warmth?43:30,222,170,111,159,warmth?patchedShip:airship),x-111,y-159);
+    if(flight!=null)bindHull(c,x,y,g,flight);
+    if(warmth&&lift>0){
+      c.save();c.globalAlpha=lift;
+      for(let u=-36;u<-6;u+=9){
+        rect(c,honey,x+u+1,y-34,6,10);rect(c,cream,x+u+2,y-33,4,8);rect(c,copper,x+u,y-29,8)
+      }
+      for(const s of sides)lamp(c,x+s*46,y-31);
+      c.restore()
+    }
+    glow(c,x,y-104,23,'#51ffff',lift*(.34+.14*sin(t*2)));
+    glow(c,x-21,y-30,39,'#ff8529',.46*lift);
+    for(const s of sides)light(c,x+s*46,y-31,t,n,lift);
+    const a=lift?t*3.5:.35;
     for(let i=0;i<3;i++){
       const u=a+i*tau/3;
-      line(c,umber,x-61,y-11,x-61+3*cos(u),y-11+17*sin(u),3);
-      line(c,gold,x-61,y-11,x-61+3*cos(u),y-11+17*sin(u))
+      const length=flight<2&&i===2?6:17;
+      line(c,umber,x-61,y-11,x-61+3*cos(u),y-11+length*sin(u),3);
+      line(c,gold,x-61,y-11,x-61+3*cos(u),y-11+length*sin(u))
     }
-    oval(c,copper,x-60,y-10,3);oval(c,cream,x-61,y-11,1);
-    c.drawImage(plate(31,196,86,2,46,pier),869,172);
+    if(flight>=2)windlass(c,x-57,y-10,t,lift);
+    else{oval(c,copper,x-60,y-10,3);oval(c,cream,x-61,y-11,1)}
+    const worn=!!warmth&&!(flight>=1);
+    c.drawImage(plate(worn?44:31,196,86,2,46,(z,r)=>pier(z,r,worn)),869,172);
+    if(flight>=2){
+      c.save();c.globalAlpha*=smooth(.1,.8,lift);
+      signal(c,g,t,flight>=3);c.restore()
+    }
     pennants(c,t,realm);
     // The guide light at the center of the pier is never put out.
-    for(let i=0;i<3;i++)light(c,881+i*84,183,t,n,i===1?1:power)
+    for(let i=0;i<3;i++){
+      const u=881+i*84;
+      light(c,u,183,t,n,i===1?1:warmth?warmth(u):power)
+    }
   }
   function brazier(z,r,restored){
     // Split volcanic stone cradles an enamel-lined crucible.
@@ -895,10 +1164,19 @@ window.sanctuaryArt=(()=>{
     for(let x=-11;x<=11;x+=4)rect(z,honey,x,-30,2,2);
     oval(z,'#eb3420',0,-35,14,2);oval(z,gold,0,-35,11,1)
   }
-  function furnace(c,t,h,life){
+  function furnace(c,t,h,life,cold=false){
     c.save();c.translate(135,216);
     const lit=h.forge;
     c.drawImage(plate(lit?33:32,64,73,32,70,(z,r)=>brazier(z,r,lit)),-32,-70);
+    if(cold){
+      // One buried coal remains up in the bowl, not a second fire in
+      // the ash pit underneath it.
+      oval(c,inkstone,0,-15,9,10);
+      for(let x=-6;x<=6;x+=3){
+        rect(c,'#473345',x,-22,2,15);rect(c,'#755361',x,-22,1,6)
+      }
+      c.restore();return
+    }
     const heat=life?.poor?.43:life?.bright?1.34:1;
     for(let j=-4;j<=4;j++){
       const x=j*3,y=-37-round(heat*((5-abs(j))*(lit?4:2)+2*sin(t*7+j*2)+sin(t*13+j*5)*2));
@@ -967,18 +1245,40 @@ window.sanctuaryArt=(()=>{
     const alarm=!!g.drop?.raid?.defense,low=g.realm?.embers<8;
     const life=g.realm&&typeof homeLife!=='undefined'?homeLife.view(g):null;
     const power=lampPower(life,n);
-    c.save();horizon(c,w,cam,t,n,h.anchor);
-    neighbourhood(c,w,cam,t,n,g,alarm,low,life);
+    const s=g.campaign,opening=s&&!s.legacy&&!s.returns;
+    const warmth=opening?x=>typeof lastMorning!=='undefined'?lastMorning.warmth(g,x):Number(s.stage>=3):null;
+    c.save();horizon(c,w,cam,t,n,h.anchor,opening?1-.8*(typeof lastMorning!=='undefined'?lastMorning.sky(g):warmth(135)):0);
+    if(opening)villageArt.morningLane(c,cam,w,t,warmth,g);
+    else neighbourhood(c,w,cam,t,n,g,alarm,low,life);
     c.translate(-cam,0);
     if(show(-89,96))c.drawImage(plate(21,166,174,83,170,(z,r)=>tree(z,r,false)),-172,45);
     if(h.garden&&show(65,98))c.drawImage(plate(22,166,174,83,170,(z,r)=>tree(z,r,true)),-18,45);
     if(h.anchor)livingAnchor(c,cam,w,t);
     c.drawImage(plate(20,1084,155,155,-190,shelf),-155,190);
     waterfalls(c,t,w,cam);
-    if(show(962,128))dock(c,t,n,g.realm,power);
+    if(show(962,128)){
+      // An older keeper at the pier already has a working ship.
+      const flight=opening?(s.stage<5?0:s.flight):undefined;
+      const grounded=flight!=null&&flight<2;
+      const lift=grounded?0:!opening||still?.matches?1:smooth(0,1.55,g.launchAge??5);
+      dock(c,t,n,g,power,warmth,lift,flight)
+    }
     if(show(-99,48))props.fence(c,-113,3);
     if(show(82,45))props.fence(c,55,3);
-    if(show(-12,145))props.lodge(c,-12,t,n,alarm?0:low?.22:1,power);
+    const gallery=s?.town?.house>=9;
+    // Stand the garland post behind the house until the upper gallery
+    // can carry the lights. The strand ends at the same east post.
+    if(h.lantern&&!gallery&&show(36,6)){
+      rect(c,inkstone,34,131,5,83);rect(c,wood,35,131,3,82);rect(c,copper,35,132,1,80);
+      jewel(c,36,130,5,night);jewel(c,36,130,3,gold)
+    }
+    if(show(-12,145)){
+      const heat=warmth?warmth(-12):1,smoke=alarm?0:low?.22:1;
+      if(s?.town&&typeof houseProjects!=='undefined')
+        houseProjects.exterior(c,s.town.house??0,t,-12,214,heat,n,smoke,power);
+      else if(opening)oldLodge(c,t,heat);
+      else props.lodge(c,-12,t,n,smoke,power)
+    }
     if(h.lantern){
       if(show(-117,39)){
         const x=-117+round(2*sin(t*1.4));
@@ -986,19 +1286,20 @@ window.sanctuaryArt=(()=>{
         line(c,copper,-116,143,x,158);
         lamp(c,x,162);light(c,x,162,t,n,power)
       }
-      if(show(103,95))garland(c,23,131,170,t,n,power);
+      if(show(103,95))garland(c,gallery?68:36,gallery?146:131,gallery?125:157,t,n,power);
       if(show(803,98))garland(c,720,126,160,t,n,power)
     }
     c.translate(cam,0);
-    villageArt.draw(c,cam,w,t,n,h,alarm,life,power);
-    if(!alarm&&g.realm&&Number.isFinite(g.x))props.birds(c,w,cam,t,g,still?.matches);
+    villageArt.draw(c,cam,w,t,n,h,alarm,life,power,warmth,g);
+    // Keep the perch above Bo's satchel clear while its marker is out.
+    if(!alarm&&g.realm&&Number.isFinite(g.x)&&(!opening||s.stage>=3&&s.stage!==4))props.birds(c,w,cam,t,g,still?.matches);
     c.translate(-cam,0);
-    if(show(135,65))furnace(c,t,h,life);
-    if(h.garden&&show(70,50))c.drawImage(plate(23,70,54,35,49,flowers),35,165);
+    if(show(135,65))furnace(c,t,h,life,g.campaign?.stage<3);
+    if(h.garden&&show(70,66))c.drawImage(plate(23,70,54,35,49,flowers),s?.town?.house>=7?53:35,165);
     if(h.cartographer&&show(815,65))mira(c,t);
-    sparks(c,t,w,cam,h);
+    if(!opening)sparks(c,t,w,cam,h);
     c.restore()
   }
-  return {draw,horizon,bank,airship,lampPower}
+  return {draw,horizon,bank,airship,lampPower,oldLodge}
 })();
 

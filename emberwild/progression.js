@@ -19,7 +19,66 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
   const sound=k=>emit('sound',k);
   const find=(s,x=g.x)=>{msg(s,2.4);fx('find',x);sound('rare')};
   const owned=(k,i)=>(k===0?g.weapons:k===1?g.armors:b.charms).includes(i);
-  const strength=()=>b.bond[g.equipped]>=6?1:0;
+  // One ledger per weapon. A defeat in a particular home patch only
+  // teaches once, including across reloads. Field practice survives failure.
+  const trainingSteps=[6,18,36],titles=['Learning','Familiar','Mastered','Expert'];
+  const expert=['+1 on dash strikes','+2 beyond 72 steps','+2 on grounded finishers'];
+  function proficiency(i){
+    const n=b.bond[i],rank=trainingSteps.filter(m=>n>=m).length;
+    const gains=['+1 on finishers','-1 attunement',expert[gear[i].family]];
+    const earned=gains.slice(0,rank);
+    return {n,rank,title:titles[rank],earned,goal:trainingSteps[rank]||0,
+      next:gains[rank]||'',start:trainingSteps[rank-1]||0}
+  }
+  function credit(){
+    const i=g.equipped,n=b.bond[i]=Math.min(1e8,b.bond[i]+1);
+    if(trainingSteps.includes(n)){
+      const p=proficiency(i);
+      find(gear[i].name+'  ·  '+p.title+'  ·  '+p.earned.at(-1))
+    }
+  }
+  function homePractice(e){
+    if(!g.campaign||g.trial||g.drop||g.floor||g.equipped<0)return;
+    const place=g.woods?e.slot:g.mine?3+e.id:-1;
+    if(!Number.isInteger(place)||place<0||place>6)return;
+    const s=g.campaign,bit=1<<place;
+    if(s.trained&bit)return;
+    s.trained=(s.trained||0)|bit;credit();
+    // A lucky blade can arrive before the third training post. Count
+    // those sword drills toward Bo's lesson even when carrying the find.
+    if((g.equipped===19||g.equipped===20)&&!owned(0,18)&&owned(0,0)&&b.bond[0]<3)b.bond[0]++;
+    if(g.equipped===0&&!owned(0,18)&&b.bond[0]<=3){
+      msg('Old sword  ·  Practice '+b.bond[0]+' / 3',1.65)
+    }
+    progress()
+  }
+  function trainingBonus(a,zone,e){
+    const id=a.type,n=b.bond[id],last=a.move.finish&&zone.id===(a.move.beats?.length||1)-1;
+    let extra=last&&n>=6?1:0;
+    if(last&&id===18&&abs(g.x-e.x)>=60)extra+=2;
+    if(last&&id===19&&(e.x-g.x)*a.dir<0)extra++;
+    if(last&&id===20&&abs(g.x-e.x)<=32)extra++;
+    if(n>=36)switch(gear[id].family){
+      case 0: if(!zone.id&&(a.dashOpener||a.variant==='dash'))extra++;break;
+      case 1: if(!zone.id&&abs(g.x-e.x)>72)extra+=2;break;
+      case 2: if(last&&g.lift===g.stand)extra+=2;break
+    }
+    return extra
+  }
+  // Restrict random finds and workshop patterns together. A ruler's named
+  // prize or a Tower relic is a specific discovery and bypasses this check.
+  const paced=()=>!!g.campaign&&!g.campaign.legacy;
+  function horizon(){
+    if(!paced())return 4;
+    let n=0;
+    for(let bits=g.campaign.hearths;bits;bits&=bits-1)n++;
+    return Math.min(4,n)
+  }
+  const learned=r=>!paced()||owned(r.kind,r.index)||treasury.tier(r.kind,r.index)<=horizon();
+  function fieldXP(n){
+    if(!paced())return n;
+    return Math.max(1,Math.round(n*(.30+.07*horizon())))
+  }
   const weight=i=>1+gear[i].family-Number(b.bond[i]>=18);
   const danger=()=>g.haven?.anchor?3:b.crown?2:g.haven?.claims?1:0;
   let cooldowns={},lastChance=true,bell=true,journey=false;
@@ -51,7 +110,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     b.art=pathReady(data.art)?data.art:paths.findIndex((_,i)=>pathReady(i))
   }
   function train(i){
-    if(g.mode!=='bag'||g.points<1||!Number.isInteger(i)||i<0||i>=18)return false;
+    if(paced()&&!campaign.has(g,'mastery')||g.mode!=='bag'||g.points<1||!Number.isInteger(i)||i<0||i>=18)return false;
     const p=floor(i/6),[,max,need]=paths[p].skills[i%6];
     if(points(p)<need||rank(i)>=max)return false;
     b.ranks[i]++;g.points--;
@@ -103,7 +162,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     // temper spends Star Ash, so early finds can stay relevant on later trips.
     const gold=(k===0?[18,42,85]:[10,24,48])[rank]+treasury.tier(k,i)*(rank+1)*2;
     const parts=[[[0,k===0?2:1]],[[2,2],[3,1]],[[1,3],[4,k===0?2:1]]][rank];
-    const ready=g.mode==='shop'&&g.shop===0&&!g.floor&&!g.drop&&!!(g.haven.restored&1)&&
+    const ready=(!paced()||campaign.has(g,'enhance'))&&g.mode==='shop'&&g.shop===0&&!g.floor&&!g.drop&&!!(g.haven.restored&1)&&
       g.coins>=gold&&parts.every(([j,n])=>b.materials[j]>=n);
     return {rank,max,current,next:label(rank+1),gold,parts,ready}
   }
@@ -116,7 +175,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     stats();sound('craft');progress();return true
   }
   function available(r){
-    return !!r&&!owned(r.kind,r.index)&&g.coins>=r.gold&&(!r.gate||g.haven[r.gate])&&r.parts.every(([j,n])=>b.materials[j]>=n)
+    return !!r&&learned(r)&&!owned(r.kind,r.index)&&g.coins>=r.gold&&(!r.gate||g.haven[r.gate])&&r.parts.every(([j,n])=>b.materials[j]>=n)
   }
   function craft(k,i){
     const r=treasury.recipe(k,i);
@@ -168,7 +227,15 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     // Reserve the charted piece for the ruler. A patrol on an earlier,
     // inaccessible road must not be able to take the promised drop.
     const target=d?.raid&&!d.raid.defense&&prize(d.raid.site);
+    const scarce=paced(),tier=horizon();
+    const firstWatch=scarce&&!tier;
+    // Before Bellwake, elites can carry common clothing once the player
+    // has returned with cargo. Later, each hearth broadens the loot pool.
+    const clothing=!firstWatch||e.elite&&g.campaign.returns>0;
+    const special=scarce ? .015+.01*tier+.015*star+(e.elite?.055:0) : .075+.04*star+(e.elite?.10:0);
+    const cloth=scarce ? .025+.014*tier+.01*star+(e.elite?.11:0) : .16+.03*star+(e.elite?.24:0);
     function grant(k,i){
+      if(scarce&&!e.boss&&treasury.tier(k,i)>tier)return false;
       if(!e.lordSite&&target&&k===target[0]&&i===target[1])return false;
       if(owned(k,i)||parts.gear?.some(([a,b])=>a===k&&b===i)||d?.finds.some(([a,b])=>a===k&&b===i)||
         d?.loose.some(a=>a.kind==='gear'&&a.k===k&&a.i===i)||
@@ -192,12 +259,12 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
           fx('find',e.x);sound('rare')
         }
         const prizes=[[0,9],[1,9],[2,9],[0,14]];
-        for(const [k,i] of prizes)if(grant(k,i))break
+        if(!scarce||!parts.prize)for(const [k,i] of prizes)if((!scarce||treasury.tier(k,i)<=tier)&&grant(k,i))break
       }else{
         const i=g.floor/5-1;
         grant(2,[6,8,10][i])
       }
-    }else if(roll()<.075+.04*star+(e.elite?.10:0)){
+    }else if(!firstWatch&&roll()<special){
       const pool=[
         [[0,6],[1,3],[2,0],[2,2],[1,5]],
         [[0,10],[1,4],[2,5],[1,6],[2,8]],
@@ -209,7 +276,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     }
     // Roll clothing separately so accessories never displace a boss prize.
     // Each island adds families, and every piece has a workshop fallback.
-    if(e.boss||clothRoll()<.16+.03*star+(e.elite?.24:0)){
+    if((!scarce||!parts.gear)&&(e.boss||clothing&&clothRoll()<cloth)){
       const area=d?d.island:where,low=[0,2,5][area],high=[5,9,12][area];
       const width=high-low,start=floor(clothRoll(0,width*9));
       for(let j=0;j<width*9;j++){
@@ -218,8 +285,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
         if(grant(1,id))break
       }
     }
-    const count=++b.bond[g.equipped];
-    if(count===6||count===18)find(gear[g.equipped].name+(count===6?'  ·  Familiar':'  ·  Mastered'));
+    credit();
     if(charm(6))haste(2);
     if(rank(4)&&e.burn>0)for(const enemy of nearby(e.x,100,e))burn(enemy);
     return parts
@@ -230,7 +296,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     b.fraction[stat]=total%100;
     return n+floor(total/100)
   }
-  function boost(n){return gain(Math.ceil(n*(1+.4*(g.drop?.stars||0))),'xp')}
+  function boost(n){return gain(Math.ceil(fieldXP(n)*(1+.4*(g.drop?.stars||0))),'xp')}
   function gold(n){return gain(n,'gold')}
   function fill(n){if(art())g.focus=Math.min(100,g.focus+n*(1+g.bonuses.focus/100))}
   function shields(n){g.shields=Math.min(3,g.shields+n);fx('ward')}
@@ -394,7 +460,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     // Pay the base bonus on a move's first beat only, never per damage
     // pulse. An upgraded finisher also gains a point on its final beat.
     const level=b.enhancements[0][id];
-    let bonus=(!zone.id&&level?(level===3?2:1):0)+(final&&level>=2?1:0);
+    let bonus=trainingBonus(a,zone,e)+(!zone.id&&level?(level===3?2:1):0)+(final&&level>=2?1:0);
     if(once){
       a.focusGained=true;
       fill(9+(finish?6+3*rank(3):0)+(air&&charm(4)?8:0)+(g.armor===9&&e.poison?5:0));
@@ -416,7 +482,7 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
     if(charm(0)&&e.hp===e.max)bonus+=2;
     if(charm(10)&&e.burn)bonus++;
     if(final){
-      bonus+=rank(0)+strength()+(charm(5)?2:0);
+      bonus+=rank(0)+(charm(5)?2:0);
       if(charm(10))burn(e)
     }
     switch(id){
@@ -510,6 +576,6 @@ function makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,cloth
   const pulses=[['poison','sapTick',.75,()=>charm(9)?2:1,'b9ea62'],['burn','fireTick',.5,()=>1+rank(1),'ff934a']];
   return {train,attune,refund,socket,owned,acquire,available,craft,enhancement,enhance,prepare,cash,loot,scale,newArea,points,restore,rank,
     slotCap,safe,art,charm,charmAt,weight,danger,boost,gold,drinkTonic,fill,evade,block,contact,invoke,advance,
-    freshCoat,defeat,checkHealing,prize}
+    freshCoat,defeat,checkHealing,prize,proficiency,homePractice,trainingBonus,learned,horizon}
 }
 

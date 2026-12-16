@@ -1,9 +1,11 @@
 'use strict';
 // Each item is drawn at three scales - on the keeper, on the wall and on the HUD.
 const arms=(()=>{
-  // The lodge smith uses two brass pins, a dark heel and a split red tie
-  // throughout the three starter patterns. Keep the warm edge on the left.
-  const outline='#151624',wine='#7e2939',brass='#ab6037',gold='#e4a94f',sun='#ffe3a3',steel='#617888',frost='#b6d2d0',edge='#fffde9';
+  // The smith's brass pins and split red tie belong to the newer arms.
+  // The keeper's first sword predates the lodge smith.
+  const outline='#151624',wine='#7e2939',brass='#ab6037',gold='#e4a94f',sun='#ffe3a3',edge='#fffde9';
+  const pitted='#473942',iron='#676467',ash='#9a988c',whet='#cec5ad',
+    scale='#743f35',rust='#ae5732',flake='#ce7643',rag='#baa17d',thread='#79604e';
   function jewel(z,x,y,w,c1,c2){
     poly(z,outline,[x,y-w-1,x+w+1,y,x,y+w+1,x-w-1,y]);
     poly(z,c1,[x,y-w,x+w,y,x,y+w,x-w,y]);
@@ -32,25 +34,43 @@ const arms=(()=>{
   }
   function sword(z,x,y){
     z.save();z.translate(x,y);
-    glow(z,0,2,21,'#f59747',.13,30);
-    poly(z,outline,[0,-34,-5,-25,-5,-1,-4,0,-4,6,-2,10,3,10,5,6,5,-25]);
-    poly(z,steel,[0,-32,-4,-24,-4,-2,-3,0,-3,6,0,9,4,5,4,-24]);
-    poly(z,frost,[0,-32,-4,-24,-4,-2,-3,0,-3,6,0,8]);
-    line(z,edge,0,-32,-4,-24);rect(z,edge,-4,-24,1,22);line(z,frost,0,-30,0,5);
-    rect(z,'#32405a',3,-24,1,29);
-    for(let i=0;i<2;i++)line(z,edge,-3,-11+i,2,-14+i);
-    rect(z,'#405166',0,-22,1,24);
-    rect(z,gold,0,-2);rect(z,gold,0,1);
-    wrap(z,10,16);
-    fitting(z,24,0,4);rect(z,brass,-2,27,5);rect(z,gold,-1,28,3);
-    tie(z,1,10,15);
-    for(let s of [-1,1]){
-      poly(z,outline,[0,5,s*8,7,s*14,3,s*14,9,s*7,12,0,12]);
-      poly(z,brass,[0,6,s*8,8,s*13,5,s*13,8,s*7,11,0,11]);
-      line(z,sun,0,6,s*8,8);line(z,gold,s*8,8,s*13,5);
-      rect(z,gold,s*12-1,5,2,4);rect(z,sun,s*12-1,5)
+    // The snapped point, the bite in the left edge and the crooked end of
+    // the guard are large enough to survive downsampling onto the wall.
+    poly(z,outline,[-5,8,-5,-6,-2,-9,-5,-10,-5,-22,-3,-22,-3,-26,1,-24,5,-30,
+      5,-18,3,-16,5,-15,5,-3,4,-2,5,0,5,9]);
+    poly(z,iron,[-4,7,-4,-6,-1,-9,-4,-11,-4,-21,-2,-21,-2,-24,1,-22,4,-27,
+      4,-19,2,-16,4,-14,4,-4,3,-2,4,1,4,8]);
+    poly(z,ash,[-4,4,-4,-6,-1,-9,-4,-11,-4,-21,-2,-21,-2,-24,0,-22,0,6]);
+    line(z,whet,1,-23,4,-27);line(z,whet,-4,-20,-4,-14);
+    line(z,whet,-4,-6,-1,-9);rect(z,whet,-4,-6,1,7);
+    line(z,pitted,3,-16,0,-14);line(z,pitted,0,-14,1,-12);rect(z,pitted,-1,-11,2);
+    line(z,pitted,2,-11,2,-6);rect(z,pitted,2,-4,2,2);
+    // Oxide stains collect below the fracture, around chips and at the tang.
+    poly(z,scale,[0,-21,4,-25,4,-19,1,-18,0,-16,-2,-19,-4,-19,-3,-22]);
+    rect(z,rust,-3,-21,4,2);rect(z,rust,1,-20,2,3);rect(z,flake,-2,-21,2);
+    rect(z,rust,-4,-12,3,2);rect(z,scale,-2,-12,2,2);rect(z,flake,-3,-13);
+    rect(z,rust,-2,-5);rect(z,scale,-1,-3,2);rect(z,scale,2,-9);
+    poly(z,scale,[-4,7,-4,1,-2,-1,0,2,2,2,3,0,4,2,4,8]);
+    rect(z,rust,-3,0,2,5);rect(z,rust,-1,3,3,4);rect(z,flake,-3,1,2);
+    // A bent strip of iron riveted to a splintered grip. The loose end
+    // of the winding hangs in two frayed strands beside the hand.
+    rect(z,outline,-3,9,7,20);rect(z,scale,-2,10,5,17);
+    rect(z,thread,-2,12,4,12);
+    for(const h of [14,17,21,24]){
+      line(z,pitted,-2,h+1,2,h-1);line(z,rag,-2,h-1,2,h-3);
+      line(z,whet,-2,h-1,-1,h-2)
     }
-    jewel(z,0,9,5,gold,wine);rect(z,'#ea5931',-1,8,3,3);rect(z,edge,-1,8);
+    rect(z,outline,-4,25,8,5);rect(z,iron,-3,26,6,3);
+    rect(z,ash,-3,26,3);rect(z,rust,1,27,2,2);rect(z,pitted,-2,28,3);
+    poly(z,outline,[2,10,9,14,11,20,9,19,8,24,5,20,4,15,1,13]);
+    line(z,thread,3,11,7,15,2);line(z,thread,7,15,6,19,2);
+    line(z,rag,3,11,8,15);line(z,rag,6,15,6,18);rect(z,rag,7,20,1,2);
+    line(z,rag,8,16,10,18);
+    poly(z,outline,[-12,5,6,5,11,8,10,13,5,11,-12,11]);
+    rect(z,pitted,-11,6,18,4);rect(z,iron,-11,6,16,2);rect(z,ash,-10,6,6);
+    line(z,iron,6,6,9,8,2);line(z,scale,6,8,9,10,2);
+    rect(z,rust,-10,7,3,2);rect(z,scale,4,6,2,3);
+    rect(z,outline,-2,6,4,4);rect(z,iron,-1,7,2,2);rect(z,ash,-1,7);
     z.restore()
   }
   function spear(z,x,y){
@@ -97,12 +117,94 @@ const arms=(()=>{
     z.restore()
   }
   const moss=['#118269','#9aff57','#faffbc'], ice=['#4856de','#57d9ff','#e2ffff'], solar=['#d92938','#ff9d24','#fff8a8'];
+  // Hearthblade. The offset ends of the guard curl in opposite directions.
+  // Show the same brass pin and green wrapping as the hilt clears the case.
+  const leather='#175250',cord='#569d8b',flank='#a7c2c7';
+  function hearthblade(inks,extension,stroke,facet){
+    const [steel,amber,linen]=inks,tip=7+extension;
+    stroke(outline,-8,0,1,0,5);
+    stroke(leather,-7,0,-1,0,3);
+    for(const x of [-6,-4,-2])stroke(cord,x,-1,x-1,1);
+    stroke(brass,-8,-1,-8,1,2);stroke(amber,-8,-2,-8,0);
+    if(extension>.025){
+      // Saw-tooth shoulders, a steel ridge and a narrow point.
+      facet(outline,0,-4,7,-4,8,-3,23,-3,31,0,23,3,8,3,7,4,0,4);
+      facet(steel,1,-3,7,-3,8,-2,23,-2,30,0,23,2,8,2,7,3,1,3);
+      facet(flank,1,-3,7,-3,8,-2,23,-2,30,0,1,0);
+      stroke(edge,1,-3,6,-3);stroke(edge,8,-2,23,-2);stroke(edge,23,-2,30,0);
+      stroke(flank,8,2,23,2);stroke(flank,23,2,30,0);
+      stroke('#35455e',4,0,21,0);stroke(linen,10,-1,14,-1);
+      stroke(amber,1,0,6,0);stroke(linen,2,-1,3,-1)
+    }
+    for(const d of [-1,1]){
+      stroke(outline,0,0,0,5*d,4);stroke(outline,0,5*d,3*d,tip*d,3);
+      stroke(brass,0,0,0,5*d,2);stroke(amber,0,5*d,3*d,tip*d);
+      stroke(amber,0,0,0,5*d);stroke(linen,2*d,(tip-1)*d,3*d,tip*d)
+    }
+    facet(outline,-3,0,0,-4,4,0,0,4);
+    facet(brass,-2,0,0,-3,3,0,0,3);
+    stroke(amber,-1,0,1,0,2);stroke(linen,0,-1,1,-1)
+  }
+  // Each of the two wild blades has a keeper-sized silhouette, including
+  // the little jelly pommel and the cracked block of warm slate.
+  function wildBlade(type,inks,extension,stroke,facet){
+    const [dark,mid,pale]=inks,jelly=type===19;
+    const spot=(x,y,color,size=1)=>stroke(color,x,y,x,y,size);
+    const grip=jelly?'#347c5a':'#885144';
+    stroke(outline,-8,0,0,0,5);stroke(grip,-7,0,0,0,3);
+    for(const x of [-6,-4,-2])stroke(jelly?'#accf71':'#cc8051',x,-1,x-1,1);
+    spot(-8,0,outline,jelly?5:6);spot(-8,0,jelly?dark:'#74718c',jelly?4:5);
+    spot(-8,-1,mid,2);spot(-9,-1,pale);
+    if(jelly){
+      if(extension>.025){
+        facet(outline,1,-5,8,-6,13,-3,19,-4,23,-7,28,-6,31,-3,30,1,26,3,21,3,13,5,6,4,1,5);
+        facet(dark,1,-4,8,-5,13,-2,19,-3,23,-6,28,-5,30,-3,29,0,26,2,21,2,13,4,6,3,1,4);
+        facet(mid,1,-4,7,-5,12,-2,18,-2,24,-6,28,-5,30,-3,28,-1,21,0,16,2,11,2,6,0,1,1);
+        stroke(pale,5,-4,8,-4);stroke(pale,8,-4,10,-2);stroke(pale,19,-2,24,-5);
+        stroke(pale,24,-5,27,-5);stroke(edge,24,-5,25,-5);
+        spot(11,0,pale,2);spot(16,0,dark);spot(23,-2,pale);
+        spot(26,-2,'#54c992',3);spot(27,-3,pale,2);spot(25,-1,'#a1ff99');
+        spot(6,2,'#46c39d',2);spot(7,1,pale);
+        spot(26,1,mid,2);spot(13,3,mid);
+      }
+      // Round ears and two dark eyes stay visible when worn on the hip.
+      for(const d of [-1,1]){
+        stroke(outline,0,0,-1,d*5,5);spot(-1,d*6,outline,4);
+        stroke(dark,0,0,-1,d*5,3);spot(-1,d*6,mid,2);spot(-2,d*6,pale)
+      }
+      spot(0,0,outline,8);spot(0,0,dark,7);spot(0,-1,mid,6);spot(-2,-3,pale,2);
+      spot(0,-2,outline);spot(0,1,outline);spot(-1,0,pale)
+    }else{
+      if(extension>.025){
+        facet(outline,1,-6,9,-6,12,-4,16,-7,26,-7,30,-2,29,2,21,6,13,5,7,6,1,4);
+        facet(dark,2,-5,9,-5,12,-3,17,-6,26,-6,29,-2,28,1,21,5,13,4,7,5,1,3);
+        facet('#85859d',2,-5,9,-5,12,-3,17,-6,26,-6,29,-2,20,0,13,-1,8,1,2,0);
+        facet('#b5b1b6',17,-6,26,-6,29,-2,24,-4,15,-3);
+        facet('#37334e',4,1,12,1,8,4,3,3);facet('#383047',17,1,25,-1,22,3,19,4);
+        stroke('#dfd3bd',2,-5,8,-5);stroke('#e9d2ae',18,-6,26,-6);
+        stroke('#b75c47',4,0,12,-1,2);stroke(mid,4,0,12,-1);
+        stroke(mid,12,-1,16,2);stroke(mid,16,2,21,-1);stroke(pale,12,-1,14,1);
+        stroke(mid,21,-1,23,-4);spot(25,0,pale);spot(8,2,mid);
+        stroke('#584c6d',5,-5,8,-3);stroke('#c7b9ac',6,-5,8,-4);
+        stroke('#423549',22,4,25,1);stroke('#aea2b0',20,4,22,4);
+        spot(17,-3,'#605879',2);spot(16,-3,'#b5b1b6');spot(24,-5,pale)
+      }
+      for(const d of [-1,1]){
+        facet(outline,-3,0,-4,5*d,-1,8*d,3,8*d,5,4*d,2,0);
+        facet('#76677a',-2,0,-3,5*d,0,7*d,2,7*d,4,4*d,1,0);
+        stroke('#aca5a6',0,7*d,2,5*d);stroke(mid,0,3*d,1,5*d)
+      }
+      spot(0,0,outline,6);spot(0,0,brass,5);spot(0,0,mid,3);spot(-1,-1,pale,2)
+    }
+  }
   // Local blade coordinates keep the relics on the sprite's exact pixel
   // grid at every angle, from their inventory portraits to the follow-through.
   // Weapon smith's patterns. Axial distances run from crossguard to point.
   // A pole slides through both hands, so its neck is relative to the tip.
   function etched(z,type,front,extension,pt,stroke,facet){
     const item=gear[type],pole=item.family===1,big=item.family===2;
+    if(type===19||type===20)return wildBlade(type,item.inks,extension,stroke,facet);
+    if(type===18)return hearthblade(item.inks,extension,stroke,facet);
     const [dark,mid,light]=item.inks;
     const gem=(x,y,r=2)=>jewel(z,...pt(x,y),r,mid,light);
     if(pole){
@@ -311,7 +413,7 @@ const arms=(()=>{
       // A hooked tip must disappear with the edge as it enters the case.
       // Keep the width of the guard and hilt unchanged.
       if(family===0&&s>6)d*=extension;
-      if(s>0)s*=extension;
+      if(s>0&&(index<18||s>3))s*=extension;
       // A tall portrait plate gives shorter pieces room to show the bevel.
       if(portrait&&family<2){
         s*=family===0?1.42:1.06;
@@ -396,7 +498,7 @@ const arms=(()=>{
   }
   const display=[sword,spear,greatsword];
   for(let i=3;i<gear.length;i++)display.push((z,x,y)=>{
-    glow(z,x,y-5,22,gear[i].tint,.18,29);
+    if(i!==18)glow(z,x,y-5,22,gear[i].tint,.18,29);
     relic(z,i,x,y+[14,0,15][gear[i].family],-PI/2,30,1,Infinity,true)
   });
   // Engraved bag tokens. A 16 px diagonal needs its own drawing. Each
@@ -404,25 +506,26 @@ const arms=(()=>{
   // k/a/b/g = aged brass, t/s/f/w = steel, r/e = split claret streamers,
   // p/l = verdigris. 1/2/3 borrow each relic's own spell light.
   const metal={k:'#61343a',a:'#ac613b',b:'#e0a650',g:'#ffe1a0',
+    o:scale,d:rust,i:iron,h:ash,c:whet,n:rag,j:thread,
     t:'#374258',s:'#7592a1',f:'#bbd3d1',w:'#fffde9',r:'#92273e',e:'#ec5740',
     p:'#23514c',l:'#6eb78e',x:'#101423'};
   const tokens={
     sword:[
-      '..............w',
-      '............wwf',
-      '...........wfst',
-      '..........wfst',
-      '.........wfst',
-      '........wfst',
-      '..g....wfst',
-      '..bg..wfst',
-      '...bgwfst',
-      '....bgba',
-      '...rgweb',
-      '..brkbgba',
-      '.grk...abgg',
-      'gb......ka',
-      '.a'
+      '...............',
+      '..............h',
+      '...........c.ch',
+      '..........chdi',
+      '..........doi',
+      '.........cdi',
+      '..h......hi',
+      '..ci...chi',
+      '...hi.chit',
+      '....hdhi',
+      '...nihi',
+      '..njj.ihhi',
+      '.hnj..nit',
+      'ii...nj',
+      '.t'
     ],
     spear:[
       '..............w',
@@ -696,6 +799,57 @@ const arms=(()=>{
       'ba',
       'a'
     ],
+    slimesword:[
+      '...........332',
+      '..........3w221',
+      '..........32221',
+      '.........32221',
+      '..........221',
+      '........3321',
+      '...3...3w221',
+      '..32..322321',
+      '...11222211',
+      '...32x221',
+      '..32x221',
+      '...111.12',
+      '..ll...32',
+      '131',
+      '21'
+    ],
+    rocksword:[
+      '............fff',
+      '..........ffss1',
+      '.........fsst21',
+      '.........fs2211',
+      '........ss2tt11',
+      '...s...ff11t1t',
+      '...ff.fss12t11',
+      '..fssst23tt11',
+      '...s1221t11',
+      '...ks3tf1',
+      '...ba2ss',
+      '..ka..1sst',
+      '.ka....1t',
+      's2',
+      'st'
+    ],
+    hearthblade:[
+      '..............w',
+      '.............wf',
+      '............wf1',
+      '...........wf1s',
+      '..........wf1s',
+      '.........wf1s',
+      '..3.....wf1s',
+      '..b....wf1s',
+      '..ab..wf2s',
+      '....a2b1s',
+      '...p23aa',
+      '..plp..ba',
+      '.plp.....bg',
+      'blp',
+      'ga'
+    ],
     eclipse:[
       '.........3332',
       '.......332xx22',
@@ -715,7 +869,7 @@ const arms=(()=>{
     ]
   };
   function stamp(item,index){
-    const inks=index<6?[[steel,frost,edge],['#237b78','#5ad9c1','#caffeb'],
+    const inks=index<6?[[iron,ash,whet],['#237b78','#5ad9c1','#caffeb'],
       ['#413956','#9987c1','#e6def7'],moss,ice,solar][index]:item.inks;
     const palette={...metal,1:inks[0],2:inks[1],3:inks[2]},rows=tokens[item.id];
     const inked=(x,y)=>palette[rows[y]?.[x]];
@@ -735,7 +889,7 @@ const arms=(()=>{
   }
   // All slash geometry is sampled in the same pixel grid as the keeper.
   // The leading edge follows the contact frame, then lingers after the blade.
-  const amber=['#f15423','#ffac31','#fff5a9'], violet=['#8c3ff1','#db88ff','#ffefff'];
+  const dust=['#825448','#b9a17e','#ece2c4'], violet=['#8c3ff1','#db88ff','#ffefff'];
   function crescent(z,x,y,rx,ry,start,end,tilt,width,inks,strength,lower=ry){
     if(strength<.015||abs(end-start)<.08)return;
     const opacity=z.globalAlpha,n=Math.ceil(11*abs(end-start))+4;
@@ -878,7 +1032,47 @@ const arms=(()=>{
     speck(z,x,y,2+4*force,inks[2]);
     z.globalAlpha=alpha
   }
-  function blade(z,x,y,angle,heavy,shine,floorY,extension=1,inlay=0,flutter=0){
+  // The leather sleeve has split short. Leave the rough end poking out
+  // even at rest so the first cut and the belt have the same silhouette.
+  function oldBlade(z,x,y,point,stroke,extension,flutter,carried){
+    if(extension>.05){
+      poly(z,outline,[...point(0,-3),...point(8,-3),...point(10,-1),...point(12,-3),
+        ...point(21,-3),...point(22,-1),...point(25,-1),...point(23,3),...point(16,3),
+        ...point(15,2),...point(14,3),...point(0,3)]);
+      stroke(iron,1,0,22,0,3);stroke(iron,21,1,23,0);
+      stroke(ash,2,-1,8,-1);stroke(ash,12,-1,21,-1);
+      stroke(whet,5,-2,8,-2);stroke(whet,12,-2,16,-2);stroke(ash,22,0,24,-1);
+      stroke(pitted,8,-2,10,0);stroke(outline,9,-2,10,-1);
+      stroke(pitted,15,2,17,0);stroke(pitted,4,1,8,1);
+      stroke(scale,2,0,4,1,2);stroke(rust,3,-1,5,-1);
+      stroke(rust,11,-1,13,0);stroke(flake,12,-1,12,-1);
+      stroke(scale,18,0,20,1,2);stroke(rust,17,-1,20,0);
+      stroke(flake,20,-1,20,-1);stroke(pitted,22,1,23,1)
+    }
+    if(carried){
+      stroke(outline,2,0,12,0,6);stroke(scale,3,0,12,0,4);
+      stroke(pitted,3,1,12,1);stroke(thread,4,-2,10,-2);
+      stroke(pitted,8,-1,9,0);
+      for(const i of [4,11,13]){
+        stroke(thread,i-1,-2,i+1,2,2);stroke(rag,i-1,-2,i+1,1)
+      }
+    }
+    // Grip bound with dirty linen. A loose thread trails the wrist.
+    stroke(outline,-8,0,1,0,4);stroke(thread,-8,0,1,0,2);
+    stroke(iron,-8,-1,-8,1);stroke(ash,-8,-1,-8,-1);
+    for(const i of [-7,-5,-3])stroke(rag,i,1,i+1,-1);
+    stroke(outline,0,-5,0,4,3);stroke(outline,0,4,-1,5,3);
+    stroke(iron,0,-5,0,4);stroke(ash,0,-4,0,-2);
+    stroke(rust,0,-5,0,-5);stroke(scale,0,3,-1,5);stroke(rust,-1,4,-1,4);
+    stroke(pitted,0,0,0,0,3);stroke(ash,0,0,0,0);
+    if(extension>.35){
+      const [a,b]=point(1,2),u=x-4+flutter*.4,v=y+6+flutter*.5;
+      line(z,pitted,a-1,b,u-1,v,2);line(z,rag,a,b,u,v-1);
+      line(z,thread,u,v-1,u-2,v+2);rect(z,rag,u-1,v+1);
+      line(z,rag,u,v,u+1,v+1)
+    }
+  }
+  function blade(z,x,y,angle,heavy,shine,floorY,extension=1,inlay=0,flutter=0,carried=false){
     // Foreshorten the low recovery pass as the keeper brings it across the body.
     const len=heavy?44:26;
     // Only the exposed edge is limited by the floor. The hilt must still
@@ -891,6 +1085,7 @@ const arms=(()=>{
       if(w>1)w*=extension;
       line(z,color,x+u*ca-v*sa-d,y+u*sa+v*ca-d,x+w*ca-b*sa-d,y+w*sa+b*ca-d,size)
     };
+    if(!heavy)return oldBlade(z,x,y,point,stroke,extension,flutter,carried);
     // Two tails clear the keeper's hand as the edge swings through.
     if(extension>.35){
       const tail=Math.min(floorY-3,y+4+flutter),bend=lerp(y,tail,.57);
@@ -898,40 +1093,33 @@ const arms=(()=>{
       line(z,'#e54e38',x-1,y+1,x-9,tail);line(z,'#be4038',x-1,y+2,x-7,tail+2)
     }
     stroke(outline,-8,0,3,0,5);stroke(wine,-8,0,2,0,3);stroke(gold,-8,0,-7,0,3);
-    if(heavy){
-      stroke(outline,-12,0,-7,0,4);stroke(wine,-11,0,-5,0,3);
-      stroke(gold,-12,-1,-12,2,2);stroke(sun,-12,-1,-12,0);
-      poly(z,outline,[...point(0,-5),...point(34,-5),...point(44,-2),...point(44,2),...point(34,5),...point(0,5)]);
-      poly(z,'#8779ab',[...point(2,-4),...point(34,-4),...point(43,-1),...point(43,1),...point(34,4),...point(2,4)]);
-      stroke('#c8b9df',2,-3,34,-3,2);stroke('#fff4ff',2,-4,34,-4);stroke('#fff4ff',34,-4,43,-1);
-      stroke('#39304c',3,0,36,0,3);stroke('#aca5cf',3,3,34,3);stroke('#baafcb',34,3,43,1);
-      // Light collects in the fuller and catches the brass pins on its way
-      // to the point. The fill follows the held charge even as time pauses.
-      const filled=3+inlay*33;
-      if(inlay>0){
-        stroke(violet[0],3,0,filled,0,2);
-        stroke(violet[1],3,0,filled,0);
-        if(inlay>.97)stroke(violet[2],3,0,filled,0)
-      }
-      for(const j of [14,26]){
-        stroke(brass,j,0,j+1,0,2);stroke(shine>.5?edge:sun,j,-1,j+1,-1);
-        if(filled>=j)speck(z,...point(j,0),2,violet[2])
-      }
-    }else{
-      stroke(outline,1,0,22,0,6);stroke(steel,1,0,24,0,4);
-      stroke(frost,1,-1,24,-1);stroke(edge,2,-2,22,-2);stroke(edge,22,-2,26,0);
-      stroke('#34445f',4,0,20,0);
-      stroke(gold,5,0,5,0);stroke(gold,8,0,8,0)
+    stroke(outline,-12,0,-7,0,4);stroke(wine,-11,0,-5,0,3);
+    stroke(gold,-12,-1,-12,2,2);stroke(sun,-12,-1,-12,0);
+    poly(z,outline,[...point(0,-5),...point(34,-5),...point(44,-2),...point(44,2),...point(34,5),...point(0,5)]);
+    poly(z,'#8779ab',[...point(2,-4),...point(34,-4),...point(43,-1),...point(43,1),...point(34,4),...point(2,4)]);
+    stroke('#c8b9df',2,-3,34,-3,2);stroke('#fff4ff',2,-4,34,-4);stroke('#fff4ff',34,-4,43,-1);
+    stroke('#39304c',3,0,36,0,3);stroke('#aca5cf',3,3,34,3);stroke('#baafcb',34,3,43,1);
+    // Light collects in the fuller and catches the brass pins on its way
+    // to the point. The fill follows the held charge even as time pauses.
+    const filled=3+inlay*33;
+    if(inlay>0){
+      stroke(violet[0],3,0,filled,0,2);
+      stroke(violet[1],3,0,filled,0);
+      if(inlay>.97)stroke(violet[2],3,0,filled,0)
     }
-    const w=heavy?lerp(5,8,smooth(0,.33,extension)):5;
+    for(const j of [14,26]){
+      stroke(brass,j,0,j+1,0,2);stroke(shine>.5?edge:sun,j,-1,j+1,-1);
+      if(filled>=j)speck(z,...point(j,0),2,violet[2])
+    }
+    const w=lerp(5,8,smooth(0,.33,extension));
     stroke(outline,0,-w,0,w,4);stroke(brass,0,-w,0,w,3);stroke(gold,1,-w,1,w);
     for(const d of [-1,1]){
       stroke(gold,0,w*d,3,(w+1)*d,2);stroke(sun,2,w*d,3,(w+1)*d)
     }
-    jewel(z,x,y,heavy?3:2,gold,heavy?'#aa7fda':'#d94522');
+    jewel(z,x,y,3,gold,'#aa7fda');
     if(shine>.03){
       let [u,v]=point(len,0);
-      glow(z,u,v,heavy?33:21,heavy?'#b567ff':'#ff9b28',shine*.87);
+      glow(z,u,v,33,'#b567ff',shine*.87);
       if(shine>.5)speck(z,u,v,shine*3,edge)
     }
   }
@@ -940,13 +1128,11 @@ const arms=(()=>{
     const tilt=.041+.12*aerial,mid=Math.min(-28,floorY-16);
     for(let j=0;j<2;j++){
       let end=theta+j*PI;
-      const u=reach*cos(end),v=mid+10*sin(end)+tilt*u;
       // Dim the far half of the orbit as it passes behind the shoulder.
       const lit=k*(.61+.39*smooth(-.51,.45,sin(end)));
-      crescent(z,0,mid,reach,10,end-2.97,end,tilt,22,amber,lit);
-      glow(z,u,v,29,'#ff7b1b',lit,14);speck(z,u,v,lit*4,sun)
+      crescent(z,0,mid,reach,10,end-2.97,end,tilt,12,dust,lit*.8)
     }
-    crescent(z,0,mid,reach*.85,9,theta-2.9,theta,tilt-.111,9,amber,k*.59)
+    crescent(z,0,mid,reach*.85,9,theta-2.9,theta,tilt-.111,4,dust,k*.42)
   }
   function quake(z,age,reach,floorY,floorAt=null){
     if(age<0||age>.36)return;
@@ -1025,6 +1211,7 @@ const arms=(()=>{
       extension:index===0?1-smooth(.54,1,u):1}
   }
   function scabbard(z,x,y,angle,rear,briar=false,type=0){
+    if(type===0)return blade(z,x,y,angle,false,0,-1,rear?.74:1,0,0,true);
     const tint=gear[type]?.inks;
     // Midnight leather, two gilt fittings and a small ruby at the belt.
     const u=cos(angle),v=sin(angle);
@@ -1032,6 +1219,29 @@ const arms=(()=>{
       const d=n>>1;
       if(rear){a*=.74;b*=.74}
       line(z,color,x+a*u-v*q-d,y+a*v+u*q-d,x+b*u-v*q-d,y+b*v+u*q-d,n)
+    }
+    if(type===19||type===20){
+      const jelly=type===19;
+      band(outline,0,25,7);band(tint[0],0,25,5);band('#29223a',2,25,1,1);
+      for(const i of (jelly?[4,17,22]:[5,8,20,23])){
+        band(jelly?'#296452':'#765141',i,i,5);
+        band(tint[1],i,i+1,2,-1);band(tint[2],i,i,1,-2)
+      }
+      if(jelly){
+        band('#5abc78',8,12,2);band('#a0ea7f',9,10,1,-1)
+      }else{
+        band(tint[1],11,13,1,-1);band(tint[1],13,15);band(tint[1],15,18,1,-1)
+      }
+      return relic(z,type,x,y,angle,0,0)
+    }
+    if(type===18){
+      // Oiled teal scabbard with a stitched seam and a rubbed brass toe.
+      band(outline,0,27,6);band(leather,0,27,4);band(cord,4,24,1,1);
+      band('#152a35',3,24,1,-1);
+      for(const i of [4,6,24,26]){
+        band(brass,i,i,4);band(tint[1],i,i,2);band(tint[2],i,i,1,1)
+      }
+      return relic(z,type,x,y,angle,0,0)
     }
     band(outline,-8,23,5);band('#32274a',-8,23,3);
     band(outline,23,26,3);band(gold,23,25);
@@ -1238,7 +1448,7 @@ const arms=(()=>{
     const pivot=orbit?12*(cos(pass[2]*follow)-1)*release:0;
     const x=lerp(baseX+pivot-kick*(heavy?3:1.5),to.x,back);
     const y=lerp(baseY+kick*(rising?1:-1.4),to.y-12,back);
-    const len=heavy?44:26,inks=heavy?violet:amber;
+    const len=heavy?44:26,inks=heavy?violet:dust;
     const floorY=mounted?-1:-13+bob+Math.min(lift,(dive?30:10)*aerial);
     const low=Math.asin(clamp((floorY-y-(heavy?3:2))/len,0,1));
     const start=rising?Math.min(low,set[2]+.28*aerial):set[2]-.20*force;
@@ -1258,10 +1468,7 @@ const arms=(()=>{
       else if(energy>.01){
         const cx=(reach-behind)*.5,r=reach-cx;
         const tail=lerp(start,theta,.87*smooth(active*.20,active*1.31,dt));
-        const tx=cx+r*dx,ty=-30+sin(theta)*12+(tx-cx)*tilt;
-        crescent(z,cx,-30,r,12,tail,theta,tilt,11,amber,energy);
-        glow(z,tx,ty,29,amber[1],energy*.72,10);
-        speck(z,tx,ty,4*energy,amber[2])
+        crescent(z,cx,-30,r,12,tail,theta,tilt,7,dust,energy*.82)
       }
       const orbitMix=load*(1-back);
       extension*=lerp(1,Math.hypot(dx,dy),orbitMix);
@@ -1271,7 +1478,7 @@ const arms=(()=>{
     if(!orbit&&cos(theta)>0&&sin(theta)>sin(low))theta=low;
     if(last&&dt<0){
       const opacity=z.globalAlpha;
-      z.globalAlpha*=load*(1-smooth(.73,.9,age/windup));
+      z.globalAlpha*=load*(1-smooth(.73,.9,age/windup))*(heavy?1:.5);
       windupLight(z,x+cos(theta)*len*extension,Math.min(y+sin(theta)*len*extension,floorY-23),a,inks);
       z.globalAlpha=opacity
     }
@@ -1288,9 +1495,9 @@ const arms=(()=>{
       // On a slam the edge plants at the origin of the travelling quake.
       const radius=lerp(len,slam?len:reach-x,energy);
       const lower=Math.min(radius,(floorY-y-1)/Math.max(.01,sin(theta),sin(tail)));
-      glow(z,reach*.5,-32,44,inks[0],energy*.32,30);
-      crescent(z,x,y,radius,radius,tail,theta,0,heavy?19+3*force:up?17:12,inks,energy,lower);
-      crescent(z,x,y,radius*.81,radius*.81,lerp(tail,theta,.24),theta,0,heavy?7:4,inks,energy*.62,lower*.81);
+      if(heavy)glow(z,reach*.5,-32,44,inks[0],energy*.32,30);
+      crescent(z,x,y,radius,radius,tail,theta,0,heavy?19+3*force:up?10:7,inks,energy*(heavy?1:.84),lower);
+      crescent(z,x,y,radius*.81,radius*.81,lerp(tail,theta,.24),theta,0,heavy?7:3,inks,energy*(heavy?.62:.4),lower*.81);
       const opacity=z.globalAlpha;z.globalAlpha*=energy;
       const tx=x+radius*cos(theta),ty=y+(sin(theta)>0?lower:radius)*sin(theta);
       const u=x+(len-2)*cos(theta),v=y+(len-2)*sin(theta);
@@ -1600,10 +1807,24 @@ const arms=(()=>{
     const alpha=z.globalAlpha,p=smooth(-.035,d,t),burst=smooth(-.04,.036,t);
     const x=(f-b)*.5,r=f-x,tilt=.10*aerial,y=-33+3*aerial;
     z.globalAlpha=alpha*k;
+    if(type===19){
+      // Four beads of gel separate from the leading edge, then fall.
+      for(let j=0;j<4;j++){
+        const a=p*2.5+.8*j,orb=m==='wheel',u=orb?x+r*cos(2*a):20+(.8-.15*j)*(f-14)*p,
+          v=y+(orb?17*sin(2*a):4*j-18*sin(PI*p))+9*p*p;
+        oval(z,dark,u,v,2.3);oval(z,mid,u,v-1,1.5);rect(z,light,u-1,v-2)
+      }
+    }else if(type===20&&m==='crush'&&t>0){
+      for(let j=0;j<5;j++){
+        const u=f-19+(j-2)*13*p,v=ground-(j%2?21:13)*sin(PI*p);
+        poly(z,dark,[u-3,v,u,v-5,u+2,v-1,u-1,v+2]);
+        line(z,mid,u,v-4,u+1,v-2)
+      }
+    }
     if(m==='cut'||m==='rise'||m==='crush'){
       const up=m==='rise',heavy=m==='crush';
       const a=up?.53:-1.95,tip=lerp(a,up?-1.98:.58,burst);
-      crescent(z,4,y,f-4,heavy?51:37,a,tip,tilt,heavy?20:11,inks,1,17);
+      crescent(z,4,y,f-4,heavy?51:37,a,tip,tilt,type===18?7:heavy?20:11,inks,type===18?.82:1,17);
       if(type===12||type===17){
         crescent(z,1,y-5,f-13,31,a,tip-.3,-.08,7,[outline,dark,mid],.83,12)
       }
@@ -1701,6 +1922,15 @@ const arms=(()=>{
         crescent(z,x,y,r*(1-.57*p),23,a-3.1,a,j?.11:-.11,12,inks,1)
       }
       line(z,mid,-b,y,f,y);line(z,light,-b+16,y,f-16,y);speck(z,x,y,10,light)
+    }else if(type===18){
+      // The thrust narrows to one bright line, flanked by two flecks of scale.
+      const end=lerp(18,f,burst),v=y+end*.09*aerial;
+      poly(z,mid,[15,y,end*.71,v-3,end,v,end*.71,v+3]);
+      line(z,light,22,y,end,v);
+      for(const s of [-1,1]){
+        const a=end-11-13*p+s*4,b=v+s*(3+4*p);
+        line(z,mid,a-6,b+s,a,b);rect(z,light,a,b)
+      }
     }else{
       const rake=m==='rake',split=m==='split';
       const end=lerp(18,f,burst)*(rake?1-.54*p:1),w=m==='lunge'?8:5;

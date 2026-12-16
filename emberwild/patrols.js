@@ -116,7 +116,7 @@ function createPatrols(g,roll,growth,emit=()=>{}){
       post.done=true;
       if(post.seal&&town.seals<town.required){
         town.seals++;emit('sound','crystal');
-        emit('message','Watch seal  ·  '+town.seals+' / '+town.required+(town.seals===town.required?'  ·  Keep exposed':''),2.7)
+        emit('message','Watch seal  ·  '+town.seals+' / '+town.required+(town.seals!==town.required?'':town.expedition?.stage<2?'  ·  '+expeditions.hint(town):'  ·  Keep exposed'),2.7)
       }
       if(raid.defense||post.actors[0].boss){
         raid.defeated=true;g.cleared=true;
@@ -180,7 +180,7 @@ function createPatrols(g,roll,growth,emit=()=>{}){
     if(raid.defeated)return 0;
     let n=0;
     for(const post of posts){
-      if(post.skipped||post.stage==='alarm'&&!town?.rang)continue;
+      if(post.done||post.skipped||post.stage==='alarm'&&!town?.rang)continue;
       if(!post.actors)n+=post.foes.length;
       else for(const e of post.actors)if(!e.gone)n++
     }

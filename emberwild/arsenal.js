@@ -33,11 +33,11 @@ function signature(id,name,inks,summary,poseKeys,...moves){
   return item
 }
 const gear=[
-  weapon('sword','Sword','#ffad35','Two quick cuts, a backhand, then a spin',
-    move(.050,.105,.285,59,28,2,5,.10,.033),
-    move(.060,.115,.290,64,31,2,5,.13,.033),
-    {...move(.038,.087,.228,68,18,2,3,.09,.025),backhand:true},
-    move(.105,.180,.500,79,75,4,27,.28,.067)),
+  weapon('sword','Old sword','#aa7957','Two quick cuts, a backhand, then a spin',
+    move(.050,.105,.285,59,28,1,5,.10,.033),
+    move(.060,.115,.290,64,31,1,5,.13,.033),
+    {...move(.038,.087,.228,68,18,1,3,.09,.025),backhand:true},
+    move(.105,.180,.500,79,75,2,27,.28,.067)),
   weapon('spear','Spear','#46ced1','Two jabs, a cross sweep, a flick and a long thrust',
     move(.066,.120,.370,104,6,3,5,.12,.033),
     move(.044,.082,.234,96,6,2,2,.09,.027),
@@ -125,7 +125,24 @@ const gear=[
   signature('eclipse','Eclipse',['#5f3ee1','#ae77ff','#f8deff'],'Twin crescents draw foes into a collapsing star',
     [[-3,0,4,-2,2,0],[-2,1,4,-2,-2,-1],[-4,1,5,-3,2,-3]],
     sequence(.117,.798,.042,arc('cut',0,.109,78,15,3,1,.13),arc('rise',.162,.127,85,22,4,2,.15),arc('harvest',.369,.181,88,76,4,-20,.2)),
-    sequence(.192,.970,.074,arc('crush',0,.13,70,11,4,-8,.17),arc('eclipse',.271,.182,130,96,8,36,.34)))
+    sequence(.192,.970,.074,arc('crush',0,.13,70,11,4,-8,.17),arc('eclipse',.271,.182,130,96,8,36,.34))),
+  // The first sword forged at home. Its long last step rewards spacing.
+  signature('hearthblade','Hearthblade',['#597782','#e7aa63','#fff1c3'],'A clean cut, a rising slash and a long finishing thrust',
+    [[-2,1,5,-1,0,1],[-1,0,3,1,-2,-1],[-3,2,6,-2,0,2]],
+    sequence(.061,.331,.032,arc('cut',0,.114,63,23,3,5,.11)),
+    sequence(.071,.342,.034,arc('rise',0,.127,69,18,3,9,.14)),
+    sequence(.118,.536,.054,arc('lunge',0,.156,93,6,5,24,.24))),
+  // Wild blades share the sword stance. The gel rebounds into a spin,
+  // while the quarry blade trades tempo for a strong second impact.
+  signature('slimesword','Slime Sword',['#17786f','#64e592','#e0ffac'],'Cut, jab, then spin through the pack',
+    [[-1,-1,4,-1,1,0],[-2,0,4,1,0,1],[-3,1,4,0,-1,2]],
+    sequence(.042,.239,.025,arc('cut',0,.089,59,18,2,3,.082)),
+    sequence(.049,.223,.026,arc('point',0,.082,69,5,2,4,.102)),
+    sequence(.096,.466,.049,arc('wheel',0,.162,73,68,4,19,.19))),
+  signature('rocksword','Rock Sword',['#515277','#efa365','#fff1b4'],'Lift with the flat, then slam the stone edge',
+    [[-3,2,4,-3,1,-2],[-2,-2,4,-1,1,1],[-4,-2,6,3,1,2]],
+    sequence(.086,.383,.044,arc('rise',0,.124,62,18,3,5,.177)),
+    sequence(.152,.565,.064,arc('crush',0,.159,77,13,5,29,.31)))
 ];
 // Each move chooses a pose and forward step independently of its position
 // in the chain. The order also drives the live chain indicator and inventory.
@@ -147,7 +164,10 @@ const choreography=[
   [[0,8],[1,8],[2,6]],
   [[0,7],[1,11],[0,4,[-1,-1,4,2,1,1]],[2,8]],
   [[0,7],[1,4],[0,3,[-3,1,4,0,-2,0]],[2,11]],
-  [[0,9],[2,10]]
+  [[0,9],[2,10]],
+  [[0,5],[1,5],[2,13]],
+  [[0,5],[1,9],[2,5]],
+  [[0,7],[2,10]]
 ];
 // Hold the last attack for more power, or let go to strike early.
 // Seconds of additional windup, maximum damage bonus, extension on each side.
@@ -166,7 +186,10 @@ const techniques={
   gloaming:'A perfect dodge opens directly with the echo.',
   starfall:'Attack again in midair to skip to the shower.',
   heartstring:'Dash after the hook to bloom immediately.',
-  eclipse:'Hold to pull nearby foes into the collapse.'
+  eclipse:'Hold to pull nearby foes into the collapse.',
+  hearthblade:'Step back as you start the third strike to catch a foe at the tip.',
+  slimesword:'Hold attack. Your spin hits harder behind you.',
+  rocksword:'Land the heavy second stroke at close range for +1 damage.'
 };
 // The diamond glints for exactly the window in which a tap can skip a step.
 const pauseDelay=.08;
@@ -179,7 +202,7 @@ function linkTime(m){
   return end+(m.cycle-end)*.40
 }
 gear.forEach((item,i)=>{
-  item.family=i%3;
+  item.family=item.id==='slimesword'||item.id==='rocksword'?0:i%3;
   item.technique=techniques[item.id];
   item.moves.forEach((m,stage)=>{
     const [pose,stride,body]=choreography[i][stage];

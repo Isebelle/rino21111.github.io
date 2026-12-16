@@ -44,6 +44,10 @@ h1,h2,h3,p{font-weight:400;margin:0}
 @media(max-width:1100px){#chain{height:11px}}
 #hearts{max-width:min(25vw,370px);flex-wrap:wrap;gap:2px}
 #hearts canvas{width:clamp(16px,1.6vw,28px)}
+#firstGoal{position:absolute;display:flex;align-items:center;justify-content:center;gap:.55em;top:0;left:24%;width:52%;min-height:32px;font:var(--copy);color:var(--paper);text-align:center}
+#goalWest,#goalEast{color:#ffd383;font:var(--lead);line-height:.75}
+#goalName{max-width:90%;text-wrap:balance}
+@media(max-width:750px){#firstGoal{font:var(--fine);top:39px;left:8%;width:84%}}
 .vitals{gap:7px;font:var(--fine)}
 .vitals canvas,.purse canvas{width:1em;margin-left:5px}
 #coins{color:#ffdf91}
@@ -611,6 +615,7 @@ main:has(#indoors:not([hidden])) :is(#hud,#touch,#stats,#notice,#context,#reward
 .costs{flex-wrap:wrap;justify-content:flex-start;gap:.2em 1em}
 .costs .glyph{width:1.5em;margin-right:5px}
 .bond{width:100%;height:2px;background:#e0d4ad22;margin:.35em 0 .1em}
+.bond.practiceTrack{height:4px;background:#405556;mask:repeating-linear-gradient(90deg,#000 0 calc(16.667% - 2px),transparent 0 16.667%)}
 .bond i,#artFill{display:block;height:100%;background:var(--gold)}
 .treeLinks,.shopFoot,.order{border-top:1px solid var(--line);margin-top:.6em;padding-top:.3em}
 .treeLinks .glyph{width:1.3em;margin-right:.3em}
@@ -654,3 +659,32 @@ main:has(#indoors:not([hidden])) :is(#hud,#touch,#stats,#notice,#context,#reward
 
 
 
+
+/* The pier spyglass. Keep the lens big enough to read in portrait. */
+#overlay[data-screen=spyglass]{background:radial-gradient(ellipse at 33% 45%,#33324cf5,#101324fa)}
+#overlay[data-screen=spyglass] #horizon{display:none}
+#panel.spyglass{width:min(100%,1020px);text-shadow:var(--shadow)}
+.spyglass .panelTop{margin-bottom:clamp(8px,3vh,32px);padding-bottom:.55em}
+.spyglass .panelTop h2{font:var(--lead)}
+.spyglass .dismiss{min-width:44px;min-height:44px}
+.scopeStage{display:grid;grid-template-columns:minmax(0,1.96fr) minmax(250px,1fr);align-items:center;gap:3%}
+#overlay .scopeStage canvas{width:100%;max-height:66vh;object-fit:contain;image-rendering:pixelated;touch-action:none;cursor:ew-resize}
+.scopeReadout{text-align:center;display:grid;gap:clamp(8px,2vh,25px);line-height:1.3;text-wrap:balance}
+.scopeReadout .scopeTip{font:var(--fine);color:var(--teal)}
+.scopeRose{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;font:var(--lead);color:var(--gold)}
+.scopeTurn{min-height:46px;font:var(--lead);color:var(--gold)}
+.scopePlot{font:var(--copy);color:var(--gold);min-height:46px;border-block:2px solid #de975961;background:#de975917}
+.spyglass button:disabled{opacity:.38}
+.scopeReadout p:not(.scopeTip){min-height:4em;color:#f4e2c4}
+@media(max-width:710px) and (orientation:portrait){
+  .scopeStage{grid-template-columns:1fr;gap:15px}
+  #overlay .scopeStage canvas{max-height:41vh}
+  .scopeReadout{width:min(100%,400px);margin:auto;gap:9px}
+  .scopeReadout p:not(.scopeTip){min-height:3em}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .scopeStage{gap:8px;grid-template-columns:1.3fr minmax(222px,1fr)}
+  .scopeReadout{gap:4px;font:var(--fine)}
+  .scopeRose,.spyglass .panelTop h2{font:var(--copy)}
+  .spyglass .panelTop{padding-bottom:0;margin-bottom:4px}
+}

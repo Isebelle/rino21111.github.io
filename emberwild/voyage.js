@@ -320,12 +320,14 @@ function voyageViews({open,el,btn,illustrate,artwork,glyph,stage,overlay}){
   }
   function hearth(run){
     const g=run.state,h=g.haven,api=run.claims;
+    const known=id=>!g.campaign||typeof campaign==='undefined'||campaign.has(g,id);
     const [left,right]=open(run,'Cinder furnace','voyage projects');
     const pic=el('div','vArt'),legend=el('div','vSummary');
     left.append(pic,legend);
     const links=el('div','vLinks');
-    if(g.realm)links.append(link('World map',()=>{run.close();api.world.map()}));
-    links.append(link(g.realm?'Old expeditions':'Sky dock',api.openDock));left.append(links);
+    if(g.realm&&known('map'))links.append(link('World map',()=>{run.close();api.world.map()}));
+    if(!g.realm||known('archives'))links.append(link(g.realm?'Old expeditions':'Sky dock',api.openDock));
+    left.append(links);
     const anchors={lantern:136,garden:57,mill:143,forge:270,bell:560,anchor:135};
     const locked=key=>key==='anchor'&&!h.anchor&&h.restored!==7;
     const remaining=islands.filter((_,i)=>!restored(h,i));
@@ -343,8 +345,10 @@ function voyageViews({open,el,btn,illustrate,artwork,glyph,stage,overlay}){
       if(locked(key))legend.append(note('Restore all three shops. '+(3-remaining.length)+' / 3 open.'))
       else if(g.realm&&!h[key]&&cost===h.cinders)legend.append(note('Keep the last ember burning.'))
     }
-    preview((works.find(p=>api.canBuild(p[0]))||works.find(p=>!h[p[0]])||works[5])[0]);
-    for(const [key,name,n,part,effect] of works){
+    // Before the wider chart opens, a recovered part reveals its own project.
+    const projects=known('builds')?works:works.filter(([key,,,part])=>!part||h[key]||h.goods.includes(part));
+    preview((projects.find(p=>api.canBuild(p[0]))||projects.find(p=>!h[p[0]])||projects.at(-1))[0]);
+    for(const [key,name,n,part,effect] of projects){
       const ready=api.canBuild(key),done=h[key];
       const b=btn('',()=>{
         if(!ready){preview(key);return}

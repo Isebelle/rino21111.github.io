@@ -326,7 +326,7 @@ const ui={
       const name=document.createElement('span');name.className='cargoLabel';name.textContent=label;
       el.replaceChildren(name,stores(source));el.dataset.stamp=stamp
     };
-    home.hidden=!!g.floor&&!raid;
+    home.hidden=!!g.floor&&!raid||g.campaign?.stage<3;
     if(!home.hidden)manifest(home,g.realm,'Home');
     hold.hidden=!d;
     if(raid)manifest(hold,raid,'Hold');

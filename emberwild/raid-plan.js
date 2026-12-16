@@ -4,6 +4,7 @@
 const raidAtlas=(()=>{
   const names={roof:'Rooftop ladder',below:'Drain entrance',backstreet:'Street exit',line:'Shield line',
     seal:'Ward standard',alarm:'Watch bell',healer:'Hearth shrine',refuge:'Captive',vault:'Treasury',
+    wood:'Timber',mast:'Forward mast',wharf:'Western wharf',
     gate:'Front gate',winch:'Rooftop winch',sluice:'Sluice passage',boss:'Great hall',dock:'Blimp',
     liftCall:'Freight lift',chain:'Release chain',cache:'Pay chest',alcove:'Hidden passage',
     vaultExit:'Chamber exit',resonance:'Resonance',shelter:'Shelter',coffer:'Belfry coffer',summit:'Summit door',
@@ -37,10 +38,24 @@ const raidAtlas=(()=>{
   const caption=(t,s)=>t.foundry?districts.zone({...t,lane:s.lane},s.x):s.lane==='street'?'Main street':t.zones[s.lane==='roof'?4:5];
   const target=(t,kind)=>kind==='boss'?{x:t.boss,y:0,lane:'street',kind,id:'boss'}:
     kind==='line'&&t.screen?{x:t.screen.x,y:0,lane:'street',kind,id:'line'}:
-    kind==='dock'?{x:t.landing,y:0,lane:'street',kind,id:'dock'}:t.sites.find(s=>s.id===kind);
-  const completed=(t,s)=>!!t.taken[s.id]||!!t.breach&&['gate','winch','sluice'].includes(s.kind)||
+    kind==='dock'?{x:t.landing,y:0,lane:'street',kind:t.expedition&&!t.inner?'wharf':'dock',id:'dock'}:t.sites.find(s=>s.id===kind);
+  const entrances={street:'gate',roof:'winch',below:'sluice'};
+  const keepPin=s=>s.kind==='boss'||['gate','winch','sluice'].includes(s.kind);
+  const completed=(t,s)=>s.kind!=='mast'&&(!!t.taken[s.id]||!!t.breach&&['gate','winch','sluice'].includes(s.kind)||
     s.kind==='line'&&t.posts.every(p=>!p.duty||p.done||p.skipped)||
-    s.kind==='chain'&&!!t.foundry?.shortcut||s.lane==='vault'&&!!t.foundry?.boon;
+    s.kind==='chain'&&!!t.foundry?.shortcut||s.lane==='vault'&&!!t.foundry?.boon);
+  // Resolve the player's pin to the next reachable step. A tracked bundle
+  // leads back to the wharf as soon as *any* supplies enter the hold.
+  function destination(t,a,s){
+    const exp=t.expedition;
+    if(!exp||!s||t.inner||t.breach)return s;
+    if(!exp.stage&&s.kind==='wood'&&(a.wood||a.food))return target(t,'dock');
+    if(!keepPin(s))return s;
+    if(!exp.stage)return a.wood||a.food?target(t,'dock'):t.sites.find(p=>p.i===0);
+    if(exp.stage===1)return target(t,'mast');
+    if(s.kind==='boss')return t.sites.find(p=>p.kind===(entrances[t.lane]||'sluice'));
+    return s
+  }
   // A crossing preserves world x except at the chamber threshold. No
   // shortest path needs to visit a road twice. Price every simple route
   // once, leaving just the walk to its first junction for each HUD frame.
@@ -75,9 +90,11 @@ const raidAtlas=(()=>{
   function via(t,g){
     let route=routes.get(t);
     const shortcut=t.foundry?.shortcut;
-    if(!route||route.id!==t.track||route.lane!==t.lane||route.shortcut!==shortcut){
-      const s=target(t,t.track);
-      route={id:t.track,lane:t.lane,shortcut,s,turns:s?crossings(t,s):[]};routes.set(t,route)
+    const cargo=t.expedition?.stage===0&&!!(g.drop.raid.wood||g.drop.raid.food);
+    if(!route||route.id!==t.track||route.lane!==t.lane||route.shortcut!==shortcut||route.cargo!==cargo||
+      route.stage!==t.expedition?.stage||route.breach!==t.breach){
+      const s=destination(t,g.drop.raid,target(t,t.track));
+      route={id:t.track,lane:t.lane,shortcut,cargo,stage:t.expedition?.stage,breach:t.breach,s,turns:s?crossings(t,s):[]};routes.set(t,route)
     }
     const {s,turns}=route;
     if(!s||completed(t,s)||t.inner&&s.kind!=='boss')return;
@@ -278,7 +295,26 @@ const raidAtlas=(()=>{
       }
       bar(-10,-12,21,10,brass);box(-9,-11,19,3,gold);
       for(let j=-6;j<=6;j+=6)box(j,-8,1,5,ink)
-    }else if(kind==='dock'){
+    }else if(kind==='wood'){
+      for(const [u,v] of [[-6,-6],[3,-6],[-2,-14]]){
+        bar(u,v-4,9,8,brass);box(u,v-3,8,1,gold);
+        oval(z,ink,u,v,5);oval(z,gold,u,v,4);oval(z,brass,u,v,2);box(u,v,1,1,paper)
+      }
+      box(3,-18,2,7,paper);box(9,-10,2,7,paper)
+    }else if(kind==='mast'){
+      bar(-2,-22,4,19,brass);box(-1,-20,1,17,gold);
+      poly(z,ink,[1,-19,12,-19,9,-14,12,-9,1,-9]);
+      poly(z,open?mint:sea,[1,-18,10,-18,7,-14,10,-10,1,-10]);
+      bar(-5,-23,10,2,gold);bar(-4,-22,7,7,open?gold:sea);
+      box(-2,-21,3,5,open?paper:ink);plinth();
+      if(open)glow(z,0,-19,11,'#ffca58',.6)
+    }else if(kind==='wharf'&&open){
+      // On a forward landing the old pier remains a second way home.
+      for(const u of [-9,6])bar(u,-14,4,14,brass);
+      bar(-11,-10,23,4,gold);box(-10,-8,21,2,brass);
+      bar(-7,-24,2,13,gold);poly(z,mint,[-5,-24,7,-20,-5,-16]);
+      for(let u=-10;u<11;u++)box(u,-2+round(sin(u*.7)),1,1,mint)
+    }else if(kind==='wharf'||kind==='dock'){
       for(const d of [-1,1])line(z,ink,d*8,-12,d*4,-4);
       bar(-12,-19,4,8,red);
       oval(z,ink,0,-16,12,7);oval(z,brass,0,-16,10,5);
@@ -471,10 +507,13 @@ const raidAtlas=(()=>{
     else drawExterior(z,t,w,h,px,Y);
     for(const s of info)if(!s.stop&&s.kind!=='boss'){
       const dim=completed(t,s);
-      z.globalAlpha=dim?.43:1;
+      const locked=t.expedition?.stage<2&&keepPin(s);
+      z.globalAlpha=(dim||locked) ? .43 : 1;
+      if(s.anchor!=null)line(z,'#f8edce',s.cx,s.anchor+3,s.cx,s.cy-22);
       glow(z,s.cx,s.cy-14,17,'#081520',.96);
       if(s.small)smallMark(z,s);
-      else sign(z,s.kind,s.cx,s.cy,dim||s.kind==='courtDoor'&&!districts.locked(t,s));
+      else sign(z,s.kind,s.cx,s.cy,dim||s.kind==='mast'&&t.expedition.raised||
+        s.kind==='wharf'&&t.expedition.forward||s.kind==='courtDoor'&&!districts.locked(t,s));
       z.globalAlpha=1;
       if(dim&&(s.lane!=='vault'||s.kind===t.foundry.boon)){
         line(z,'#a0ffe2',s.cx-4,s.cy-9,s.cx-1,s.cy-6,2);
@@ -614,15 +653,48 @@ const raidAtlas=(()=>{
       s.lamp===1?'Look for the red ribbon between the wharf and the market.':'Find the last red ribbon east of the cooling wheel.';
     return where+' Guide a family to shelter and slow the burn at home. Light all three to earn a ward against Orra.'
   }
+  function expeditionGuide(t,a){
+    const exp=t.expedition;
+    if(!exp||t.inner||t.breach||a.drained||t.lane==='forge'||t.lane==='spire')return;
+    if(!exp.stage){
+      const loaded=a.wood||a.food;
+      return {title:'First cargo',step:loaded?'Sail home':'Timber or provisions',initial:loaded?'wharf':'wood',choices:loaded?['wharf']:['wood','wharf'],
+        note:loaded?'Cargo aboard. Press E at the western wharf and sail home to set up a shore camp.':
+          'Walk over timber or provisions to load the hold. Press E at the western wharf and sail home to set up a shore camp.'}
+    }
+    if(exp.stage===1){
+      const deed=t.captured||t.silenced||t.prisoner;
+      const watch=t.seals<t.required?'Defeat gold-marked patrols and their captains. ':'';
+      const act=deed?'':'Claim a standard, silence the bell or free the captive. ';
+      return {title:exp.raised?'Mast lit':exp.ready?'Ready to light':'Shore camp',initial:'mast',
+        choices:['alarm','seal','refuge'],step:exp.raised?'Sail home':deed?'Deed complete':'One deed needed',
+        note:exp.raised?'Press E at the lit mast to board. Sail home to open the keep on your next crossing.':
+          exp.ready?'Press E at the street mast to light it. Board here and sail home to open the keep on your next crossing.':
+          watch+act+'Then press E at the street mast. A safe return saves your progress.'}
+    }
+    return {title:exp.stage===2?'Keep open':'Allied shore'}
+  }
+  function campaignNote(t,s,guide,done){
+    if(!t.expedition)return;
+    if(guide?.choices&&(keepPin(s)||s.kind==='mast'||s.kind==='wood'||!t.expedition.stage&&s.kind==='wharf'))return guide.note;
+    if(s.kind==='mast')return 'Press E here to board, or return to the western wharf. Both landings close when you enter the keep.';
+    if(s.kind==='wharf')return 'Press E here to sail home with your cargo and save your progress.';
+    if(done)return {seal:'Your colors fly here. The keep has one fewer defender.',
+      refuge:'The captive is safe. The cell stands empty.',
+      alarm:'The bell is silent. No reinforcements will answer.',
+      chain:'The lift is running and all three crossings are open.',
+      vault:'The treasury has been emptied.',cache:'The pay chest is empty.'}[s.kind]
+  }
   function openChart(run,{open,el,btn,illustrate,stage}){
     const g=run.state,a=g.drop.raid,t=a.town,q=shores[a.site-1];
+    const guide=expeditionGuide(t,a),early=!!guide?.choices;
     const shaft=t.lane==='spire'&&t.roads.spire;
     const forge=t.lane==='forge'&&t.roads.forge;
     const [left,right]=open(run,forge?'Great Foundry':shaft?'The great belfry':q.name,'raidPlan');
     const header=stage.firstElementChild.children[1];
     const state=forge?castingOrder(t):shaft?'Climb  ·  '+Math.max(0,Math.ceil((shaft.sites.find(s=>s.kind==='summit').y-g.lift)/10))+' m to the arch':
       districts.sizes[t.size]+'  ·  '+(t.silenced?'Bell silenced':t.rang?'Alarm raised':'Quiet');
-    header.replaceChildren(el('span','',state));
+    header.replaceChildren(el('span','',guide?guide.title+'  ·  '+(guide.step||state):state));
     const f=t.foundry,chart=el('div','districtSheet'+(f?' foundrySheet':'')),legend=el('div','roadKey');
     left.append(chart,legend);
     const w=520,h=274,Y={roof:67,street:147,below:227,vault:229,forge:forgeY(0)};
@@ -634,16 +706,20 @@ const raidAtlas=(()=>{
     Y.slope=(lane,x)=>lane==='street'&&Y.survey?rise(Y.survey.heights[round(x)-t.west]):0;
     const mapY=(lane,y,x)=>forge?forgeY(y):shaft?towerY(y):Y[lane]-(f?rise(y):0)-Y.slope(lane,x);
     const spots=(forge?forge.sites:shaft?shaft.sites:t.sites.filter(s=>s.lane!=='spire'&&s.lane!=='forge'&&s.i==null&&
-      (!s.dest||s.kind==='alcove'||s.kind==='liftCall')&&(s.lane!=='vault'||f.visited))).map(s=>({...s}));
+      (!s.dest||s.kind==='alcove'||s.kind==='liftCall')&&(s.lane!=='vault'||f.visited)&&!(s.kind==='mast'&&t.inner))).map(s=>({...s}));
     if(!shaft&&!forge){
       if(!t.inner&&!a.drained)spots.unshift(target(t,'dock'));
-        if(t.screen&&!t.inner)spots.push(target(t,'line'));
+      if(guide?.initial==='wood')spots.push({...t.sites.find(s=>s.i===0)});
+      if(t.screen&&!t.inner)spots.push(target(t,'line'));
       if(a.drained)spots.push({...target(t,'dock'),x:t.heart});
       else spots.push(target(t,'boss'))
     }
     const pins=[],tabs=[];
     for(const s of spots){
       s.cx=mapX(s.lane,s.x);s.cy=mapY(s.lane,s.y,s.x);
+      // Give the new pins a separate row just below the walk. The timber
+      // shares its stretch with a waylamp, and the mast with a standard.
+      if(s.kind==='wood'||s.kind==='mast'){s.anchor=s.cy;s.cy=f?177:s.cy+46}
       // Draw the freight cabin on its overhead rail, preserving room for
       // both the bell and the boarding pin on the smallest touch displays.
       if(s.kind==='ride')s.cy=142;
@@ -652,11 +728,16 @@ const raidAtlas=(()=>{
     }
     const bg=sheet(w,h);
     drawMap(bg,t,w,h,px,Y,spots);
-    const initial=forge?castingStep(t):shaft?'summit':a.drained?'dock':t.inner?'boss':t.lane==='vault'?f.boon||'resonance':t.lane==='street'?'gate':t.lane==='below'?'sluice':'winch';
-    let selected=spots.find(s=>!t.inner&&t.track===s.id&&!completed(t,s))||spots.find(s=>s.kind===initial);
+    const initial=forge?castingStep(t):shaft?'summit':a.drained?'dock':t.inner?'boss':guide?.initial||(t.lane==='vault'?f.boon||'resonance':entrances[t.lane]);
+    const tracked=t.track&&destination(t,a,target(t,t.track));
+    let selected=spots.find(s=>!t.inner&&tracked?.id===s.id&&!completed(t,s))||spots.find(s=>s.kind===initial);
     const guards=[];
     if(!shaft)for(const p of t.posts){
       if((p.lane==='forge')!==!!forge)continue;
+      if(guide&&p.seal&&p.done){
+        const x=mapX(p.lane,p.x),y=Y[p.lane]+20-Y.slope(p.lane,p.x);
+        line(bg,'#a0ffe2',x-3,y,x-1,y+2,2);line(bg,'#a0ffe2',x-1,y+2,x+3,y-3,2)
+      }
       if(p.done||p.skipped||a.defeated||p.stage==='alarm'&&(!t.rang||t.breach)||
         t.inner&&(p.stage==='road'||p.stage==='alarm')||p.stage==='court'&&!t.breach)continue;
       const count=p.actors?p.actors.filter(e=>!e.gone).length:p.foes.length;
@@ -713,10 +794,12 @@ const raidAtlas=(()=>{
           }
         }
         if(s.kind==='boss'&&!a.defeated){
+          if(early)z.globalAlpha=.43;
           rect(z,'#792936',x-8,y-23,17,20);
           rect(z,'#df6751',x-8,y-23,17,2);
           poly(z,'#ffd58a',[x-7,y-16,x-3,y-13,x,y-19,x+3,y-13,x+7,y-16,x+5,y-9,x-5,y-9]);
           rect(z,'#f8edce',x-5,y-8,11,2);glow(z,x,y-13,21,'#ff9055',.32)
+          z.globalAlpha=1
         }
       }
       const x=mapX(t.lane,g.x),foot=mapY(t.lane,g.lift,g.x);
@@ -729,18 +812,20 @@ const raidAtlas=(()=>{
     function pick(s){
       selected=s;right.replaceChildren();
       for(const [i,b] of pins.entries())b.setAttribute('aria-pressed',String(spots[i]===s));
-      for(const [i,b] of tabs.entries())b.setAttribute('aria-pressed',String(shaft||forge?choices[i]===s.kind:order[i]===s.lane));
+      for(const [i,b] of tabs.entries())b.setAttribute('aria-pressed',String(shaft||forge||early?choices[i]===s.kind:order[i]===s.lane));
       right.style.setProperty('--tint',hues[order.indexOf(s.lane)]||'#ffcf78');
       const done=completed(t,s);
       const stopLocked=s.stop&&!f.shortcut;
-      const goal=stopLocked?t.roads[s.lane].sites.find(p=>p.kind==='chain'):s;
-      path=f&&!t.inner&&!done&&s.kind!=='boss'?shortest(crossings(t,goal),g.x)||[]:[];
+      const goal=stopLocked?t.roads[s.lane].sites.find(p=>p.kind==='chain'):destination(t,a,s);
+      path=(f||guide)&&!t.inner&&!done&&goal.kind!=='boss'?shortest(crossings(t,goal),g.x)||[]:[];
       landing=shaft&&!done?towerStep(g,t,goal):null;
       forgePoint=forge&&!done?castingPoint(t,s,g):null;
       const prior=forgePoint&&forgePoint.kind!==s.kind;
       const home=s.kind==='dock'&&a.drained;
       const sealed=t.seals<t.required&&['gate','winch','sluice'].includes(s.kind);
-      const notes=sealed&&!f?'Defeat a gold-marked patrol and its captain to earn a seal. Seals count across all three routes.':
+      const blocked=early&&keepPin(s);
+      const notes=campaignNote(t,s,guide,done)??(
+        sealed&&!f?'Defeat a gold-marked patrol and its captain to earn a seal. Seals count across all three routes.':
           s.kind==='line'?done?'The street is clear.':t.silenced?'The bell is quiet. No reserve can answer the captain. Dash behind the shield or break it with two blows.':
             'Two casters shelter behind a shield. Stop the captain before the reserve arrives, or silence the bell on the roof first.':
         home?'Board beside the castle hearth to bring your haul home.':
@@ -758,8 +843,9 @@ const raidAtlas=(()=>{
         s.kind==='courtDoor'&&!districts.clear(t,s.key)?(f.cast.rung?'Clear':'Ring the bell, then clear')+' the brass guard at the eastern arch. The door leads to the courtyard.':
         s.kind==='cool'&&t.breach==='tunnel'?'The sluice keeps the vents cold. Climb the eastern ledges and turn the wheel to cool the mould.':
         s.kind==='pour'?(t.breach==='roof'?'The rooftop winch carried you past the pouring crew. ':!districts.clear(t,s.key)?'Defeat the pouring crew. ':'')+
-          'Ride the west lift or climb the ledges. Pull the high lever to cast the workers’ bell.':info[s.kind];
-      const status=sealed?'Watch seals  ·  '+t.seals+'/'+t.required:home?'Castle landing':
+          'Ride the west lift or climb the ledges. Pull the high lever to cast the workers’ bell.':info[s.kind]);
+      const status=blocked?'Keep closed':s.kind==='mast'?t.expedition.raised?'Board here':t.expedition.ready?'Light the mast':'Street landing':
+        s.kind==='wharf'?'Return home':s.kind==='wood'?'Auto pickup':sealed?'Watch seals  ·  '+t.seals+'/'+t.required:home?'Castle landing':
         done&&s.lane==='vault'?(f.boon===s.kind?'Blessing chosen':'Other blessing chosen'):done?'Completed':
         prior?'Locked':s.kind==='waylamp'&&!t.inner?'Optional  ·  '+t.lamps+' / 3':
         s.kind==='boss'?a.defeated?'Defeated':a.lord:t.inner?'Behind the gate':stopLocked?'Lift locked':districts.locked(t,s)?'Guarded':caption(t,s);
@@ -767,12 +853,13 @@ const raidAtlas=(()=>{
       mast.append(seaArt.badge(a.site,true),el('p','seaEyebrow',status),el('h3','seaTitle',pinName(s)));
       right.append(mast,el('p','seaNote',notes));
       if(prior)right.append(el('p','seaFine','Your route starts at the '+pointName(forgePoint).toLowerCase()+'.'));
-      const trackable=!t.inner&&!done&&s.kind!=='boss';
+      const trackable=!t.inner&&!done&&goal.kind!=='boss';
       if(trackable){
-        const clear=t.track===goal.id;
-        right.append(btn(clear?'Clear marker':stopLocked?'Track chain':'Track route',()=>{t.track=clear?null:goal.id;run.close()},'textAction'))
+        const clear=tracked?.id===goal.id;
+        const action=stopLocked?'Track chain':goal!==s?'Track '+names[goal.kind].toLowerCase():'Track route';
+        right.append(btn(clear?'Clear marker':action,()=>{t.track=clear?null:goal.id;run.close()},'textAction'))
       }
-      if(s.kind==='boss'&&!a.defeated){
+      if(s.kind==='boss'&&!a.defeated&&!blocked){
         right.append(el('p','seaFine',[
           'Jump the rush, then sidestep the hammer. Lure Orra under the falling bell to stun her. Below half health, hit the landed bell before it sends out waves.',
           'Two waves roll out before the springs erupt. Jump the tide or stand inside the blue seal.',
@@ -790,12 +877,15 @@ const raidAtlas=(()=>{
       const b=btn('',()=>pick(s),'roadPin'+(s.small||s.stop?' smallPin':''));
       b.style.left=100*s.cx/w+'%';b.style.top=100*(s.cy-(s.stop?0:s.small?10:14))/h+'%';
       if(f&&s.cx<60)b.classList.add('westPin');
+      if(s.anchor!=null)b.classList.add('streetPin');
       if(s.kind==='peal')b.classList.add('bellPin');
       b.setAttribute('aria-label',pinName(s));pins.push(b);chart.append(b)
     }
-    const choices=forge?castingSteps:shaft?spots.map(s=>s.kind):['winch','gate','sluice'];
+    const choices=forge?castingSteps:shaft?spots.map(s=>s.kind):guide?.choices||['winch','gate','sluice'];
     for(const [i,kind] of choices.entries()){
-      const b=btn('',()=>pick(spots.find(s=>s.kind===kind)),'routeTab');
+      const site=spots.find(s=>s.kind===kind&&(!early||!completed(t,s)))||spots.find(s=>s.kind===kind);
+      const b=btn('',()=>pick(site),'routeTab');
+      if(early&&completed(t,site))b.classList.add('deedDone');
       const stamp=sheet(26,28);stamp.canvas.setAttribute('aria-hidden','true');
       if(shaft)smallMark(stamp,{kind,cx:13,cy:26});
       else sign(stamp,kind,13,26);
@@ -811,10 +901,15 @@ const raidAtlas=(()=>{
         key.append(el('span','steamKey','Steam'));
         key.append(el('span','lampKey','Waylamps '+t.lamps+' / 3'))
       }
-      if(t.seals<t.required)key.append(el('span','sealKey','Marked watch  ·  '+t.seals+' / '+t.required+' seals'));
+      if(guide)key.append(el('span','sealKey','Watch seals  '+t.seals+' / '+t.required));
+      else if(t.seals<t.required)key.append(el('span','sealKey','Marked watch  ·  '+t.seals+' / '+t.required+' seals'));
       else if(forge)key.append(el('span','','Track the door to follow each step.'));
       else if(f)key.append(el('span','',f.shortcut?'Lift open':'Pull a ring to open the lift'));
       else key.append(el('span','','Take a ladder to cross routes.'));
+      if(guide?.initial==='mast'){
+        const b=btn('Forward mast',()=>pick(spots.find(s=>s.kind==='mast')),'mastLink');
+        key.append(b)
+      }
     }
     left.append(key);
     pick(selected)

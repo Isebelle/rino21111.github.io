@@ -36,10 +36,14 @@ window.createSurfaces = function createSurfaces({tone, rustle, random, harp, ree
     if (mode === 'lodge' || mode === 'create') return 'pine';
     const raid = g.drop?.raid, q = raid?.town;
     const x = (g.x ?? 0) + (raid?.defense ? 755 : 0);
+    if(g.mine)return typeof mine!=='undefined'&&mine.at(x)<0?'water':'stone';
+    if(g.woods)return typeof woodland!=='undefined'&&woodland.at(x,g)<0?'water':'earth';
     if (raid?.defense || (!g.floor && !g.drop)) {
       // Keep the three little spans aligned with the wakes drawn by tide.js.
       if (Math.abs(x+52)<32 || Math.abs(x-387)<32 || Math.abs(x-754)<32) return 'bridge';
       if (x >= 869) return 'deck';
+      const s=g.campaign;
+      if(!raid && s && !s.legacy && !s.returns && s.stage<5 && x>=110)return 'rain';
       return x < 110 ? 'earth' : 'stone';
     }
     if (q) {

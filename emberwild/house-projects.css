@@ -1,0 +1,36 @@
+/* Bram's drafting board shares the anvil's stock rows and small-screen layout. */
+#overlay[data-screen=projects]{
+  background:radial-gradient(ellipse at 29% 52%,#235e6794,transparent 60%),
+    linear-gradient(115deg,#0b1a2bf5,#0b1722fa)
+}
+#overlay[data-screen=projects] #horizon{display:none}
+.planDrawing{min-width:0;width:100%}
+.planDrawing canvas{width:100%;height:auto}
+.planToggle{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  margin-top:6px;font:var(--fine);color:var(--soft)
+}
+.planToggle button{
+  min-width:0;min-height:44px;border-bottom:2px solid var(--line);
+  padding:3px 5px 0;line-height:1.1
+}
+.planToggle button[aria-pressed=true]{
+  border-color:var(--gold);color:var(--gold);
+  background:linear-gradient(0deg,#f7bf541a,transparent)
+}
+.houseProjects .anvilState{color:var(--paper);text-wrap:pretty}
+.houseProjects .anvilSaying{color:var(--teal)}
+.houseProjects .anvilInfo{min-width:0}
+.planStep{
+  margin:0 0 5px;color:var(--teal);font:var(--fine);
+  font-variant-numeric:tabular-nums;letter-spacing:.03em
+}
+.houseProjects .anvilRow canvas{max-width:32px}
+@media(max-width:685px) and (min-height:461px),(max-width:579px){
+  .planDrawing{max-width:clamp(220px,37vh,360px)}
+  .planToggle{margin-top:1px;gap:4px}
+  .planToggle button{min-height:42px}
+}
+@media(max-height:460px) and (min-width:580px){
+  .planDrawing{max-width:calc(120vh - 120px);margin:auto}
+}

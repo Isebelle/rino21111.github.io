@@ -278,7 +278,15 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
     if(raid){
       raid.shipments=world.tend();raid.interrupted=world.count(g.realm.starved);
       world.trade?.collect(raid,landed);
-      g.report.raid=raid
+      g.report.raid=raid;
+      if(g.campaign){
+        campaign.returned(g,raid,landed);
+        const milestone=(raid.firstDelivery?6:0)+(raid.firstHearth?8:0);
+        if(milestone){
+          raid.milestoneXP=experience(milestone);
+          g.report.xp+=raid.milestoneXP
+        }
+      }
     }
     h.warped=false;
     g.potions=leftover();g.equipped=d.original.weapon;g.armor=d.original.armor;
@@ -443,7 +451,7 @@ function createClaims(g,roll,{emit,msg,progress,stats,mode,modal,experience,grow
   function retreat(){return g.mode==='play'&&!!g.drop&&finish('leave')}
   function extract(){return g.mode==='extract'&&!!g.drop&&points(false).some(p=>p.kind==='exit'&&!p.locked&&abs(p.x-g.x)<=p.radius&&g.lift===0)&&finish('safe')}
   function tower(){return g.mode==='dock'&&modal('entry')}
-  function openDock(){return !g.drop&&['chart','report','hearth'].includes(g.mode)&&modal('dock')}
+  function openDock(){return (!g.campaign||campaign.has(g,'archives'))&&!g.drop&&['chart','report','hearth'].includes(g.mode)&&modal('dock')}
   function chart(){return g.drop?.raid?world.map():(g.mode==='dock'||(g.drop&&['bag','play'].includes(g.mode)))&&modal('chart')}
   function hearth(){return ['report','dock'].includes(g.mode)&&modal('hearth')}
   const {cells,fits,place,take,dropItem,nearby,openPack}=pack;

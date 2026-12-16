@@ -28,7 +28,28 @@ const lamplight=(()=>{
       const u=x-view;
       if(abs(u)<=w/2+r)source(u,y,r,col,s*dim*(.95+.05*sin(3.1*t+x)))
     }
+    if(g.mine){
+      key.color='#7adce8';key.power=.39;
+      at(23,168,87,.81);at(581,132,134,.73,'#84ffff');
+      for(const x of mine.stones)at(x,190,46,.37,'#ff9568');
+      return count
+    }
+    if(g.woods){
+      key.color='#c5ffb2';key.power=.43;
+      at(-22,176,78,.65);
+      if(g.campaign.stage<3)key.color='#abe6ee';
+      return count
+    }
     if(home){
+      if(g.campaign&&lastMorning.active(g)){
+        const heat=lastMorning.warmth(g,135);
+        key.color=heat>.5?'#ffd1a2':'#a6d8ff';
+        key.power=.34;
+        at(135,178,41+60*heat,.13+heat,'#ff872f');
+        for(const x of [-12,79,366,173,769,799,965])at(x,177,75,.77*lastMorning.warmth(g,x));
+        if(g.campaign.lantern===1)at(g.pipX??187,207,44,.89);
+        return count
+      }
       const life=g.realm&&typeof homeLife!=='undefined'?homeLife.view(g):null;
       const power=life&&typeof sanctuaryArt!=='undefined'?sanctuaryArt.lampPower(life,g.light):1;
       at(135,178,97,life?.poor||g.realm?.embers<4?.61:1.08,'#ff872f');

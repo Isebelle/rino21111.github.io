@@ -394,19 +394,244 @@ const raidProps=(()=>{
       rect(z,linen,x,-72,1,4);glow(z,x,-70,13,sun,.5+.1*sin(time*4+s))
     }
   }
+  // The same hand-stitched star flies from the sailcloth shelter and relay.
+  // Fold the cloth up the halyard before letting the tails catch the wind.
+  function keeperFlag(z,x,y,t,f=1){
+    for(let i=0;i<32*f;i++){
+      const top=y+round(sin(i*.24-4*t)*i*.09),cut=Math.max(0,i-24);
+      for(const side of sides){
+        const edge=side<0?top:top+17;
+        rect(z,dark,x+i,side<0?edge:edge-8+cut,1,9-cut);
+        rect(z,i===2||i===3?brass:i<2?dark:i<19?pine:'#29746d',x+i,side<0?edge+1:edge-8+cut,1,8-cut);
+        if(i>3)rect(z,side<0?blue:'#143238',x+i,edge+side*-1)
+      }
+      const dist=abs(i-13);
+      if(dist<7){
+        const h=dist<3?6-dist*2:1;
+        rect(z,brass,x+i,top+9-h,1,h*2+1);
+        if(dist<2)rect(z,linen,x+i,top+8,1,3)
+      }
+    }
+  }
+  function shelter(z){
+    oval(z,'#1c0e2288',0,0,38,3);
+    for(const s of sides){
+      line(z,dark,7,-44,37*s,-3,2);line(z,'#cd8750',7,-44,37*s,-3);
+      rect(z,dark,37*s-1,-7,4,8);rect(z,sun,37*s,-6,2,3)
+    }
+    rect(z,dark,6,-77,5,77);rect(z,rust,7,-76,2,76);gem(z,8,-76,4,dark);gem(z,8,-76,2,brass);
+    // A broad folded back panel and a slit of firelight in the open fly.
+    poly(z,dark,[-34,-2,-16,-44,11,-46,34,-1,24,1,-30,1]);
+    poly(z,'#b65d39',[-32,-5,-15,-42,8,-44,-11,-4]);
+    poly(z,'#ec9f52',[-27,-18,-15,-42,8,-44,-4,-19,-18,-6,-12,-22]);
+    poly(z,brass,[-16,-40,6,-44,-12,-37,-24,-22]);
+    for(const x of [-29,-21,-15])line(z,'#964331',x,-7,x+10,-30);
+    poly(z,pine,[-32,-6,-30,-10,-8,-9,-10,-4,-32,-2]);line(z,blue,-30,-10,-9,-9);
+    poly(z,bark,[-10,-2,9,-44,31,-2]);
+    poly(z,iron,[-8,-2,9,-40,27,-2]);poly(z,dark,[0,-1,11,-35,23,-1]);
+    for(const s of sides){
+      const x=9+21*s;
+      poly(z,s<0?brass:'#f6bf70',[9,-44,x,-2,x-6*s,-4,9+8*s,-19]);
+      line(z,linen,9,-44,x,-4);line(z,bark,9+7*s,-20,9+12*s,-18,2);
+      rect(z,brass,9+10*s,-19,2,3)
+    }
+    rect(z,dark,4,-46,11,4);rect(z,brass,5,-46,8,1);
+    // A slatted crate, spare cork float and rolled blanket by the door.
+    rect(z,dark,-30,-15,18,16);rect(z,wood,-29,-14,16,13);
+    for(const y of [-14,-4]){rect(z,bark,-29,y,16,3);rect(z,sun,-29,y,16)}
+    line(z,bark,-27,-4,-17,-12,2);line(z,rust,-27,-5,-17,-13);
+    rect(z,dark,-27,-21,14,7);rect(z,pine,-26,-20,12,5);rect(z,blue,-25,-20,10);
+    for(const x of [-24,-18])rect(z,brass,x,-20,2,5)
+  }
+  function dockhand(z,t,fireY){
+    const bob=round(.6*sin(t*2));
+    oval(z,'#1c0e2288',0,0,10,2);
+    rect(z,dark,-8,-13,16,13);rect(z,wood,-7,-12,14,10);
+    for(const y of [-11,-4])rect(z,iron,-7,y,14,2);
+    // Sitting astride a barrel, turning the fish over the coals.
+    rect(z,dark,-9,-12,12,6);rect(z,dark,-11,-9,5,9);rect(z,slate,-8,-10,9,3);
+    rect(z,rust,-11,-4,4,2);
+    z.save();z.translate(0,bob);
+    rect(z,dark,-5,-20,12,10);rect(z,pine,-4,-19,10,8);
+    rect(z,blue,4,-18,2,6);rect(z,brass,-5,-18,9,2);
+    rect(z,dark,-6,-28,13,11);rect(z,'#bc6545',-5,-26,8,8);
+    rect(z,'#ffb96c',-6,-23,6,4);rect(z,dark,-4,-23,2,2);
+    rect(z,dark,-8,-27,16,3);rect(z,dark,-5,-30,11,4);
+    rect(z,'#d54f37',-4,-29,9,4);rect(z,sun,-7,-26,13);
+    const tip=fireY-21-bob;
+    line(z,bark,-43,tip,-4,-12,2);line(z,brass,-43,tip,-4,-12);
+    oval(z,dark,-41,tip+1,3,2);oval(z,'#ed8342',-41,tip+1,2,1);
+    rect(z,dark,-9,-16,9,5);rect(z,pine,-5,-15,6,3);rect(z,sun,-8,-15,3,3);
+    z.restore()
+  }
+  function cookFire(z,t){
+    oval(z,dark,0,-2,11,3);
+    for(const i of [-8,-3,3,8]){oval(z,slate,i,-2,2,2);rect(z,stone,i-1,-4,3)}
+    rect(z,'#ce4120',-6,-5,13,3);
+    flame(z,0,-6,11+2*sin(6*t),t);
+    glow(z,0,-10,31,'#ff792d',.53+.07*sin(5*t));
+    for(let i=0;i<5;i++){
+      const f=(t*.6+i*.2)%1;
+      rect(z,f>.62?rust:brass,round(3*sin(7*f+i)+6*f),-12-f*26,1,2)
+    }
+  }
+  function westCamp(z,g,x,cam,t){
+    const at=offset=>typeof terrain==='undefined'?0:round(terrain.at(g,x+offset));
+    const tent=at(0),post=at(71);
+    z.save();z.translate(x-cam,218-tent);
+    if(tent&&typeof townProps!=='undefined')townProps.footing(z,g,x,tent,34);
+    z.drawImage(plate('sailcloth',82,86,shelter),-41,-82);
+    keeperFlag(z,10,-73,t);lantern(z,10,-24,t);
+    // Rack follows the grade between the tent ridge and the cook's post.
+    const top=tent-post-49;
+    rect(z,dark,69,top,5,50);rect(z,wood,70,top+1,3,48);rect(z,sun,70,top+1,1,40);
+    cable(z,10,-47,71,top+3,7);
+    for(const i of [30,39,48,57]){
+      const f=(i-10)/61,y=round(lerp(-47,top+3,f)+28*f*(1-f));
+      rect(z,brass,i,y-1,1,5);
+      const u=i+round(sin(3*t+i)*1.2);
+      poly(z,dark,[i-3,y+2,i+3,y+2,i,y+6,u+3,y+9,u+1,y+14,u-2,y+14,u-3,y+9,i,y+6]);
+      oval(z,i%2?stone:pine,u,y+10,2,3);rect(z,i%2?brass:blue,u-1,y+8,1,4)
+    }
+    const cook=at(82),fire=at(41);
+    z.translate(82,tent-cook);dockhand(z,t,cook-fire);
+    z.translate(-41,cook-fire);cookFire(z,t);
+    z.restore()
+  }
+  function relayTimbers(z){
+    oval(z,'#1c0e2288',0,0,36,3);
+    // Braced, tapered post. The return cable passes over a pulley to the
+    // left drum. A second counterweight tracks the flag on the right.
+    for(const s of sides){
+      const x=28*s;
+      line(z,dark,-4,-49,x-4,-9,9);line(z,wood,-2,-47,x-2,-8,5);
+      line(z,rust,-2,-47,x-2,-8);
+      rect(z,dark,x-5,-12,11,11);rect(z,slate,x-4,-11,9,9);
+      rect(z,stone,x-4,-11,9,2);rect(z,brass,x-1,-8,2,2)
+    }
+    poly(z,dark,[-7,-1,-4,-104,5,-104,8,-1]);
+    poly(z,bark,[-5,-2,-3,-103,4,-103,6,-2]);
+    poly(z,wood,[-4,-2,-3,-103,2,-103,1,-2]);
+    line(z,sun,-3,-98,-5,-5);line(z,rust,1,-90,2,-8);
+    for(const y of [-94,-60,-42,-12]){
+      rect(z,dark,-7,y,15,7);rect(z,slate,-6,y+1,13,5);
+      rect(z,stone,-6,y+1,13);rect(z,sun,-5,y+2,3,2);rect(z,rust,4,y+2,2,2)
+    }
+    for(const s of sides){
+      line(z,dark,0,-67,s*19,-88,5);line(z,wood,1,-67,s*19+1,-87,3);
+      line(z,rust,1,-67,s*19+1,-87);
+      const x=s*20;
+      line(z,dark,x,-87,x,-20,2);line(z,stone,x,-87,x,-20)
+    }
+    rect(z,dark,-26,-93,53,7);rect(z,wood,-25,-92,51,4);rect(z,sun,-25,-92,51);
+    for(const x of [-20,20]){
+      oval(z,dark,x,-90,5);oval(z,rust,x,-90,4);oval(z,bark,x,-90,3);oval(z,brass,x,-90,1)
+    }
+    // Lantern house, glazed in the same sea-green as the cable drum.
+    rect(z,dark,-10,-119,21,21);rect(z,pine,-8,-117,17,15);
+    for(const s of sides)rect(z,stone,s*8,-116,2,14);
+    poly(z,dark,[-14,-117,-14,-121,-2,-128,2,-128,15,-121,15,-117]);
+    poly(z,pine,[-11,-120,0,-127,11,-120]);line(z,blue,-10,-121,0,-126);
+    rect(z,rust,-12,-120,25,1);
+    rect(z,dark,-14,-102,29,5);rect(z,rust,-13,-101,27,2);rect(z,brass,-12,-101,12);
+    gem(z,0,-128,4,dark);gem(z,0,-128,2,brass);
+    rect(z,dark,-34,-6,69,7);rect(z,wood,-33,-5,67,4);rect(z,rust,-32,-5,65);
+    for(const x of [-31,-6,8,30])rect(z,brass,x,-4,2,2);
+    // A coil of hawser wrapped around a heavy cast wheel.
+    oval(z,dark,-13,-20,15);
+    for(let i=0;i<6;i++){
+      rect(z,bark,-14+2*i,-33,3,27);rect(z,rust,-14+2*i,-32,1,25)
+    }
+    for(const [r,c] of [[16,dark],[14,pine],[13,stone],[11,dark],[10,iron]])
+      oval(z,c,-20,-20,r)
+  }
+  function relay(z,e,t,age,still){
+    const raised=e.raised||e.stage>=2;
+    const elapsed=still||!Number.isFinite(e.raisedAt)?10:Math.max(0,age-e.raisedAt);
+    const lift=raised?smooth(0,.55,elapsed):0,lit=lift>.85;
+    z.drawImage(plate('relay',82,140,relayTimbers),-41,-136);
+    const trim=lit||e.ready?brass:'#78b7ba';
+    for(let i=0;i<8;i++){
+      const a=i*PI/4+lift*tau,dx=cos(a),dy=sin(a);
+      line(z,slate,-21,-21,-21+11*dx,-21+11*dy,3);
+      line(z,trim,-20,-20,-20+12*dx,-20+12*dy);
+      if(i%2===0){
+        const x=-20+17*dx,y=-20+17*dy;
+        line(z,dark,-21+13*dx,-21+13*dy,x-1,y-1,3);oval(z,rust,x,y,1)
+      }
+    }
+    oval(z,dark,-20,-20,6);oval(z,pine,-20,-20,5);gem(z,-20,-20,4,trim);
+    if(e.ready&&!raised){
+      glow(z,-20,-20,36,'#ff8c29',.65+.17*sin(t*4));
+      speck(z,-20,-20,3,linen)
+    }
+    const flagY=round(-34-50*lift),weight=-71+47*lift;
+    rect(z,dark,15,weight,11,14);rect(z,slate,16,weight+1,9,11);
+    for(const y of [weight+2,weight+9])rect(z,trim,16,y,9,2);
+    rect(z,dark,5,flagY-2,6,23);rect(z,rust,6,flagY-1,4,21);
+    keeperFlag(z,9,flagY,t,.16+.84*smooth(.25,1,lift));
+    lantern(z,-20,-51,t,!!e.ready||raised);
+    if(lit){
+      rect(z,'#e85a2c',-7,-116,15,14);flame(z,0,-104,13+sin(6*t),t);
+      glow(z,0,-109,52,'#ff8c24',.75+.1*sin(5*t));speck(z,0,-110,4,linen);
+      const f=clamp((elapsed-.4)/.96);
+      if(f<1){
+        glow(z,0,-109,73,'#ffdf7e',1-f);
+        for(let i=0;i<18;i++){
+          const a=tau*i/18,r=(27+i%4*9)*f;
+          speck(z,cos(a)*r,-109+sin(a)*r-11*f,round(3*(1-f)),i%2?brass:mint)
+        }
+      }
+    }else{
+      gem(z,0,-109,7,dark);gem(z,0,-109,5,'#3b777d');gem(z,0,-109,2,trim);
+      if(e.ready)glow(z,0,-109,22,sun,.35+.14*sin(t*4))
+    }
+  }
+  // Berth inland behind standards and ladders. The four middle shores
+  // have room on the east side, the other two have a ladder there.
+  function forwardShip(z,cam,w,t,g){
+    const r=g.drop?.raid,e=r?.town?.expedition;
+    if(!e?.forward||r.drained||r.defense||r.town.lane!=='street'||!Number.isFinite(e.mast))return false;
+    const dir=r.site>=2&&r.site<=5?-1:1,dock=e.mast-dir*80;
+    if(abs(dock-cam)>=w/2+169)return true;
+    // Ground the foot of the gangway, then extend each mooring post
+    // independently to meet the bank underneath it.
+    const at=x=>typeof terrain==='undefined'?0:round(terrain.at(g,dock+x*dir)),rise=at(28);
+    z.save();z.translate(dock-cam,-rise);
+    if(dir<0)z.scale(-1,1);
+    for(const x of [-61,40]){
+      const depth=rise-at(x);
+      if(depth>0){
+        rect(z,dark,x-4,216,9,depth+3);rect(z,bark,x-3,216,7,depth+2);
+        rect(z,wood,x-3,216,2,depth+2);rect(z,iron,x-4,214+depth,9,3)
+      }
+    }
+    ship(z,motion?.matches?1.55:t,1,false);z.restore();
+    return true
+  }
   const times=new WeakMap();
-  function draw(z,cam,w,t,g,sites=[]){
+  function draw(z,cam,w,t,g,sites=[],forward=forwardShip(z,cam,w,t,g)){
     const d=g.drop,r=d?.raid;if(!r||r.defense)return;
     const still=motion?.matches,clock=still?1.55:t;
     const near=(x,size)=>abs(x-cam)<w/2+size;
     const landing=r.town?.landing??-2315;
-    if(!r.drained&&(!r.town||r.town.lane==='street')&&near(landing,169)){
-      z.save();z.translate(landing-cam,0);ship(z,clock,1,false);z.restore()
+    if(!r.town||r.town.lane==='street'){
+      const e=r.town?.expedition,mast=e?.mast,camp=e?.stage>=1;
+      if(!forward&&!r.drained&&near(landing,169)){
+        z.save();z.translate(landing-cam,0);ship(z,clock,1,false);z.restore()
+      }
+      if(camp&&near(landing+76,96))westCamp(z,g,landing+76,cam,clock);
       const bit=1<<r.site;
-      if(g.realm?.links&g.realm?.keepsakes&bit){
-        const rise=typeof terrain==='undefined'?0:round(terrain.at(g,landing+90));
-        z.save();z.translate(landing+90-cam,218-rise);
+      if(!r.drained&&near(landing,camp?205:169)&&(g.realm?.links&g.realm?.keepsakes&bit)){
+        const x=landing+(camp?183:90),rise=typeof terrain==='undefined'?0:round(terrain.at(g,x));
+        z.save();z.translate(x-cam,218-rise);
         alliedPost(z,r.site,!(g.realm.starved&bit),clock);z.restore()
+      }
+      if(camp&&Number.isFinite(mast)&&near(mast,74)){
+        const rise=typeof terrain==='undefined'?0:round(terrain.at(g,mast));
+        z.save();z.translate(mast-cam,218-rise);
+        if(rise&&typeof townProps!=='undefined')townProps.footing(z,g,mast,rise,34);
+        relay(z,e,clock,d.age??t,still);z.restore()
       }
     }
     for(const p of sites){
@@ -560,6 +785,6 @@ const raidProps=(()=>{
     }
     z.restore()
   }
-  return {draw,home,icon}
+  return {draw,forwardShip,home,icon}
 })();
 

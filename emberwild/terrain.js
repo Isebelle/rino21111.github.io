@@ -112,12 +112,16 @@ const terrain=(()=>{
     return p
   }
   function at(g,x){
+    if(g?.mine)return mine.at(x);
+    if(g?.woods)return woodland.at(x,g);
     const p=profile(g);
     if(!p||!(x>p.west&&x<p.east))return 0;
     const i=floor(x-p.west),u=x-p.west-i;
     return p.heights[i]+u*(p.heights[i+1]-p.heights[i])
   }
   function water(g,x){
+    if(g?.mine)return Math.max(0,-mine.at(x));
+    if(g?.woods)return Math.max(0,-woodland.at(x,g));
     const p=profile(g);
     if(p)for(const pond of p.ponds){
       if(x<=pond.left)break;

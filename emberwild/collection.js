@@ -2,6 +2,7 @@
 // One inspection view serves the personal inventory and the three workshops.
 function collectionViews({open,el,btn,purse,artwork,illustrate,vitals,overlay}){
   const db=treasury, span=(text,cls='')=>el('span',cls,text);
+  const known=(g,id)=>!g.campaign||typeof campaign==='undefined'||campaign.has(g,id);
   function tabs(choices,active,onSelect){
     const box=el('div','leafTabs');
     box.setAttribute('role','group');box.setAttribute('aria-label','Shop counter');
@@ -105,23 +106,28 @@ function collectionViews({open,el,btn,purse,artwork,illustrate,vitals,overlay}){
       if(!compact&&item.technique)info.append(span(item.technique,'technique'));
       info.append(special);
       if(owned&&!work&&!compact){
-        const n=g.build.bond[i],text=n>=18?'Mastered  ·  +1 finisher  ·  -1 attunement':
-          n>=6?'Familiar  ·  +1 finisher  ·  '+n+'/18 to master':'Bond  ·  '+n+'/6 kills for +1 finisher';
-        const link=el('div','bond'),line=el('i');line.style.width=Math.min(100,100*n/(n<6?6:18))+'%';
-        link.append(line);info.append(link,span(text,'bondText'))
+        const t=p.proficiency(i),link=el('div','bond practiceTrack'),line=el('i');
+        const progress=t.goal?t.n+' / '+t.goal:t.n;
+        line.style.width=(t.goal?100*(t.n-t.start)/(t.goal-t.start):100)+'%';
+        link.append(line);
+        info.append(link,span(t.title+'  ·  '+progress+' practice','goldText'));
+        if(t.earned.length)info.append(span(t.earned.join('  ·  '),'bondText'));
+        if(t.next)info.append(span('Next  ·  '+t.next,'bondText'));
+        if(i===0&&g.campaign&&campaign.canVisit(g)&&!g.weapons.includes(18))
+          info.append(span('Bo’s anvil  ·  '+Math.min(t.n,3)+' / 3 practice','smithBonus'))
       }
     }else if(k===1){
       if(compact)info.append(span(item.summary,'itemDesc'));
       else gearInfo(info,g,i,tier,active);
       const plan=db.signature(i);
-      if(plan&&!owned)info.append(span(plan.source+'  ·  Pack and return','goldText'))
+      if(plan&&!owned&&known(g,'builds'))info.append(span(plan.source+'  ·  Pack and return','goldText'))
     }else{
       info.append(span(item.summary,'itemDesc'));
       if(k===2)info.append(span((g.drop?'Locked on this drop':'Bound '+g.build.slots.length+'/'+p.slotCap())+
         (g.level<8?'  ·  Second slot at level 8':''),'bondText'));
       if(k===3&&g.drop)info.append(span((g.drop.materials[i]||0)+' unsecured','goldText'))
     }
-    const mark=!compact&&inscription(k,i);
+    const mark=!compact&&(work||known(g,'builds'))&&inscription(k,i);
     if(mark)info.append(mark);
     if(!owned&&recipe){
       info.append(requirements(recipe,g));
@@ -191,7 +197,7 @@ function collectionViews({open,el,btn,purse,artwork,illustrate,vitals,overlay}){
     parent.append(filters,page);
     const sections=Object.entries(labels).map(([slot,label])=>({
       slot,label,list:recipes.filter(r=>db.piece(1,r.index).slot===slot)
-    }));
+    })).filter(s=>s.list.length);
     function show(section,leaf=0,start=-1,focusPage=false){
       for(const s of sections){
         s.button.tabIndex=s===section?0:-1;
@@ -345,13 +351,17 @@ function collectionViews({open,el,btn,purse,artwork,illustrate,vitals,overlay}){
   }
   function shop(run,work=0,selected=-1,focusCounter=false){
     const g=run.state,i=g.shop,s=shops[i],kind=i===2?4:i;
+    const enhance=i===0&&known(g,'enhance');
+    if(work===2&&!enhance)work=0;
     const [left,right]=open(run,s.name,'trade');
     const art=el('div','landscape'),caption=el('div','caption',['Flint & Bell','The Stag & Shield','Honey & Thyme'][i]);
     left.append(art,caption);
     const links=el('div','shopFoot');
-    links.append(vitals(g),btn('Inventory',()=>{run.close();run.inventory()},'vLink'));left.append(links);
+    links.append(vitals(g));
+    if(known(g,'inventory'))links.append(btn('Inventory',()=>{run.close();run.inventory()},'vLink'));
+    left.append(links);
     const sections=['Stock',['Forge weapons','Tailor armor','Bind charms'][i]];
-    if(i===0)sections.push('Enhance');
+    if(enhance)sections.push('Enhance');
     const counters=tabs(sections,work,(v,focus)=>shop(run,v,-1,focus));
     right.append(counters);
     if(focusCounter)counters.children[work].focus({preventScroll:true});
@@ -359,7 +369,11 @@ function collectionViews({open,el,btn,purse,artwork,illustrate,vitals,overlay}){
       enhancements(run,right,art,selected===-1?null:selected);return
     }
     if(work){
-      const recipes=db.recipes.filter(r=>r.kind===i);
+      // A newly restored smith first teaches the three basic patterns.
+      const recipes=db.recipes.filter(r=>r.kind===i&&run.growth.learned(r)&&(i!==0||enhance||db.tier(i,r.index)===1));
+      if(!recipes.length){
+        right.append(span('Bring home a hearth to learn the first patterns.','itemDesc'));return
+      }
       art.classList.add('counterStand');
       const label=el('div','counterLabel');
       art.append(label);
@@ -384,11 +398,14 @@ function collectionViews({open,el,btn,purse,artwork,illustrate,vitals,overlay}){
       b.append(artwork(kind,j),info,end);right.append(b);
       const owned=i<2&&run.growth.owned(i,j);
       const full=i===2&&(j===0?g.potions>=5:j===1?g.health===g.max:g.build.tonics[j-2]>=5);
-      b.disabled=owned||full||g.coins<price;
-      b.classList.toggle('short',!owned&&!full&&g.coins<price);
+      const {ready,iron,stock,locked}=run.stockTerms(j);
+      const cost=iron?stock+' / '+iron+' iron'+(locked?'  ·  Defeat Stoneheart in the mine':''):'';
+      if(cost&&!owned)info.append(span(cost,locked||stock<iron?'goldText':'itemDesc'));
+      b.disabled=owned||full||!ready;
+      b.classList.toggle('short',!owned&&!full&&!ready);
       b.classList.toggle('sold',owned||full);
       end.replaceChildren(owned?'Owned':full?(j===1?'Full health':'Full'):purse(price));
-      b.setAttribute('aria-label',it.name+' · '+(owned||full?end.textContent:'Buy for '+price+' gold'))
+      b.setAttribute('aria-label',it.name+' · '+(owned||full?end.textContent:'Buy for '+price+' gold'+(cost?'  ·  '+cost:'')))
     }
   }
 

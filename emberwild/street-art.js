@@ -462,7 +462,9 @@ window.streetArt=(()=>{
       stamp(c,'trade'+v.guest,368,34,145,z=>crest(z,v.guest));
       glow(c,368,178,27,dye[v.guest][2],v.poor?.07:.31+.05*sin(t*2))
     }
-    if(show(565,54))market(c,t,v,!!g.haven?.bell);
+    if(g.campaign?.town){
+      if(show(534,48))townHall.market(c,t,v)
+    }else if(show(565,54))market(c,t,v,!!g.haven?.bell);
     if(v.damage&&show(746,46))stamp(c,'repairs',746,39,169,ward);
     if(v.victory&&!v.damage&&show(755,45)){
       for(const s of sides){

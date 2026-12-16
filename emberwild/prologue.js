@@ -1,12 +1,12 @@
 'use strict';
-// The belfry, the hearth and the sky dock. Every motion is sampled in seconds
+// The belfry, the hearth and the knock. Every motion is sampled in seconds
 // so replay, a late frame or skipping a shot never changes a run or its RNG.
 const prologue=(()=>{
   const duration=16;
   const lines=[
     [.5,4.8,'The night the first island fell,\nnot a single bell rang.'],
     [5.8,9.7,'Now our last ember burns low.\nOur Sanctuary will fall with it.'],
-    [10.8,15.6,'Their embers could buy us one more dawn.\nIt might cost them their last.']
+    [10.8,15.6,'Nell knocked before daybreak.\n“Quick. We’re down to one coal.”']
   ];
   const dark='#120f24',rock='#24203e',ivy='#1c4a54',sun='#fff6bc',gold='#ffbc63',
     stone='#5b4b73',lit='#c58179',roof='#813d54',fire='#ff632d',blue='#67eaff';
@@ -274,28 +274,31 @@ const prologue=(()=>{
     c.drawImage(ctx.canvas,-floor(w/2),0,tw*2,th*2);
     sparks(c,w,h,t,2*x,2*(y+175),52,.28+.65*power,gold)
   }
-  function departure(c,w,h,t,look){
-    const cam=round(933+(reduced?.matches?12:30*smooth(0,5.7,t))),lift=round((h-300)*.64);
-    const dawn=smooth(.33,4.1,t);
-    c.save();c.translate(0,lift);
-    sanctuaryArt.draw(c,cam,w,t,{light:1-.97*dawn,haven:{}});
-    const steps=reduced?.matches?1:smooth(.28,2.92,t),hero=round(886+58*steps)-cam;
-    const speed=sin(steps*PI);
-    c.globalAlpha=.46-.44*dawn;
-    rect(c,'#131935',-floor(w/2),-lift,w,h);
-    c.globalAlpha=1;
-    glow(c,-7,81,146,'#ff8656',.23*dawn);
-    glow(c,969-cam,175,37,'#ffb951',.46*dawn,19);
-    oval(c,'#120f258f',hero,218,15,2);
-    drawHero(c,hero,218,t,steps*tau*58/27,speed*.31,1,look,0,-1,null);
-    glow(c,hero+8,193,18,gold,.19*dawn);
-    for(let i=0;i<8;i++){
-      const x=round(-171+t*43+i*11),y=round(25+6*sin(i+.73*t)+abs(i-3)*3),v=round(sin(5*t+i)*2);
-      for(const d of [-1,1])line(c,dark,x,y,x+4*d,y+v)
+  // Nell is the first person the keeper sees. Follow the last few steps
+  // to the door, matching the three contacts to the sound of her knock.
+  function knock(c,w,h,t){
+    const zoom=h>=370?4:3,tw=Math.ceil(w/zoom),th=Math.ceil(h/zoom);
+    if(!stage||stage.canvas.width!==tw||stage.canvas.height!==th)stage=sheet(tw,th);
+    const cam=round(9-20*smooth(0,4.7,t)),lift=round(.57*th)-203,ctx=stage;
+    const step=smooth(0,1.2,t),x=round(22-26*step)-cam;
+    const hit=Math.max(...knocks.map(at=>1-smooth(0,.13,abs(t+10.3-at))));
+    ctx.save();ctx.translate(floor(tw/2),lift);
+    sanctuaryArt.draw(ctx,cam,tw,t,{light:.78,haven:{},campaign:{stage:0}});
+    rect(ctx,'#15274d67',-floor(tw/2),-lift,tw,th);
+    glow(ctx,-cam-10,192,29,fire,.16);
+    ctx.save();ctx.translate(x,215);
+    residents.draw(ctx,{role:'gardener',dir:-1,action:step<1?'walk':'idle'},t);
+    if(step===1&&t<2.35){
+      const hand=-8-round(hit*3);
+      line(ctx,dark,-4,-11,hand,-18,4);line(ctx,ivy,-4,-11,hand,-18,2);
+      rect(ctx,dark,hand-2,-20,4,4);rect(ctx,'#fdb074',hand-1,-19,2,2)
     }
-    c.restore();
-    sparks(c,w,h,t,hero,214+lift,116,.47,gold)
+    ctx.restore();
+    lastMorning.shower(ctx,cam,tw,t,-lift,.89);
+    ctx.restore();
+    c.drawImage(ctx.canvas,-floor(w/2),0,tw*zoom,th*zoom)
   }
+  const knocks=[11.6,11.87,12.32];
   function draw(c,w,h,time,look={style:6,hair:0,skin:0,cloak:0}){
     const t=clamp(time,0,duration),firstCut=5.2,lastCut=10.3;
     const a=t<firstCut?0:t<lastCut?firstCut:lastCut;
@@ -305,11 +308,11 @@ const prologue=(()=>{
     rect(c,dark,x,0,w,h);
     if(t<firstCut)first(c,w,h,t);
     else if(t<lastCut)vigil(c,w,h,t-a,look);
-    else departure(c,w,h,t-a,look);
+    else knock(c,w,h,t-a);
     rect(c,vertical(c,0,h,[[0,'#0a092887'],[.16,'#0a092800'],[.63,'#0a092800'],[.8,'#0c0c21c0'],[1,'#0c0c21ea']]),x,0,w,h);
     const fade=1-smooth(a,a+.57,t)*smooth(b,b-.53,t);
     if(fade>0){c.globalAlpha=fade;rect(c,dark,x,0,w,h)}
     c.restore()
   }
-  return {duration,lines,draw}
+  return {duration,lines,draw,knocks}
 })();

@@ -44,13 +44,13 @@ function followKeeper(g,dt,min,max,shaft){
 }
 function lodgeDoor(){return 0}
 function xpCost(level){return 18+10*(level-1)}
-function newRun(seed,emit=()=>{},saved=null,campaign=null){
+function newRun(seed,emit=()=>{},saved=null,createWorld=null){
   const roll=randomSeed(seed||1);
   // Only the live simulation owns these. Resuming a save or changing rooms
   // must never replay a jump release, a rebound or a cape impulse.
   function freshMotion(){return {tailX:0,tailY:0,land:.65,cut:false,kicked:false,exit:0,perfect:false}}
   const g={
-    name:'Rowan',look:{style:6,hair:0,skin:0,cloak:0},mode:'create',lodge:lodgePlan.create(),
+    woods:false,mine:false,name:'Rowan',look:{style:6,hair:0,skin:0,cloak:0},mode:'create',lodge:lodgePlan.create(),
     elapsed:0,duration:160,active:false,light:.09,mounted:false,horseX:80,
     x:0,v:0,lift:0,vy:0,landing:0,cam:0,camLead:0,phase:0,facing:1,health:5,max:5,guard:0,motion:freshMotion(),
     level:1,xp:0,coins:0,points:0,potions:2,speed:1,speedRank:0,healthRank:0,
@@ -59,6 +59,8 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     connected:false,dashFollow:0,dash:0,dashDir:0,airDashUsed:false,dodgeCD:0,dashLink:0,evade:0,riposte:0,moveIntent:null,rooms:0,banished:0,floor:0,highest:1,cleared:false,
     bossKills:[0,0,0],complete:false,returnedFrom:'play'
   };
+  // Keep the loot stream independent of combat rolls and snapshots.
+  Object.defineProperty(g,'woodlandRoll',{value:randomSeed((seed^0x6577696c)||1),writable:true});
   let foot=0,ledgeGrace=0,dropThrough=null;
   const msg=(s,t=2.6)=>emit('message',s,t);
   const progress=()=>emit('progress');
@@ -71,11 +73,11 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   const keys=['name','look','level','xp','coins','points','potions','healthRank','speedRank',
     'weapons','equipped','armors','armor','banished','highest','bossKills','complete'];
-  const growth=campaign&&typeof makeProgression==='function'?makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,clothRoll:randomSeed((seed^0x62e18c5)||1)}):null;
+  const growth=createWorld&&typeof makeProgression==='function'?makeProgression(g,roll,{emit,msg,progress,stats,damage,resetCombo,clothRoll:randomSeed((seed^0x62e18c5)||1)}):null;
   if(growth)stats();
   g.cap=growth?31:21;
   // Return voyages have their own stream so a crossing never rerolls combat or loot.
-  const claims=campaign?.(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth,
+  const claims=createWorld?.(g,roll,{emit,msg,progress,stats,mode,modal,experience,growth,
     returnRoll:randomSeed((seed^0x72616964)||1)});
   const street=g.realm&&typeof createHomeStories==='function'?createHomeStories(g,emit,progress,modal):null;
   function save(){
@@ -84,6 +86,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     for(const k of keys)record[k]=g[k];
     if(growth)record.build=g.build;
     claims?.snapshot(record);
+    if(g.campaign)record.campaign=campaign.snapshot(g);
     return JSON.parse(JSON.stringify(record))
   }
   function restore(s){
@@ -114,10 +117,19 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   function modal(next,page){g.moveIntent=null;g.buffer=0;g.mode=next;emit('mode',next,page);return true}
   function inventory(page){
+    if(g.campaign&&!campaign.has(g,page==='mastery'?'mastery':'inventory'))return false;
     if(g.trial||g.equipped<0||!['play','lodge','passage'].includes(g.mode)||g.passage?.site)return false;
     g.returnedFrom=g.mode;return modal('bag',page==='mastery'?'mastery':'equipment')
   }
+  function openQuests(){
+    if(!g.campaign?.town||g.equipped<0||g.trial||!['play','lodge','passage'].includes(g.mode))return false;
+    g.returnedFrom=g.mode;return modal('quests')
+  }
   function close(){
+    if(g.mode==='quests')return modal(g.returnedFrom);
+    if(g.mode==='spyglass')return modal(g.passage?'passage':'play');
+    if(g.mode==='anvil'||g.mode==='projects')return modal('play');
+    if(g.mode==='larder')return modal('lodge');
     if(g.mode==='talk'){g.talk=null;return modal('play')}
     if(g.mode==='report'&&g.reception>0)emit('sound','welcomeHome');
     if(g.mode==='passage')return claims.world.passage.leave();
@@ -128,6 +140,11 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   function switchWeapon(i){
     if(g.drop||g.mode!=='bag'||!g.weapons.includes(i)||g.equipped===i)return false;
     g.equipped=i;resetCombo();emit('equip',i);progress();return true
+  }
+  function forgeBlade(){
+    if(!g.campaign||!campaign.forge(g))return false;
+    resetCombo();emit('equip',g.equipped);emit('sound','craft');progress();
+    return true
   }
   function worn(slot){
     if(slot==='weapon')return g.equipped;
@@ -163,15 +180,24 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   function spend(stat){
     const key=stat+'Rank';
-    if(g.mode!=='bag'||g.points<1||!['health','speed'].includes(stat)||g[key]>=10)return false;
+    if(g.campaign&&!campaign.has(g,'mastery')||g.mode!=='bag'||g.points<1||!['health','speed'].includes(stat)||g[key]>=10)return false;
     g.points--;g[key]++;stats();if(stat==='health')g.health++;progress();return true
   }
+  function stockTerms(i){
+    const paced=g.campaign&&!g.campaign.legacy,stores=g.campaign?.mine;
+    const iron=paced&&g.shop===0&&(i===1||i===2)?i:0;
+    const locked=iron===2&&!stores?.cleared;
+    const stock=stores?.iron||0,price=shops[g.shop]?.stock[i];
+    return {price,iron,stock,locked,ready:!!price&&g.coins>=price&&stock>=iron&&!locked}
+  }
   function buy(i){
-    const price=shops[g.shop]?.stock[i];
-    if(g.mode!=='shop'||!Number.isInteger(i)||!price||g.coins<price)return false;
+    if(g.mode!=='shop'||!Number.isInteger(i))return false;
+    const {ready,price,iron}=stockTerms(i);
+    if(!ready)return false;
     if(g.shop<2){
       const owned=g.shop?g.armors:g.weapons;
       if(owned.includes(i))return false;
+      if(iron)g.campaign.mine.iron-=iron;
       owned.push(i)
     }else if(!i){
       if(g.potions>=5)return false;
@@ -221,11 +247,24 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     g.name=String(name).trim().slice(0,16)||'Rowan';
     g.look={...g.look,...look};if(g.equipped!==-1)progress();g.lodge.started=true;mode('lodge')
   }
-  function nearLodge(width,at=g.x){return !g.floor&&abs(at-lodgeDoor(width))<=38}
+  function homePrompt(){
+    const tier=g.campaign?.town?.house;
+    return {kind:'lodge',text:tier<2?'Shack':tier<5?'Cottage':'Lodge',x:0}
+  }
+  function nearLodge(width,at=g.x){return !g.hall&&!g.mine&&!g.woods&&!g.floor&&abs(at-lodgeDoor(width))<=38}
   function enter(width){
     if(g.mode!=='play'||!nearLodge(width)||!grounded()||g.dash)return false;
     if(g.mounted)mount();
+    if(g.campaign?.town)lodgePlan.arrange?.(g);
+    if(g.campaign?.mine&&g.campaign.stage>=3){
+      const chest=g.lodge.items.find(o=>o.kind==='provisions');
+      Object.assign(chest,{action:'larder',radius:24})
+    }
     g.x=g.cam=lodgeDoor(width);lodgePlan.enter(g.lodge);mode('lodge');return true
+  }
+  function storeChanged(){
+    if(g.mode!=='larder')return;
+    emit('sound','click');progress()
   }
   function houseStep(dt,dx=0,dy=0,fast=false,jump=false){
     if(g.mode==='lodge')lodgePlan.step(g.lodge,dt,dx,dy,fast,jump,emit)
@@ -234,12 +273,16 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(g.mode!=='lodge')return false;
     const o=lodgePlan.near(g.lodge);
     if(!o)return false;
+    if(o.action==='larder'&&g.campaign?.mine&&g.campaign.stage>=3){
+      lodgePlan.stop(g.lodge);emit('sound','chestOpen');return modal('larder')
+    }
     if(o.action==='mirror'){lodgePlan.stop(g.lodge);mode('create');return true}
     if(o.action==='door')return leave(width);
     if(o.action==='rack')return equip(o.slot);
     return false
   }
   function equip(i){
+    if(g.campaign&&!g.campaign.legacy&&i!==0)return false;
     if(g.mode!=='lodge'||g.equipped!==-1||lodgePlan.near(g.lodge)?.action!=='rack'||!Number.isInteger(i)||!gear[i]||i>2)return false;
     g.weapons.push(i);g.equipped=i;lodgePlan.settleHall(g.lodge);emit('equip',i);progress();return true
   }
@@ -255,6 +298,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     g.active=true
   }
   function mount(){
+    if(g.hall||g.mine||g.woods||g.campaign&&!campaign.has(g,'horse'))return false;
     if(g.mode!=='play'||g.floor||g.dash||!grounded())return false;
     g.moveIntent=null;g.dashLink=0;g.mounted=!g.mounted;g.horseX=clamp(g.x-g.facing*32,-95,1040);
     g.v=0;resetJump();emit('mount',g.mounted);return true
@@ -366,8 +410,29 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   function actionAt(width,at,includeLoot=true,sites){
     if(g.trial)return null;
     if(g.mode!=='play'||g.dash||!grounded())return null;
+    if(g.campaign?.town){
+      const p=foundations.point(g,at);
+      if(p||g.hall)return p||null;
+      if(g.woods)return mine.door(g,at)||woodland.door(g,at)
+    }
+    if(g.woods)return woodland.door(g,at);
+    if(g.campaign?.mine&&abs(at-campaign.anvilX)<=17&&campaign.canVisit(g)&&!g.weapons.includes(18)){
+      // On festival nights a dancer stands just beyond the anvil.
+      const person=street&&homeLife.near(g,at);
+      if(person&&abs(person.x-at)<abs(campaign.anvilX-at))return person;
+      return {kind:'anvil',text:'Bo’s anvil',x:campaign.anvilX}
+    }
+    if(g.mine||!g.campaign?.town&&g.campaign?.mine&&at>=1011&&!g.floor&&!g.drop)return mine.door(g,at);
+    if(g.campaign?.stage&&at<=-101&&!g.floor&&!g.drop)return woodland.door(g,at);
+    if(g.campaign?.stage<5||g.campaign?.flight<3){
+      const spot=firstLight.points(g).find(p=>abs(p.x-at)<=p.radius);
+      if(spot)return spot;
+      return nearLodge(width,at)?homePrompt():firstLight.invitation(g,at)||homeLife.near(g,at)
+    }
     if(claims&&(!g.floor||g.drop)){
       const special=claims.actionAt(at,includeLoot,sites);
+      if(g.campaign&&special?.kind==='wall'&&!campaign.has(g,'defense'))return null;
+      if(g.campaign&&special?.kind==='hearth'&&!campaign.has(g,'inventory'))return null;
       if(special||g.drop)return special
     }
     if(g.floor){
@@ -377,8 +442,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
       if(g.cleared&&abs(at-277)<=39)return {kind:'next',text:g.floor===topFloor?'Summit':'Floor '+(g.floor+1),x:277};
       return null
     }
-    if(nearLodge(width,at))return {kind:'lodge',text:'Lodge',x:0};
+    if(nearLodge(width,at))return homePrompt();
     const i=shops.findIndex(shop=>abs(at-shop.x)<=39);
+    if(i!==-1&&g.campaign&&!g.campaign.legacy&&!(g.haven.restored&(1<<i)))return null;
     if(i!==-1&&claims&&!(g.haven.restored&(1<<i)))return {kind:'ruin',i,x:shops[i].x,text:shops[i].name+'  ·  Needs '+treasures[islands[i].key]};
     if(i!==-1)return {kind:'shop',i,text:shops[i].name,x:shops[i].x};
     if(abs(at-960)<=44)return {kind:'entry',text:'The Tower',x:960};
@@ -393,11 +459,111 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     const pile=g.piles.find(p=>abs(g.x-p.x)<=40);
     return pile?towerLoot(pile):false
   }
+  // This gate never opens a claim, consumes a fare or changes the cargo hold.
+  // A fall leaves the dry wood intact and takes the keeper back to the lodge.
+  function localTrip(o,fallen=false){
+    if(g.mounted)mount();
+    const line=foundations.travel(g,o,fallen);
+    emit('district');emit('map',0);mode('play');
+    emit('sound',fallen?'restore':o.kind==='throne'?'fogReply':o.kind==='cart'?'airlift':'door');
+    msg(line,fallen?3.5:2.5);progress();return true
+  }
+  function crossTrail(fallen=false,area=g.mine?'mine':'woods'){
+    if(fallen&&g.campaign?.town)return localTrip(null,true);
+    const east=area==='mine',entering=!g[area];
+    g[area]=entering;g.mounted=false;g.hazards=[];g.enemies=[];
+    g.x=g.cam=fallen?0:east?entering?65:1024:entering?-62:-118;
+    g.facing=fallen||east===entering?1:-1;g.guard=1;
+    delete g.splinters;
+    if(g.woods)mosslings.reset(g);
+    if(g.mine)caveLife.reset(g);
+    if(fallen)g.health=g.max;
+    emit('district');emit('map',0);mode('play');
+    if(fallen)msg(east?'Bo brought you home. Your iron is safe.':'Nell brought you home. Your wood is safe.',3.5);
+    else if(g.mine)msg('Abandoned Mine',2);
+    else if(g.woods)msg('Whispering Woods',2);
+    progress();
+    return true
+  }
+  function chartLight(bearing){
+    const post=firstLight.fitting(g);
+    if(g.mode!=='spyglass'||bearing!==spyglass.signal||!post||g.floor||g.drop||g.mine||g.woods||g.hall)return false;
+    if(g.campaign.town){
+      const p=g.passage;
+      if(post.kind!=='observatory'||p?.kind!=='room'||p.id!==4||abs(p.x+24)>22||p.lift)return false
+    }else if(post.kind!=='spyglass'||abs(post.x-g.x)>post.radius)return false;
+    g.campaign.flight=3;g.signalAge=0;g.realm.seen|=2;
+    emit('sound','fogSignal');progress();
+    modal(g.passage?'passage':'play');emit('discovery','route');
+    msg('A light in the fog  ·  First route charted',3);
+    return true
+  }
+  function startTask(p){
+    const result=firstLight.use(g,p);
+    if(!result){
+      if(p.kind==='brace'||p.kind==='winch')msg(p.kind==='brace'?
+        'Two wood from the west trail will brace the hull.':'Find iron in the mine in Whispering Woods.',2.8);
+      return false
+    }
+    if(p.kind==='kindle')g.realm.embers=6;
+    if(p.kind==='satchel')g.potions=2;
+    if(g.mode==='talk')close();
+    emit('sound',p.kind==='brace'?'build':p.kind==='winch'?'airlift':p.kind==='grate'?'mendHearth':p.kind==='kindle'?'restore':p.kind==='satchel'?'kitPack':p.kind==='pip'?'waylamp1':'click');
+    if(!p.actor)emit('harvest',p.x,p.kind==='kindle'?25:0);
+    emit('discovery',p.kind);progress();msg(result,2.8);return true
+  }
+  function reply(){
+    if(g.mode==='talk'&&g.talk?.task?.kind==='builder'){
+      const line=foundations.deliver(g,g.talk.task);
+      if(!line)return false;
+      const built=g.campaign.town.built;
+      close();emit('sound',built?'firstPeal':['stone','bridge','king'].includes(g.campaign.town.quest)?'waylamp1':'build');emit('health');emit('discovery','builder');
+      msg(line,4.4);progress();return true
+    }
+    if(g.mode==='talk'&&g.talk?.task)return startTask(g.talk.task);
+    return street?.reply()||false
+  }
   function interact(width,packFallback=false){
     if(g.mode==='passage')return claims.world.passage.use();
     // E looks through loose items so a pile never blocks an exit or a cache.
     const o=actionAt(width,g.x,false);
+    if(g.campaign?.town&&o){
+      const k=o.kind;
+      if(k==='builder'){
+        if(g.mounted)mount();
+        const talk=foundations.talk(g,o);
+        g.talk={...talk,task:talk.offer?o:null};return modal('talk')
+      }
+      if(k==='ignite'){
+        const line=foundations.ignite(g);
+        if(!line){msg(o.text);return false}
+        emit('sound','restore');emit('harvest',o.x,25);emit('health');emit('discovery','kindle');
+        msg(line,4.2);progress();return true
+      }
+      if(k==='closedMine'||k==='cart'&&!g.campaign.mine.cleared){msg(o.text);return false}
+      if(['trail','mine','throne','cart','hall','liftHome'].includes(k))return localTrip(o);
+      if(k==='projects')return modal('projects');
+      if(k==='chime'||k==='bridge'){
+        const line=foundations.buildPath(g,k);
+        if(!line){msg(o.text);return false}
+        emit('sound',k==='chime'?'fogReply':'build');emit('health');msg(line,3.4);progress();return true
+      }
+      if(k==='observatory')return claims.world.passage.room(4)
+    }
+    if(o?.kind==='trail')return crossTrail();
+    if(o?.kind==='mine')return crossTrail(false,'mine');
+    if(o?.kind==='anvil'){
+      if(g.mounted)mount();
+      g.campaign.metSmith=true;progress();emit('sound','kitPack');
+      return modal('anvil')
+    }
     if(o?.kind==='talk')return street.begin(o.actor);
+    if(o?.kind==='spyglass'){emit('sound','click');return modal('spyglass')}
+    if((g.campaign?.stage<5||g.campaign?.flight<3)&&o&&o.kind!=='lodge'){
+      const talk=firstLight.talk(g,o);
+      if(!talk)return startTask(o);
+      g.talk={...talk,task:o};return modal('talk')
+    }
     // Touch Use and controller Y still double as a backpack button.
     if(!o)return packFallback&&g.drop&&canPickup()?claims.openPack():false;
     if(o.kind==='ruin'){
@@ -470,7 +636,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(growth){amount=growth.block(amount);if(!amount)return}
     g.health=Math.max(0,g.health-amount);g.guard=(1+.15*(growth?.rank(8)||0))*(1+(g.bonuses.guard||0)/100);emit('health');emit('hit',g.x);
     growth?.checkHealing();
-    if(!g.health){if(g.drop)claims.fallen();else mode('dead')}
+    if(!g.health){if(g.mine||g.woods)crossTrail(true);else if(g.drop)claims.fallen();else mode('dead')}
   }
   function experience(xp){
     const before=g.level;
@@ -480,7 +646,8 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(growth&&before<g.level){
       emit('aura',g.x,{id:'level'});emit('sound','rankup')
     }
-    if(g.drop&&before<g.level)msg('Level '+g.level+'  ·  +'+(g.level-before)+' skill point',1.8);
+    if(g.drop&&before<g.level)msg('Level '+g.level+'  ·  +'+(g.level-before)+
+      (g.campaign&&!campaign.has(g,'mastery')?' point saved':' skill point'),1.8);
     return before===g.cap?0:xp
   }
   function towerLoot(p){
@@ -524,8 +691,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
       }
       emit('bossDown')
     }else if(roll()<.08){
-      if(roll()<.30){
-        const i=Math.floor(roll(0,Math.ceil(g.floor/5)));
+      if(roll()<.30&&(!g.campaign||g.campaign.legacy||growth&&!parts.gear&&growth.horizon()>0)){
+        const tiers=Math.ceil(g.floor/5);
+        const i=Math.floor(roll(0,growth?Math.min(tiers,1+growth.horizon()):tiers));
         if(g.armors.includes(i))coins+=8;
         else if(growth)parts.gear=(parts.gear||[]).concat([[1,i]]);
         else{g.armors.push(i);item=armors[i].name}
@@ -564,11 +732,19 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(e.bond&&g.enemies.some(other=>other.id===e.bond&&!other.gone))amount=Math.max(1,Math.ceil(amount*.55));
     if(e.boss&&foundryTown()?.foundry.boon==='resonance')amount++;
     e.hp=Math.max(0,e.hp-amount);e.flash=.14;e.stagger=Math.max(e.stagger||0,e.boss?stun*.15:stun);
-    if(effect?.dir)effect.defeated=e.hp===0?e:null;
+    if(effect?.dir)effect.defeated=e.hp===0&&!g.woods&&!g.mine?e:null;
     encounters.react(e,effect);
     emit('spark',e.x,effect);
     if(e.hp>0)return;
-    e.gone=true;g.banished++;
+    e.gone=true;
+    if(g.woods||g.mine)growth?.homePractice(e);
+    if(g.mine){
+      caveLife.fell(g,e,emit,progress);
+      if(e.warden)mine.spoils(g,emit,progress);
+      return
+    }
+    if(g.woods){mosslings.fell(g,e,emit,progress);return}
+    g.banished++;
     growth?.defeat(e,e.poison>0||effect?.venom,aerial);
     if(e.lordSite&&g.drop?.raid?.town)royal.fall(g,e,emit);
     if(e.role)watchTactics.loss(g,e,emit);
@@ -704,7 +880,8 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
   }
   // A jump clears short creatures but still intersects taller silhouettes.
   function overlaps(e,a,tip){
-    const height=e.boss?66:e.kind==='wisp'?39:e.kind==='wolf'?26:20;
+    if(e.king&&e.rise>g.lift+33)return false;
+    const height=e.kind==='slime'?20+e.hop:e.boss?66:e.kind==='wisp'?39:e.kind==='wolf'?26:20;
     return g.lift<=height+(a.aerial==='lift'?8:tip&&a.aerial==='vault'?10:0)
   }
   // Weight belongs to a beat. Cutting through a crowd must never multiply
@@ -766,11 +943,13 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(a.released&&contact<=m.active+1e-8){
       const zones=strikeZones(a,contact);
       cutSpell(a,zones,contact);
+      if(g.mine)mine.strike(g,a,zones,emit,progress);
+      if(g.woods)woodland.strike(g,a,zones,emit,progress);
       if(g.drop?.raid?.town?.lane==='forge'&&!g.drop.raid.defense)claims.world.strike(a,zones);
       if(g.drop?.node.side)claims.ring(a,zones);
       for(const zone of zones)for(const e of g.enemies){
         const d=(e.x-g.x)*a.dir,id=zone.id+':'+e.id;
-        const tip=a.type===1&&!m.sweep&&d>=m.reach*spearPoint;
+        const tip=a.type===1&&!m.sweep&&d>=m.reach*spearPoint||a.type===18&&m.finish&&d>=60;
         if(e.gone||a.hits.has(id)||d< -zone.back||d>zone.front+(e.boss?13:0)||(!a.groundSlam&&zone.motion!=='meteor'&&!overlaps(e,a,tip)))continue;
         if((e.blocking||e.cover)&&watchTactics.catchHit(g,e,a,m,emit)){
           a.hits.add(id);continue
@@ -792,6 +971,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
         // Foxglove consumes the poison before its finisher deals damage.
         const venom=e.poison>0;
         if(growth&&g.floor)amount=growth.contact(a,zone,e,amount,first,counter);
+        else if(growth)amount+=growth.trainingBonus(a,zone,e);
         // One punish per opening, regardless of the weapon's hit count.
         if(e.lordSite&&e.exposed>0&&e.openHit){
           e.openHit=false;amount+=Math.max(2,Math.ceil(amount*.35));
@@ -801,7 +981,7 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
         const tipCue=tip&&!a.tipped;
         if(tip)a.tipped=true;
         const effect={first,dir,counter,tip,tipCue,dive,venom,charge:a.charge,stage:a.stage,beat:zone.id,final,type:item.family,weapon:a.type,
-          y:e.boss?184:e.kind==='wisp'?193:204,defeated:null};
+          y:e.warden?184-e.rise:e.kind==='slime'?206-e.hop:e.boss?184:e.kind==='wisp'?193:204,defeated:null};
         damage(e,amount,effect,zone.stun+(tip?.105:dive?.09:0),a.variant==='air');
         if(first||counter){
           a.recoil=1;
@@ -866,8 +1046,9 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     g.dodgeCD=g.dodgeCD<=dt+1e-8?0:g.dodgeCD-dt;
     tryMove(dt);
     const half=g.drop?.node.half||303,raid=g.drop?.raid;
-    const road=raid?.town?.lane==='street'&&!raid.defense&&typeof terrain!=='undefined'?terrain:null;
-    const [min,max]=raid?.town&&!raid.defense?districts.limits(raid.town,g.drop.age):g.floor?[-half,half]:[-95,1040];
+    const road=g.mine||g.woods?terrain:raid?.town?.lane==='street'&&!raid.defense&&typeof terrain!=='undefined'?terrain:null;
+    const [min,max]=g.hall?[-185,185]:g.mine?[mine.west,mine.east]:g.woods?[woodland.west,woodland.east]:
+      raid?.town&&!raid.defense?districts.limits(raid.town,g.drop.age):g.floor?[-half,half]:[g.campaign?.stage?-128:-95,1040];
     if(g.dash>0){
       // Keep lift and vertical velocity intact for the entire air dash.
       // Integrate the horizontal ease-out over time. A strike can take over
@@ -923,15 +1104,22 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     }
     const shaft=town&&(town.lane==='spire'||town.lane==='vault');
     trailMotion(dt);
-    followKeeper(g,dt,min,max,shaft);
+    followKeeper(g,dt,min,max,shaft||g.hall);
     g.elapsed+=dt;
     if(!g.floor){
+      if(g.hallAge!=null&&(g.hallAge+=dt)>8)delete g.hallAge;
+      if(g.wildFind)woodlandLoot.step(g,dt,emit);
       if(street)homeLife.clock(g,dt);
       else g.light=.08+.45*(1-Math.cos(g.elapsed*tau/g.duration))*.5
+      if(g.campaign&&!g.campaign.legacy&&!g.campaign.returns)lastMorning.step(g,dt,emit,progress);
+      if(g.woods||g.nests||g.campaign?.regrow)woodland.step(g,dt,emit);
+      if(g.campaign?.mine)mine.step(g,dt,emit,progress);
     }
     if(growth&&g.floor)growth.advance(dt);
     advanceCombat(dt);
     for(let i=g.enemies.length-1;i>=0;i--)if(g.enemies[i].gone)g.enemies.splice(i,1);
+    if(g.mine)caveLife.tick(g,dt,playerHit,emit);
+    if(g.woods)mosslings.tick(g,dt,playerHit,emit);
     if(g.floor&&!g.cleared){
       if(g.enemies.length)encounters.tick(g,dt,playerHit,emit);
       else if(g.drop)claims.clear();
@@ -947,7 +1135,10 @@ function newRun(seed,emit=()=>{},saved=null,campaign=null){
     if(g.floor&&g.armor===7)growth?.checkHealing()
   }
   restore(saved);
-  return {state:g,descend,claims,growth,tick,begin,attack,mount,jump,dodge,pressMove,nearLodge,enter,leave,useHouse,houseStep,customize,equip,
-    action,actionAt,interact,canPickup,pickup,close,reply:()=>street?.reply()||false,inventory,switchWeapon,worn,wear,unwear,spend,buy,drink,startFloor,retryFloor,town,save}
+  return {state:g,descend,claims,growth,tick,begin,attack,mount,jump,dodge,pressMove,nearLodge,enter,leave,useHouse,storeChanged,houseStep,customize,equip,
+    forging:()=>campaign.forging(g),forgeBlade,chartLight,
+    buildHouse:()=>houseProjects.build(g,emit,progress),
+    cycleBlade:()=>woodlandLoot.cycle(g,emit,progress,resetCombo),
+    action,actionAt,interact,canPickup,pickup,close,reply,openQuests,inventory,switchWeapon,worn,wear,unwear,spend,stockTerms,buy,drink,startFloor,retryFloor,town,save}
 }
 

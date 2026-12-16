@@ -22,6 +22,7 @@ const roomDetails=[
 const cabinBounds={left:-44,right:164,step:2};
 function createPassage(g,{emit,msg,progress,mode,modal,chart,signalRaid}){
   const r=g.realm;
+  const known=id=>!g.campaign||typeof campaign==='undefined'||campaign.has(g,id);
   r.furniture=[];r.made=0;r.offcuts=2;
   g.passage=null;
   let arrive=null;
@@ -48,17 +49,19 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart,signalRaid}){
   }
   function room(id){
     if(g.mode!=='play'||g.floor||!roomNames[id]||id<3&&!(g.haven.restored&1<<id))return false;
+    if(id===4&&!known('map')&&!(g.campaign?.town&&g.campaign.flight===2))return false;
     return open('room',-87,{id})
   }
   function board(site,home,duration,land){
     arrive=land;
-    return open('deck',0,{site,home,duration})
+    return open('deck',0,{site,home,duration,firstFlight:!home&&site===1&&g.campaign?.flight===3})
   }
   function land(){
     if(!arrive||g.mode!=='passage'||!g.passage?.site)return false;
     if(g.passage.signalAt!=null)signalRaid(true);
     const touchdown=arrive;
-    arrive=null;g.passage=null;touchdown();return true
+    const crossing=g.passage;
+    arrive=null;g.passage=null;touchdown(crossing);return true
   }
   function leave(){
     if(g.mode!=='passage'||g.passage?.kind!=='room')return false;
@@ -71,14 +74,22 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart,signalRaid}){
     const by=(x,d=22)=>abs(s.x-x)<=d;
     if(s.sitting)return hit(s.x,'Stand up','stand');
     if(s.kind==='deck'){
+      if(s.firstFlight&&!s.answered&&by(132,25))return hit(132,'Answer the light','signal');
       if(by(-74))return hit(-74,'Enter cabin','cabin');
       if(by(75))return hit(75,'Sit on deck','sit')
     }else if(s.kind==='room'){
       if(by(-112,23))return hit(-112,'Outside','exit');
+      if(s.id===4&&g.campaign?.town&&by(-24))return hit(-24,'Look through the telescope','observe');
+      if(s.id===4&&g.campaign?.town&&g.campaign.flight===2){
+        if(by(60,33))return hit(60,'Find a signal at the telescope','uncharted');
+        return null
+      }
       if(by(-24))return hit(-24,roomDetails[s.id][0],'detail');
-      if(by(60,33))return hit(60,['Trade & enhance','Browse armor','Trade','Tend the furnace','World map'][s.id],'counter')
+      if(s.id===3&&!known('inventory'))return null;
+      if(by(60,33))return hit(60,[known('enhance')?'Trade & enhance':'Trade','Browse armor','Trade','Tend the furnace','World map'][s.id],'counter')
     }else{
       if(by(-122))return hit(-122,'Return to deck','deck');
+      if(!known('cabin'))return null;
       if(by(-72))return hit(-72,'Furnish the cabin','bench');
       let nearest;
       for(const o of r.furniture)if(by(o.x,half(o.id)+2)&&(!nearest||abs(o.x-s.x)<abs(nearest.x-s.x)))nearest=o;
@@ -98,6 +109,13 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart,signalRaid}){
     if(!p)return false;
     switch(p.kind){
       case 'exit':return leave();
+      case 'observe':emit('sound','click');return modal('spyglass');
+      case 'uncharted':msg('First, use the brass telescope to your left.');return true;
+      case 'signal':
+        s.answered=true;s.answeredAt=s.t;
+        emit('sound','fogReply');
+        msg('Two lights answer from the shore.',3);
+        return true;
       case 'counter':
         if(s.id===4)return chart();
         if(s.id===3)return modal('hearth');
@@ -126,7 +144,7 @@ function createPassage(g,{emit,msg,progress,mode,modal,chart,signalRaid}){
   const {left,right,step}=cabinBounds;
   const snap=(id,x)=>clamp(round(x/step)*step,left+half(id),right-half(id));
   const block=(id,x)=>r.furniture.find(o=>o.id!==id&&abs(o.x-x)<half(o.id)+half(id));
-  const editing=()=>g.mode==='carpentry'&&g.passage?.kind==='cabin';
+  const editing=()=>g.mode==='carpentry'&&g.passage?.kind==='cabin'&&known('cabin');
   function fit(id,near=60){
     if(!valid(id)||!Number.isFinite(near))return null;
     let best=null;

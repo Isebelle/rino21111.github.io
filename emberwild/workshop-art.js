@@ -104,7 +104,7 @@ window.workshopArt=(()=>{
     rect(c,'#372538',x+1,y+h-2,w-1,2);
     rect(c,'#93605a',x+2,y+2,r(1,w*.4))
   }
-  function hearth(c){
+  function hearth(c,worn){
     const r=randomSeed(420);
     rect(c,dark,-21,-101,43,56);
     for(let j=0;j<9;j++){
@@ -115,6 +115,13 @@ window.workshopArt=(()=>{
       }
     }
     rect(c,vertical(c,-101,-47,[[0,'#100619bc'],[.38,'#10061930'],[1,'#100619aa']]),-21,-101,43,54);
+    if(worn){
+      oval(c,'#201b2f98',0,-71,16);
+      pin(c,0,-82);line(c,steel,0,-81,-3,-78);line(c,steel,-3,-78,0,-75)
+    }else shield(c);
+    fireplace(c,r,worn)
+  }
+  function shield(c){
     // Enameled sun shield and gilded rivets over the mantel.
     oval(c,dark,0,-70,18);oval(c,oak,0,-71,17);oval(c,amber,0,-71,16);
     oval(c,ink,0,-71,15);oval(c,wine,0,-71,13);
@@ -125,6 +132,8 @@ window.workshopArt=(()=>{
     for(let j=0;j<12;j++)pin(c,round(15*cos(j*PI/6)),-71+round(15*sin(j*PI/6)));
     gem(c,0,-71,11,gold);gem(c,0,-71,9,wine);gem(c,0,-71,6,amber);
     oval(c,ink,0,-71,4);oval(c,steel,0,-71,3);rect(c,cream,-1,-73,2);
+  }
+  function fireplace(c,r,worn){
     for(const s of both){
       line(c,dark,s*21,-53,s*28,-42,3);
       for(let j=0;j<4;j++){
@@ -148,9 +157,39 @@ window.workshopArt=(()=>{
     }
     for(let j=0;j<5;j++)mason(c,r,-32+j*13,-5,13,5);
     rect(c,copper,-21,-4,42);rect(c,amber,-12,-4,24);
-    wax(c,shelfCandles)
+    if(!worn)wax(c,shelfCandles);
+    else{
+      rect(c,'#302035a0',-18,-34,37,29);
+      for(let i=0;i<15;i++)rect(c,i%3?'#604451':'#99746b',r(-15,15),r(-10,-5),r(1,4));
+      // Empty iron kettle on the cold mantle.
+      oval(c,ink,-18,-51,6);oval(c,steel,-18,-51,5);oval(c,ink,-18,-51,4);
+      oval(c,dark,-18,-46,8,6);oval(c,iron,-18,-46,7,5);
+      rect(c,steel,-24,-50,13);rect(c,'#b6927b',-23,-49,2,4);
+      line(c,ink,-13,-48,-9,-52,3);line(c,steel,-13,-48,-9,-52);
+      rect(c,dark,-24,-43,13,2)
+    }
   }
-  function fire(c,t){
+  function cinders(c,t){
+    const k=floor(t*16)/16,p=.65+.28*sin(4*k)+.07*sin(13*k);
+    glow(c,0,-10,39,'#ff5417',.29+.21*p,27);
+    glow(c,0,-2,26,'#ff7227',.19+.08*p,5);
+    for(let i=-2;i<=2;i++){
+      const x=i*4,y=-8+(i%2);
+      rect(c,'#ae3132',x-3,y-1,7,3);rect(c,'#ff6920',x-1,y-1,3);
+      if(p+sin(i*13+k*3)>.75)rect(c,amber,x-2,y,2)
+    }
+    const h=round(1+8*p*p);
+    for(let j=0;j<h;j++){
+      const x=sin(12*k+j/2)*j*.2;
+      rect(c,'#ff4e13',x-1,-10-j,3);
+      if(j<h-2)rect(c,'#ffbf3d',x,-10-j);
+      if(j<h-4)rect(c,'#fff9b8',x,-10-j)
+    }
+    glow(c,1,-10,17,'#ff7017',.38+.24*p);
+    const u=t*.43%1;
+    rect(c,u<.67?'#ff9726':'#b74328',5*sin(u*9),-12-20*u)
+  }
+  function fire(c,t,worn){
     const p=.94+.042*sin(9*t)+.023*sin(14*t),k=floor(t*18)/18;
     glow(c,0,-16,67,'#fa5215',.54*p,60);
     glow(c,0,-3,61,'#ff7216',.43*p,13);
@@ -170,10 +209,35 @@ window.workshopArt=(()=>{
       let u=(t*(.53+i*.021)+i*.618)%1;
       rect(c,u>.6?'#ee3811':gold,11*sin(i*3.2+t+u*2),-8-25*u,1,u>.6?1:2)
     }
-    flicker(c,shelfCandles,t)
+    if(!worn)flicker(c,shelfCandles,t)
   }
   // Removable starter banners. The table and chairs behind them stay put.
   function bay(c,index){
+    if(index===0){
+      // A strip of old sacking hung from a nail. The keeper's sword rests
+      // by its crooked guard on the two pegs, well clear of the splinters.
+      oval(c,'#120c218e',0,-48,17,25);
+      line(c,dark,0,-76,-10,-66,2);line(c,dark,0,-76,10,-66,2);
+      line(c,steel,0,-76,-10,-66);line(c,steel,0,-76,10,-66);
+      rect(c,ink,-1,-77,3,3);rect(c,steel,-1,-77,2,2);
+      for(let x=-11;x<=11;x++){
+        const h=39+(x+13)*3%5-(x===6||x===-8?5:0);
+        rect(c,dark,x,-66,1,h+1);
+        rect(c,x===-9||x===6?'#462d34':abs(x)>8?'#62403d':'#352836',x,-66,1,h-1)
+      }
+      for(let j=0;j<8;j++)line(c,'#8c6150',-10,-63+4*j,-9,-62+4*j);
+      rect(c,'#724437',6,-60,5,7);
+      for(let j=0;j<3;j++)rect(c,'#aa7253',6,-60+3*j,2);
+      board(c,-14,-70,29,5);board(c,-12,-42,25,5);
+      for(const s of both){
+        rect(c,ink,s*11-1,-69,3,3);rect(c,steel,s*11-1,-69,2,2);
+        rect(c,dark,s*5-2,-41,5,5);rect(c,bark,s*5-1,-40,3,3);
+        rect(c,copper,s*5-1,-40,3)
+      }
+      const icon=sheet(46,78);arms.display[0](icon,23,39);
+      c.drawImage(icon.canvas,-16,-75,33,56);
+      return
+    }
     const tint=[amber,'#65e5d1','#cc90fd'][index];
     const velvet=['#472031','#14303b','#332039'][index];
     oval(c,'#120c21ac',0,-49,21,30);
@@ -198,6 +262,14 @@ window.workshopArt=(()=>{
   }
   function gleam(c,t,i){
     const pulse=.8+.2*sin(t*4);
+    if(i===0){
+      glow(c,0,-50,24,'#ffb069',.21*pulse,35);
+      for(const s of both){
+        line(c,amber,s*14,-69,s*14,-66);line(c,amber,s*14,-69,s*10,-69);
+        rect(c,gold,s*14,-69)
+      }
+      return
+    }
     glow(c,0,-49,27,'#ff9a31',.28*pulse,44);
     glow(c,0,-2,33,'#ff8b39',.33*pulse,9);
     for(let s of both){
@@ -329,15 +401,15 @@ window.workshopArt=(()=>{
     for(let x of [1,6,11])line(c,gold,x,-78,x+3,-81);
     rect(c,oak,-3,-75,23,3);rect(c,amber,-3,-75,23)
   }
-  function table(c,moon){
+  function table(c,moon,worn,cold){
     // Round leaded-glass window. Chop each scanline to the circle so
     // the hills and their reflections stay behind the copper frame.
     for(const [r,col] of [[25,dark],[23,oak],[22,copper],[21,walnut],[19,dark]])oval(c,col,0,-69,r);
-    const sky=moon?['#262452','#55559c','#97bae7','#5b679f']:['#995780','#e6896e','#ffd17d','#ba5760'];
+    const sky=cold?['#304667','#6590ac','#b3d5d6','#51769a']:moon?['#262452','#55559c','#97bae7','#5b679f']:['#995780','#e6896e','#ffd17d','#ba5760'];
     const glass=vertical(c,-87,-51,[[0,sky[0]],[.5,sky[1]],[.72,sky[2]],[1,sky[3]]]);
     oval(c,glass,0,-69,18);
-    if(moon)for(const [x,y] of [[-7,-81],[-13,-76],[-3,-73],[3,-84],[12,-78]])rect(c,'#96bce1',x,y);
-    oval(c,moon?'#cbe6f9':'#ffeea6',6,-75,4);
+    if(moon&&!cold)for(const [x,y] of [[-7,-81],[-13,-76],[-3,-73],[3,-84],[12,-78]])rect(c,'#96bce1',x,y);
+    if(!cold)oval(c,moon?'#cbe6f9':'#ffeea6',6,-75,4);
     for(let x=-18;x<=18;x++){
       const h=floor(Math.sqrt(324-x*x)),bank=-65+round(3*sin(x*.33)+2*cos(x*.47));
       const y=Math.max(-69-h,bank-2),shore=-63+round(2*sin(x*.24));
@@ -360,6 +432,14 @@ window.workshopArt=(()=>{
     }
     board(c,-28,-23,57,9);board(c,-34,-27,69,7);
     rect(c,amber,-32,-26,65);
+    if(worn){
+      // A single empty bowl and a tin cup. The cloth has been cut up.
+      oval(c,ink,-7,-30,9,4);oval(c,'#574552',-7,-30,8,3);
+      rect(c,'#ab8272',-16,-32,19,2);rect(c,'#d5b199',-14,-32,13);
+      rect(c,walnut,-15,-33,17);line(c,'#ca9068',-18,-29,-25,-35,2);
+      board(c,19,-34,7,8);rect(c,'#b79b86',20,-34,6);
+      return
+    }
     for(let x=-9;x<=9;x++){
       const h=19-round(abs(x)*.62);
       rect(c,ink,x,-27,1,h+1);
@@ -412,9 +492,48 @@ window.workshopArt=(()=>{
     board(c,-3,-23,27,6);rect(c,amber,-1,-22,19);
     rect(c,walnut,-1,-10,23,4);rect(c,copper,0,-9,21);board(c,1,-4,19,4)
   }
-  function draw(c,kind,x,y,t,n=0,active=false){
+  function shutter(c,moon){
+    // Fallen sash. Split braces still let in light from the quay.
+    rect(c,dark,-23,-83,46,52);
+    rect(c,moon?'#47607e':'#f09a67',-20,-80,40,45);
+    for(let i=0;i<5;i++){
+      const x=i*8-20;
+      rect(c,dark,x,-80,7,45);rect(c,walnut,x+1,-80,6,43);
+      rect(c,bark,x+1,-78,2,40);rect(c,i%2?oak:iron,x+1,-57+i*2,1,7)
+    }
+    for(const y of [-85,-36])board(c,-26,y,53,6);
+    for(const s of both){
+      const u=s*24;
+      line(c,dark,u,-75,-u,-48,8);line(c,walnut,u+1,-74,1-u,-47,6);
+      line(c,copper,u+1,-74,1-u,-47);line(c,bark,u+1,-73,1-u,-46,2);
+      pin(c,u,-71);pin(c,2-u,-46)
+    }
+    board(c,-28,-9,37,8);board(c,-33,-16,41,8);
+    rect(c,'#6d5361',-30,-15,27);rect(c,'#84524d',-17,-14,12);
+    for(let i=0;i<3;i++)rect(c,steel,12+6*i,-3,5,2)
+  }
+  function bare(c,kind){
+    if(kind==='provisions'){
+      board(c,-24,-77,48,5);
+      for(const x of [-18,17])rect(c,walnut,x,-72,3,7)
+    }else if(kind==='chair'){
+      seat(c,-16,-1);
+      const r=randomSeed(21);
+      for(let i=0;i<8;i++)rect(c,i%3?'#63484c':'#8e614f',r(0,35),r(-3,0),r(2,6))
+    }else{
+      // One iron peg, the faded outline of a banner and three torn ties.
+      poly(c,'#76536736',[-11,-91,11,-91,11,-34,0,-28,-11,-34]);
+      board(c,-12,-94,25,5);
+      for(const x of [-9,-5,6])rect(c,wine,x,-91,3,x<0?9:16);
+      pin(c,-8,-91);pin(c,7,-91)
+    }
+  }
+  function draw(c,kind,x,y,t,n=0,active=false,worn=false,cold=false){
     c.save();c.translate(round(x),round(y));
-    if(kind==='door'||kind==='bench'){
+    if(kind==='bench'&&worn){
+      stamp(c,cold?'shutterWet':'shutter',shutter,cold);
+      glow(c,0,-51,36,cold?'#638cd4':'#ff982f',.18)
+    }else if(kind==='door'||kind==='bench'){
       const entrance=kind==='door',open=entrance&&active,paint=entrance?door:bench;
       const key=kind+(open?'Open':'');
       stamp(c,key,paint,false,open);
@@ -430,16 +549,25 @@ window.workshopArt=(()=>{
         glow(c,-4,-32,10,'#45ffe1',.24+.05*sin(t*2));flicker(c,deskCandles,t)
       }
     }else if(kind==='hearth'){
-      stamp(c,kind,hearth);fire(c,t)
+      stamp(c,worn?'bareHearth':kind,hearth,worn);
+      if(cold)cinders(c,t);
+      else fire(c,t,worn)
+    }else if(worn&&(kind==='banner'||kind==='chair'||kind==='provisions')){
+      stamp(c,kind+'Bare',bare,kind)
     }else if(kind==='banner'){
       stamp(c,kind,banner)
     }else if(kind==='provisions'||kind==='chair'){
       stamp(c,kind,kind==='chair'?chair:provisions)
     }else if(kind==='table'){
-      stamp(c,kind,table,false);
-      if(n>0){c.globalAlpha=n;stamp(c,'tableMoon',table,true);c.globalAlpha=1}
+      const key=cold?'rainTable':worn?'bareTable':kind;
+      stamp(c,key,table,cold,worn,cold);
+      if(!cold&&n>0){c.globalAlpha=n;stamp(c,key+'Moon',table,true,worn,false);c.globalAlpha=1}
+      if(cold)for(const u of [-13,-6,-3,3,7,13]){
+        const v=-79+((u+31)*31+t*37)%17;
+        rect(c,'#c7efff9f',u,v,1,3)
+      }
       glow(c,0,-69,41,'#ff893f',.3*(1-n));glow(c,0,-69,39,'#859fff',.28*n);
-      flicker(c,tableCandles,t);steam(c,t)
+      if(!worn){flicker(c,tableCandles,t);steam(c,t)}
     }else{
       const i=bays.indexOf(kind);
       if(i>=0){stamp(c,kind,bay,i);if(active)gleam(c,t,i)}

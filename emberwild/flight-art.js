@@ -173,11 +173,205 @@ const flightArt=(()=>{
     });
     return {img:z.canvas,site,w,h,horizon,sx,sy,layers,p}
   }
+  // Bellwake from the air. Keep the same crooked roofline, red ribbon
+  // and great bronze bell at every distance. Only the smoke, lights and
+  // ribbon move. Bake the cliff and foundry at one pixel per world unit.
+  const plum='#533353',dark='#3f2b4b',brick='#934557',rust='#c9674b',
+    rose='#ed8755',rim='#ffca78',slate='#49506a',patina='#467375';
+  const chimneys=[[-31,-33],[-23,-39],[21,-30],[33,-35]];
+  const windows=[];
+  let bellwake,veil;
+  function wharf(){
+    const c=sheet(128,114),r=randomSeed(73291);
+    c.translate(64,64);
+    // Each root ends on a different facet. Chip through the outline
+    // with little scars on the side facing the setting sun.
+    for(const [x,w,h] of [[-51,10,10],[-39,12,20],[-32,14,26],[-18,14,39],
+      [-4,13,45],[6,9,31],[24,12,36],[34,14,28],[48,12,16],[55,7,9]]){
+      const tip=x-round(x*.14);
+      poly(c,plum,[x-w,0,x+w,0,tip+.55*w,h*.64,tip,h,tip-.52*w,h*.72]);
+      poly(c,dark,[x-w,2,x+1,2,tip,h,tip-.52*w,h*.72]);
+      poly(c,brick,[x+w-3,2,x+w,1,tip+.55*w,h*.64,tip,h]);
+      for(let i=0;i<6;i++){
+        const v=r(.1,.73);
+        rect(c,i%2?brick:plum,lerp(x,tip,v)+r(-w,w)*(1-v),h*v,r(1,3),r(1,6))
+      }
+      rect(c,plum,tip,h+3,2,2)
+    }
+    poly(c,dark,[-59,-2,59,-2,40,8,27,10,3,19,-13,15,-20,18,-44,8]);
+    for(let i=-54;i<54;i+=3){
+      const h=(1-abs(i/56))*r(3,14);
+      rect(c,i%2?slate:plum,i,1,r(1,4),h);
+      rect(c,i%3?rust:brick,i,h+1,1,r(1,5))
+    }
+    // Iron piers and great arcades under the furnaces.
+    rect(c,plum,-54,-7,109,9);
+    for(let x=-48;x<=48;x+=8){
+      rect(c,dark,x-3,-3,7,6);rect(c,dark,x-2,-4,5);
+      rect(c,brick,x-4,-3,1,8);rect(c,rose,x-4,-3);
+      if(x%24===0)rect(c,rust,x-1,-2,2,3)
+    }
+    for(const [x,y] of chimneys){
+      rect(c,plum,x-2,y,5,-y-6);rect(c,brick,x,y,2,-y-6);
+      rect(c,rust,x+2,y,1,-y-6);
+      for(let a=y;a< -10;a+=8){
+        rect(c,dark,x-3,a,7,3);rect(c,rust,x-1,a,5);rect(c,rim,x+3,a)
+      }
+      rect(c,plum,x-3,y-1,7);rect(c,rim,x-2,y-1,6)
+    }
+    function gable(x,y,w,h,roof,front=false){
+      rect(c,plum,x-w,y,w*2+1,h);
+      rect(c,brick,x,y+1,w,h-1);rect(c,rust,x+w,y+1,1,h-1);
+      poly(c,dark,[x-w-2,y+1,x,y-w-1,x+w+2,y+1]);
+      poly(c,roof,[x,y-w,x+w+1,y,x,y]);
+      line(c,rim,x,y-w-1,x+w+2,y+1);
+      rect(c,rust,x-1,y-3,2,2);
+      for(let i=x-w+2;i<=x+w-1;i+=4){
+        rect(c,dark,i-1,y+2,4,5);rect(c,slate,i,y+3,2,3);
+        if(front||abs(i)>13&&y< -18)windows.push([i,y+3])
+      }
+    }
+    for(let i=-42;i<=42;i+=12)gable(i,-round(r(16,21)),6,13,i%24===6?patina:rust);
+    for(const sign of [-1,1]){
+      cord(c,8*sign,-35,46*sign,-14,9,plum);
+      cord(c,8*sign,-33,46*sign,-12,9,plum)
+    }
+    // A copper belfry with an open, sunlit arch and one great bell.
+    rect(c,dark,-10,-39,21,36);
+    rect(c,brick,5,-39,6,36);rect(c,rust,10,-39,2,36);
+    rect(c,rust,-7,-36,15,12);rect(c,rim,-6,-35,13,11);
+    for(let i=-10;i<=10;i+=18){
+      rect(c,plum,i,-40,3,22);rect(c,rust,i+2,-40,1,19)
+    }
+    for(const y of [-40,-24,-15]){
+      rect(c,dark,-13,y,27,3);rect(c,rust,-10,y,24);rect(c,rim,2,y,12)
+    }
+    for(let x=-6;x<=6;x+=4){
+      rect(c,dark,x-1,-21,4,6);rect(c,rose,x,-20,2,4);windows.push([x,-20])
+    }
+    rect(c,dark,0,-38,2,5);
+    poly(c,dark,[-5,-26,-3,-30,-2,-34,2,-34,3,-30,5,-26]);
+    rect(c,dark,-5,-27,11,2);rect(c,rust,0,-33,2,7);rect(c,rim,2,-29,1,3);
+    for(let j=0;j<12;j++){
+      const w=round(2+j*j*.09);
+      rect(c,plum,-w,j-52,2*w+1);rect(c,j%3?rust:brick,0,j-52,w);rect(c,rim,w,j-52)
+    }
+    rect(c,plum,-1,-61,2,10);rect(c,rim,1,-59,1,9);
+    for(let x=-48;x<=48;x+=12)gable(x,-13+round(abs(x)*.08),5,10,x%24?rust:patina,true);
+    rect(c,dark,-63,-3,126,4);rect(c,rust,-62,-3,124);rect(c,rim,-62,-4,124);
+    for(let x=-60;x<=60;x+=10){
+      rect(c,dark,x,-6,2,9);rect(c,rose,x,-6,2);rect(c,rim,x,-7);
+      if(abs(x)>=50)line(c,plum,x,1,x-Math.sign(x)*7,8,2);
+      if(abs(x)<42){
+        line(c,brick,x,2,x+2,8,2);line(c,rust,x+1,2,x+2,6)
+      }
+    }
+    for(const a of [-43,31]){
+      rect(c,slate,a-2,1,6,9);rect(c,patina,a-1,2,4,26);
+      rect(c,'#dfa0a2',a,2,2,25);rect(c,rim,a+2,2,1,22);
+      rect(c,plum,a-2,0,6,3);rect(c,rust,a-2,0,8)
+    }
+    for(const [a,h] of [[-25,19],[-11,28],[16,22],[37,10]]){
+      line(c,brick,a,2,a,h);rect(c,plum,a-1,3,1,h-2);
+      for(let i=5;i<h;i+=4)rect(c,rust,a,i,1)
+    }
+    return c.canvas
+  }
+  // Two flashes and a rest, the same call seen from the dock.
+  function call(t){
+    const d=abs(t%3-1);
+    return calm?.matches ? .72 : 1-smooth(.06,.35,abs(d-.5))
+  }
+  function landfall(z,x,y,scale=1,t=0,answered=false,age=Infinity){
+    if(calm?.matches){t=0;age=Infinity}
+    bellwake??=wharf();
+    x=round(x);y=round(y);
+    const u=dx=>x+round(dx*scale),v=dy=>y+round(dy*scale);
+    const opacity=z.globalAlpha;
+    z.save();
+    for(const [a,b] of chimneys){
+      for(let i=0;i<7;i++){
+        const f=(i/7+t*.29+a*.5+19)%1;
+        z.globalAlpha=opacity*(1-f)*.56;
+        oval(z,plum,u(a+f*f*15+sin(8*f+a)*2),v(b-3-18*f),(2+5*f)*scale,(2+3*f)*scale)
+      }
+    }
+    z.globalAlpha=opacity;
+    z.drawImage(bellwake,u(-64),v(-64),u(64)-u(-64),v(50)-v(-64));
+    for(const a of [-43,31]){
+      for(let i=0;i<5;i++){
+        const f=(i*.2+t*.61)%1;
+        z.globalAlpha=opacity*(1-f*f);
+        rect(z,'#ffe4a3',u(a+(i%3)-1),v(4+32*f),scale,3*scale)
+      }
+      z.globalAlpha=opacity*.34;
+      oval(z,'#ffd39f',u(a),v(25),9*scale,2*scale)
+    }
+    z.globalAlpha=opacity;
+    for(let i=1;i<16;i++){
+      const h=i<10?4:2;
+      rect(z,i<13?red:coral,u(-i),v(-59+sin(t*3-i*.42)*i*.085),Math.max(1,scale),h*scale)
+    }
+    const wave=answered?smooth(.18,1.5,age):0;
+    if(answered&&wave)for(const [a,b] of windows){
+      if(abs(a)>wave*58)continue;
+      rect(z,(a+b)%3?gold:ivory,u(a),v(b),2*scale,3*scale);
+      if(abs(a%6)===1)glow(z,u(a),v(b+1),8*scale,'#ff8029',.56)
+    }
+    const lit=answered&&age>.18,flash=lit ? .6+.22*cos(t*3) : call(t);
+    const color=lit?'#4affd7':'#ffa53d';
+    // A watchman at each end of the wharf returns the keeper's call.
+    if(lit)for(const a of [-50,50]){
+      const delay=a<0 ? .2 : .55,shine=smooth(delay,delay+.26,age);
+      glow(z,u(a),v(-8),15*scale,color,.8*shine);
+      if(shine>.5)speck(z,u(a),v(-8),round(2*scale),mint)
+    }
+    glow(z,x,v(-24),scale*(16+flash*4),color,lit?.44:.23);
+    glow(z,x,v(-61),scale*(17+flash*16),color,lit?.66:.07+.86*flash);
+    speck(z,x,v(-61),round(scale*(lit?4:1+flash*5)),lit?mint:gold);
+    if(lit||flash>.5)rect(z,ivory,x-1,v(-61)-1,3,3);
+    z.restore()
+  }
+  function approach(z,w,h,s,t){
+    const age=s.answered&&s.answeredAt!=null?s.t-s.answeredAt:Infinity;
+    // View the belfry beyond the prow. On narrow screens, frame it
+    // through the gap in the rigging above the starboard bench instead.
+    const still=calm?.matches,k=still?1:clamp(s.k??0);
+    const reach=smooth(.05,.98,k);
+    const narrow=w<470;
+    const size=(narrow ? .58 : clamp((w-350)/190,.63,1))*(.66+.34*reach);
+    const dx=narrow?60-s.cam*.98:Math.max(216,w*.31)+(1-reach)*44-s.cam*.18;
+    const margin=size*64+3;
+    const x=round(clamp(.5*w+dx,margin,w-margin));
+    const y=round(.72*h-(narrow?78:71+size*13));
+    const clear=Math.max(smooth(.05,.4,k),s.answered?smooth(0,1.6,age):0);
+    z.save();
+    z.globalAlpha*=.23+.77*clear;
+    landfall(z,x,y,size,t,s.answered,age);
+    z.restore();
+    // The bell clears the cloud shelf first. The beacon burns through
+    // right away if the keeper has already answered from the bow.
+    if(!veil){
+      const c=sheet(232,52),r=randomSeed(892);
+      bank(c,86,30,82,18,skys[0].air,0,r);
+      bank(c,144,32,69,28,skys[0].air,0,r);
+      veil=c.canvas
+    }
+    z.save();
+    z.globalAlpha*=.76-.36*clear;
+    z.drawImage(veil,round(x-(84+8*sin(.43*t)+44*k)*size),round(y+(54*clear-31)*size),
+      round(232*size),round(52*size));
+    z.restore()
+  }
   function backdrop(z,w,h,s,t){
     if(!sky||sky.site!==s.site||sky.w!==w||sky.h!==h)sky=skies(s.site,w,h);
     const {horizon,sx,sy,layers,p}=sky;
     z.drawImage(sky.img,0,0);
     for(const {img,y,speed,roll} of layers){
+      if(speed===17&&s.firstFlight){
+        approach(z,w,h,s,t);
+        continue
+      }
       const dx=round(speed*t+roll*s.cam*.06+(s.home?295:0));
       const xx=((dx%span)+span)%span,yy=y+round(roll*.78*sin(t*.91));
       z.drawImage(img,-xx,yy);
@@ -464,6 +658,25 @@ const flightArt=(()=>{
     }
     gem(z,11,-85,4,amber);gem(z,11,-85,2,ivory)
   }
+  function signal(z,s,t){
+    const x=132,y=-49,pulse=call(t);
+    // A bell-shaped signal lantern hangs from the inboard bow mast.
+    rect(z,edge,x-2,y-11,12,3);rect(z,bronze,x-1,y-10,10);
+    line(z,edge,x+7,y-4,x+2,y-10,2);line(z,gold,x+6,y-4,x+2,y-9);
+    rect(z,edge,x-1,y-10,3,8);rect(z,gold,x,y-9,1,6);
+    rect(z,edge,x-5,y-5,11,13);rect(z,bronze,x-4,y-4,9,11);
+    rect(z,jade,x-3,y-3,7,9);
+    rect(z,teal,x-2,y-2,5,7);rect(z,mint,x-1,y-2,2,6);
+    poly(z,edge,[x-7,y-4,x,y-9,x+7,y-4]);
+    line(z,amber,x-5,y-5,x,y-8);rect(z,gold,x-5,y-4,11);
+    rect(z,edge,x-6,y+6,13,3);rect(z,amber,x-5,y+6,11);rect(z,mint,x-1,y+9,3);
+    if(s.answered){
+      const age=calm?.matches?Infinity:t-(s.answeredAt??-10);
+      const flare=1-smooth(.12,1.24,age);
+      glow(z,x,y,25+24*flare,'#4affd7',.76+.24*flare);
+      speck(z,x,y+1,round(3+5*flare),ivory)
+    }else glow(z,x,y,16+6*pulse,'#6eefe2',.27+.43*pulse)
+  }
   function draw(z,w,h,s){
     const t=calm?.matches?0:s.t;
     z.save();
@@ -472,6 +685,7 @@ const flightArt=(()=>{
     if(!airship)airship=build();
     z.drawImage(airship,-mid,-top);
     prop(z,t);pennant(z,t);
+    if(s.firstFlight)signal(z,s,t);
     for(let i=0;i<10;i++){
       const k=(i*.1+.47*t)%1,x=-102-k*(33+4*k)+sin(k*6)*4,y=-80-k*36;
       z.globalAlpha=.42*(1-k);
@@ -498,5 +712,5 @@ const flightArt=(()=>{
     }
     z.restore()
   }
-  return {draw,foreground}
+  return {draw,foreground,landfall}
 })();

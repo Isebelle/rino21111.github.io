@@ -73,9 +73,13 @@ const seaArt=(()=>{
   }
   // Locals mark their routes in thread. The same charge appears on the
   // route index and the larger standard beside each town's name.
-  function badge(id,large=false){
+  function flare(z,x,y,r,col){
+    const a=round(r*.32);
+    poly(z,col,[x,y-r,x+a,y-a,x+r,y,x+a,y+a,x,y+r,x-a,y+a,x-r,y,x-a,y-a])
+  }
+  function badge(id,large=false,signal=false){
     const z=large?sheet(29,36):sheet(19,19);
-    const cloth=['#277169','#aa4031','#345d60','#842b36','#9e5126','#2a526b','#65374d'][id];
+    const cloth=signal?'#254a60':['#277169','#aa4031','#345d60','#842b36','#9e5126','#2a526b','#65374d'][id];
     const pale=['#adedd5','#ffcd75','#b1dbc1','#ff9981','#ffd981','#b1dce0','#ffc3bb'][id];
     const thread=large?cream:pale,trim=large?pale:'#b8875a';
     z.canvas.className=large?'standard':'charge';
@@ -96,7 +100,16 @@ const seaArt=(()=>{
       diamond(z,14,28,2,trim);rect(z,cream,14,28);
       z.translate(14,15)
     }else z.translate(9,9);
-    if(id<2){
+    if(signal){
+      // A bearing in gold thread, with no island crest yet.
+      flare(z,0,-2,7,'#ffad4f');flare(z,0,-2,4,'#ffffcf');
+      for(const d of sides){
+        rect(z,thread,5*d,-7);
+        line(z,'#83bac2',d*8,3,d*3,3);
+        line(z,'#83bac2',d*6,5,d*2,5)
+      }
+      rect(z,trim,-2,7,5)
+    }else if(id<2){
       // Sanctuary's bell is winged. Orra's is bound in a heavy yoke.
       if(id===0)for(const d of sides){
         for(let j=0;j<3;j++)line(z,trim,d*5,-3+j*3,d*(9-j),-5+j*4,1);
@@ -661,6 +674,29 @@ const seaArt=(()=>{
       line(z,col,x+5*d,3,x+12*d,3);glow(z,x,3,10,col,.52)
     }
   }
+  function signalLight(z,t,picked){
+    // Two long glints through the moving banks, with a steady pilot light.
+    // Keep the bearing visible even between pulses and with motion disabled.
+    const beat=t%3,flash=Math.max(0,1-abs(beat-.5)*2,1-abs(beat-1.5)*2);
+    const pulse=smooth(0,1,flash),drift=round(9*sin(t*.31));
+    z.drawImage(clouds[3][0],-80+drift,-48);
+    glow(z,0,-14,81,'#ff7f32',.26+.27*pulse,48);
+    z.drawImage(clouds[2][0],-86-drift,-28);
+    z.drawImage(clouds[4][0],-66+drift,-7);
+    if(picked)target(z,t,gold);
+    const y=-19;
+    glow(z,0,y,57,'#ff8031',.43+.34*pulse,35);
+    glow(z,0,y,37+14*pulse,'#ffc767',.48+.36*pulse,6);
+    glow(z,0,y,6,'#ffae51',.43+.32*pulse,29);
+    for(let j=0;j<8;j++){
+      const x=(j%2?1:-1)*(12+3*j)+drift*.4;
+      rect(z,'#ffe6a394',x,y-8+(j*3)%16,2+j%5)
+    }
+    flare(z,0,y,10+3*pulse,'#bf5222');
+    flare(z,0,y,9+3*pulse,'#ffbc54');
+    flare(z,0,y,6+3*pulse,'#fff9cb');
+    speck(z,0,y,3,'#ffffff')
+  }
   function draw(z,width,height,t,state){
     if(!atlas)bake();
     if(motion?.matches)t=0;
@@ -695,6 +731,10 @@ const seaArt=(()=>{
       if(x<left-130||x>right+130||y<top-62||y>bottom+120)continue;
       const known=i===0||!!(seen&(1<<i)),fog=i!==0&&!(scouted&(1<<i)),gone=!!(spent&(1<<i));
       z.save();z.translate(x,y);
+      if(i===1&&state.signal){
+        signalLight(z,t,selected===i);
+        z.restore();continue
+      }
       if(!known){
         z.drawImage(clouds[3][1],-102,-64);z.drawImage(clouds[4][2],-89,-18);
         z.restore();continue

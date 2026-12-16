@@ -30,10 +30,29 @@
 .chartMast .seaEyebrow,.chartMast .seaTitle{margin:0;overflow-wrap:anywhere}
 .chartMast .seaEyebrow{align-self:end;letter-spacing:1px}
 .chartMast .seaTitle{align-self:start}
+.seaPeople{grid-column:1/-1;display:flex;gap:.16em .9em;flex-wrap:wrap;align-items:center;margin-top:.35em;font:var(--fine);color:var(--soft)}
+.seaPeople span:first-child{color:var(--tint)}
+.seaPeople span:last-child{color:var(--paper)}
+.crownWindow{width:min(100%,560px);margin:0 auto .85em}
+.crownWindow canvas{width:100%}
 .seaEntry{font:var(--fine);display:flex;justify-content:space-between;align-items:baseline;gap:.55em;text-align:left;color:var(--soft);padding:.16em 0}
 .seaEntry span:last-child{color:var(--paper);text-align:right}
 .seaEntry.seaFare,.seaEntry.seaRisk:not(.seaRisk+.seaRisk){margin-top:.55em;padding-top:.5em;border-top:1px solid var(--line)}
 .seaEntry.seaFare span:last-child{color:var(--gold)}
+.shoreProgress{font:var(--fine);margin:.7em 0 .3em;text-wrap:pretty}
+.shoreStep,.shoreLanding{display:flex;align-items:center;gap:.2em .75em;flex-wrap:wrap}
+.shoreStep{color:var(--gold);margin-bottom:.3em}
+.shoreStep canvas{width:116px;height:auto}
+.shoreSeals,.shoreGains{color:var(--paper);margin:.22em 0}
+.shoreGains{color:var(--teal);text-wrap:balance}
+.seaReturn .shoreProgress{max-width:25em;margin:.8em auto 0}
+.seaReturn .shoreStep{justify-content:center}
+.shoreLanding{margin:.3em 0;gap:.1em .6em;justify-content:space-between}
+.shoreStop{color:var(--soft);font:var(--fine);min-height:36px;gap:.38em}
+.shoreStop:before{content:"";width:8px;height:8px;transform:rotate(45deg);border:1px solid currentColor}
+.shoreStop[aria-pressed=true]{color:var(--gold)}
+.shoreStop[aria-pressed=true]:before{background:currentColor;box-shadow:inset 0 0 0 1px #253340}
+.shoreStop:hover,.shoreStop:focus-visible{color:var(--paper)}
 .seaChart button[data-danger=true]{color:#ffa281}
 .seaLinks{border-top:1px solid var(--line);margin-top:clamp(10px,1.8vh,24px);padding-top:.5em;justify-content:space-between;gap:6px 1em;flex-wrap:wrap}
 .seaLinks .vLink,.seaChart .ledger>.vLink,.fireChoice .vLink{color:var(--soft);font:var(--fine)}
@@ -129,6 +148,7 @@
   #hud nav button{width:30px}
 }
 @media(max-width:740px){
+  .shoreStep,.shoreLanding{justify-content:center;column-gap:1em}
   #panel.seaChart .spread,#panel.fireChoice .spread,#panel.seaReturn .spread{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:12px}
   #panel.seaChart,#panel.fireChoice,#panel.seaReturn{max-width:560px}
   .seaChart .ledger,.seaReturn .ledger,.fireChoice .ledger{text-align:center}
@@ -143,6 +163,8 @@
   .cargoTotals{justify-content:center;gap:.56em}
   .seaChart .ledger .cargoTotals{margin:.3em 0}
   .skyWindow{max-width:min(65%,31vh);margin:auto}
+  .seaPeople{justify-content:center}
+  .crownWindow{max-width:min(90%,44vh)}
   .bellWindow{max-width:min(94%,35vh);margin-bottom:.4em}
   .routeTab,.inFog{min-height:33px}
   .seaRoutes{gap:0 .75em}

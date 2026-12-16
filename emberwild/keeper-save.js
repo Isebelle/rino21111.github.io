@@ -21,6 +21,7 @@ window.createKeeperSave=(()=>{
     return (hash>>>0).toString(16).padStart(8,'0')
   }
   function valid(s){
+    if(s?.campaign!==undefined&&(typeof campaign==='undefined'||!campaign.valid(s.campaign)))return false;
     // The run's own restore code still owns migration, mastery refunds,
     // outfitting and the cost of a crossing interrupted in flight. Catch
     // broken structures first so they can't silently zero an entire ledger.

@@ -1,0 +1,85 @@
+#overlay[data-screen=anvil]{
+  background:radial-gradient(ellipse at 30% 53%,#7037338f,transparent 51%),
+    linear-gradient(104deg,#161529f5,#091421fa)
+}
+#overlay[data-screen=anvil] #horizon{display:none}
+#panel.anvil{
+  width:min(100%,980px);font:var(--copy);text-shadow:var(--shadow);
+  --space:clamp(13px,2.5vh,25px)
+}
+.anvil .panelTop{padding-bottom:12px;margin-bottom:var(--space)}
+.anvil .panelTop h2{font:var(--lead)}
+.anvil .panelTop .dismiss{min-width:44px;min-height:44px}
+.anvilBody{
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  align-items:center;gap:clamp(22px,4vw,56px)
+}
+.anvilArt{
+  position:relative;
+  text-align:center;
+  mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)
+}
+.anvilArt canvas{
+  width:100%;height:auto;
+  mask-image:linear-gradient(to bottom,transparent,#000 4%,#000 92%,transparent)
+}
+.anvilLabel{
+  display:flex;justify-content:center;align-items:center;gap:12px;
+  margin:12px 0 0;color:var(--gold);font:var(--fine)
+}
+.anvilLabel:after,.anvilLabel:before{
+  content:"";width:14%;height:1px;background:var(--rule)
+}
+.anvilName{font:var(--lead);color:#ffe2a8;margin:0 0 5px}
+.anvilState{color:var(--teal)}
+.anvilStock{margin-top:var(--space)}
+.anvilRow{
+  display:grid;grid-template-columns:32px 1fr auto;align-items:center;
+  gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)
+}
+.anvilRow canvas{width:100%;height:auto}
+.anvilMet{color:var(--teal)}
+.anvilNeed{color:#ffae82}
+.anvilSource{grid-column:2/-1;font:var(--fine);color:var(--soft)}
+.anvilKeep,.anvilSaying,.anvilHint,.anvilCombo,.anvilAction{margin-top:var(--space)}
+.anvilKeep{color:var(--soft);font:var(--fine)}
+.anvilCombo{color:var(--gold)}
+.anvilSaying{color:var(--soft)}
+.anvilAction{
+  min-height:48px;width:100%;color:var(--gold);gap:10px;
+  background:linear-gradient(90deg,transparent,#d68d4821,transparent)
+}
+.anvilAction:disabled{color:var(--faded);background:none}
+.anvilAction:enabled:focus,.anvilAction:enabled:hover{
+  color:var(--paper);
+  background:linear-gradient(90deg,transparent,#ec803645,transparent)
+}
+.anvilAction:enabled:before,.anvilAction:enabled:after{
+  content:"";width:12px;height:15px;background:var(--spark) no-repeat center / contain
+}
+@media(max-width:895px),(max-height:585px){
+  #panel.anvil{font:var(--fine);--space:10px}
+  .anvil .panelTop{padding-bottom:4px}
+  .anvilRow{padding:5px 0;grid-template-columns:24px 1fr auto;column-gap:7px}
+  .anvilAction{min-height:44px}
+}
+@media(max-width:685px){
+  #panel.anvil{max-width:430px}
+  .anvilBody{display:flex;flex-direction:column;gap:var(--space)}
+  .anvilArt{width:min(100%,38vh)}
+  .anvilLabel{display:none}
+  .anvilInfo{width:100%;text-align:center}
+  .anvilStock{text-align:left}
+  .anvilName{margin:0}
+}
+@media(max-width:355px){
+  .anvil .panelTop h2,.anvilName{font:var(--copy)}
+}
+@media(max-height:460px) and (min-width:580px){
+  #panel.anvil{max-width:900px}
+  .anvilBody{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+  .anvilArt{width:100%}
+  .anvilInfo{text-align:left}
+  .anvilLabel{display:none}
+  .anvil .panelTop h2,.anvilName{font:var(--copy)}
+}
